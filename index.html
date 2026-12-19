@@ -10,41 +10,45 @@
 <title>Fichaje</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
 body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#f1f5f9;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px)}
-h1{font-size:22px;margin:20px 0 4px}
-.top{display:flex;justify-content:space-between;align-items:center}
+button,input{font-family:inherit;max-width:100%}
+h1{font-size:24px;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 6px}
 .sub{color:#94a3b8;font-size:14px;margin-bottom:16px}
-.card{background:#1e293b;border-radius:18px;padding:18px;margin-bottom:14px}
+.card{background:#1e293b;border-radius:18px;padding:18px;margin-bottom:14px;width:100%}
+.card>strong{display:block;font-size:17px;margin-bottom:6px}
 .reloj{font-size:44px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .cuenta{font-size:34px;font-weight:700;text-align:center;color:#4ade80;font-variant-numeric:tabular-nums;margin-top:6px}
 .cuentaLbl{text-align:center;color:#94a3b8;font-size:13px}
 .estado{text-align:center;color:#94a3b8;margin:4px 0 14px;min-height:20px}
-.btn{width:100%;border:0;border-radius:16px;padding:20px;font-size:22px;font-weight:700;color:#fff}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:20px;font-size:22px;font-weight:700;color:#fff}
 .entrada{background:#16a34a}
 .salida{background:#dc2626}
 .descanso{background:#d97706;margin-top:10px;padding:14px;font-size:18px}
-.fila{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #334155}
-.fila:last-child{border:0}
-.total{font-size:30px;font-weight:700;color:#4ade80;text-align:center}
-label{display:block;font-size:14px;color:#94a3b8;margin:10px 0 4px}
-input[type=number],input[type=time],input[type=date]{width:100%;padding:12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#f1f5f9;font-size:17px}
-.check{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px}
-.check input{width:22px;height:22px}
-.sec{background:#334155;border:0;color:#f1f5f9;border-radius:12px;padding:12px;font-size:16px;margin:6px 6px 0 0}
-.pdf{background:#2563eb;width:100%;margin:10px 0 0}
+.pdf{background:#2563eb;margin-top:12px;padding:14px;font-size:18px}
+.fila{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #334155}
+.fila:last-of-type{border:0}
+.total{font-size:30px;font-weight:700;color:#4ade80;text-align:center;margin-bottom:6px}
+label{display:block;font-size:14px;color:#94a3b8;margin:12px 0 4px}
+input[type=number],input[type=time],input[type=date]{display:block;width:100%;min-width:0;height:48px;padding:0 12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#f1f5f9;font-size:17px;-webkit-appearance:none;appearance:none}
+.check{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:17px}
+.check input{width:22px;height:22px;flex:none}
+.check label{margin:0;color:#f1f5f9;font-size:17px}
+.sec{display:block;width:100%;background:#334155;border:0;color:#f1f5f9;border-radius:12px;padding:14px;font-size:16px;margin-top:10px}
 .dia{padding:10px 0;border-bottom:1px solid #334155}
 .dia small{color:#94a3b8}
 .borrar{float:right;background:none;border:0;color:#f87171;font-size:15px}
 .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .nav button{background:#334155;border:0;color:#fff;border-radius:10px;padding:8px 16px;font-size:18px}
-.ajBtn{background:#334155;border:0;color:#fff;border-radius:12px;padding:10px 14px;font-size:16px}
+.ajBtn{background:#2563eb;border:0;color:#fff;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;white-space:nowrap}
 .oculto{display:none}
 </style>
 </head>
 <body>
 
 <div id="pantallaPrincipal">
-<div class="top"><h1>Fichaje</h1><button class="ajBtn" id="irAjustes">⚙ Ajustes</button></div>
+<div class="top"><h1>Fichaje</h1><button class="ajBtn" id="irAjustes">⚙️ Ajustes</button></div>
 <div class="sub" id="fecha"></div>
 
 <div class="card">
@@ -54,7 +58,7 @@ input[type=number],input[type=time],input[type=date]{width:100%;padding:12px;bor
 <div class="estado" id="estado"></div>
 <button class="btn entrada" id="boton">Fichar entrada</button>
 <button class="btn descanso oculto" id="botonDesc">Inicio descanso</button>
-<div class="check"><input type="checkbox" id="comi"><label for="comi" style="margin:0;color:#f1f5f9">Hoy como fuera (dieta)</label></div>
+<div class="check"><input type="checkbox" id="comi"><label for="comi">Hoy como fuera (dieta)</label></div>
 </div>
 
 <div class="card">
@@ -66,7 +70,7 @@ input[type=number],input[type=time],input[type=date]{width:100%;padding:12px;bor
 <div class="fila"><span>Extra en euros</span><span id="eExtra">0,00 €</span></div>
 <div class="fila"><span>Dietas</span><span id="eDietas">0,00 €</span></div>
 <div class="fila"><span>Salario base</span><span id="eBase">0,00 €</span></div>
-<button class="btn pdf" id="pdf" style="font-size:18px;padding:14px">Descargar PDF</button>
+<button class="btn pdf" id="pdf">Descargar PDF</button>
 </div>
 
 <div class="card">
@@ -80,7 +84,7 @@ input[type=number],input[type=time],input[type=date]{width:100%;padding:12px;bor
 <label>Entrada</label><input type="time" id="mEnt">
 <label>Salida</label><input type="time" id="mSal">
 <label>Descanso (minutos)</label><input type="number" id="mDesc" value="0">
-<div class="check"><input type="checkbox" id="mDieta"><label for="mDieta" style="margin:0;color:#f1f5f9">Dieta</label></div>
+<div class="check"><input type="checkbox" id="mDieta"><label for="mDieta">Dieta</label></div>
 <button class="sec" id="mGuardar">Guardar día</button>
 </div>
 </div>
@@ -96,7 +100,7 @@ input[type=number],input[type=time],input[type=date]{width:100%;padding:12px;bor
 <label>Horas normales por día</label><input type="number" step="0.25" id="hDia">
 </div>
 <div class="card">
-<strong>Copia de seguridad</strong><br>
+<strong>Copia de seguridad</strong>
 <button class="sec" id="exp">Copiar mis datos</button>
 <button class="sec" id="imp">Pegar mis datos</button>
 </div>
