@@ -43,6 +43,11 @@ input[type=number],input[type=time],input[type=date]{display:block;width:100%;mi
 .nav button{background:#334155;border:0;color:#fff;border-radius:10px;padding:8px 16px;font-size:18px}
 .ajBtn{background:#2563eb;border:0;color:#fff;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;white-space:nowrap}
 .oculto{display:none}
+.informe{background:#fff;color:#000;border-radius:14px;padding:16px;margin-bottom:14px}
+.informe h2{font-size:20px;margin:0 0 10px}
+.informe table{width:100%;border-collapse:collapse;margin:10px 0}
+.informe td,.informe th{border-bottom:1px solid #ccc;padding:6px 4px;text-align:left;font-size:14px}
+.informe .t{font-size:20px;font-weight:700;margin-top:8px}
 </style>
 </head>
 <body>
@@ -66,11 +71,22 @@ input[type=number],input[type=time],input[type=date]{display:block;width:100%;mi
 <div class="total" id="totalMes">0,00 €</div>
 <div class="fila"><span>Horas normales</span><span id="hNorm">0:00</span></div>
 <div class="fila"><span>Horas extra</span><span id="hExtra">0:00</span></div>
-<div class="fila"><span>Horas normales en euros</span><span id="eNorm">0,00 €</span></div>
+<div class="fila"><span>Precio hora normal</span><span id="pHoraCalc" style="text-align:right"></span></div>
 <div class="fila"><span>Extra en euros</span><span id="eExtra">0,00 €</span></div>
 <div class="fila"><span>Dietas</span><span id="eDietas">0,00 €</span></div>
 <div class="fila"><span>Salario base</span><span id="eBase">0,00 €</span></div>
-<button class="btn pdf" id="pdf">Descargar PDF</button>
+<button class="btn pdf" id="pdf">Ver y guardar PDF</button>
+</div>
+
+<div class="card">
+<strong>Vacaciones</strong>
+<div class="total" id="vacSaldo">0 días</div>
+<div class="fila"><span>Acumuladas</span><span id="vacAcum">0</span></div>
+<div class="fila"><span>Cogidas</span><span id="vacUsadas">0</span></div>
+<label>Apuntar vacaciones (desde)</label><input type="date" id="vDesde">
+<label>Hasta</label><input type="date" id="vHasta">
+<button class="sec" id="vGuardar">Apuntar días laborables</button>
+<div id="vLista"></div>
 </div>
 
 <div class="card">
@@ -89,20 +105,29 @@ input[type=number],input[type=time],input[type=date]{display:block;width:100%;mi
 </div>
 </div>
 
+<div id="pantallaInforme" class="oculto">
+<div class="top"><h1>Resumen</h1><button class="ajBtn" id="volverInf">‹ Volver</button></div>
+<div class="informe" id="informe"></div>
+<button class="btn pdf" id="compartirPdf">Compartir / Guardar en Archivos</button>
+</div>
+
 <div id="pantallaAjustes" class="oculto">
 <div class="top"><h1>Ajustes</h1><button class="ajBtn" id="volver">‹ Volver</button></div>
 <div class="card">
 <strong>Precios y horas</strong>
 <label>Salario base al mes (€)</label><input type="number" step="0.01" id="pBase">
-<label>Precio hora normal (€)</label><input type="number" step="0.01" id="pNorm">
-<label>Precio hora extra (€)</label><input type="number" step="0.01" id="pExtra">
+<label>Precio hora extra (€) — vacío = igual que la hora normal</label><input type="number" step="0.01" id="pExtra">
 <label>Precio dieta (€)</label><input type="number" step="0.01" id="pDieta">
 <label>Horas normales por día</label><input type="number" step="0.25" id="hDia">
+<label>Vacaciones: días que te tocan por mes</label><input type="number" step="0.5" id="vPorMes">
+<label>Vacaciones: cuenta desde (fecha)</label><input type="date" id="vInicio">
+<label>Vacaciones: días ya gastados antes de empezar</label><input type="number" step="0.5" id="vPrevios">
 </div>
 <div class="card">
 <strong>Copia de seguridad</strong>
-<button class="sec" id="exp">Copiar mis datos</button>
-<button class="sec" id="imp">Pegar mis datos</button>
+<button class="sec" id="exp">Guardar copia en Archivos</button>
+<button class="sec" id="imp">Cargar copia desde Archivos</button>
+<input type="file" id="archivo" accept=".json,application/json,text/plain" class="oculto">
 </div>
 </div>
 
@@ -112,6 +137,7 @@ const K='fichaje_v1';
 let S=JSON.parse(localStorage.getItem(K)||'null')||{dias:{},abierto:null,descanso:null,precios:{base:0,norm:0,extra:0,dieta:15,horasDia:8}};
 if(S.descanso===undefined)S.descanso=null;
 if(S.precios.base===undefined)S.precios.base=0;
+if(!S.vac)S.vac={porMes:2.5,inicio:(new Date().getFullYear())+'-01-01',previos:0,dias:[]};
 const guardar=()=>localStorage.setItem(K,JSON.stringify(S));
 const eur=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const hm=min=>{const m=Math.round(min);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
@@ -119,6 +145,20 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hms=s=>pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);
 let mes=new Date();mes.setDate(1);
+const pantallas=['pantallaPrincipal','pantallaAjustes','pantallaInforme'];
+/* Festivos de Elche (nacionales, autonomicos y locales). Revisar cada ano. */
+const FESTIVOS=['2026-01-01','2026-01-06','2026-03-19','2026-04-03','2026-04-06','2026-04-13','2026-05-01','2026-06-24','2026-08-15','2026-10-09','2026-10-12','2026-12-08','2026-12-25','2026-12-29','2027-01-01','2027-01-06','2027-03-19','2027-03-26','2027-03-29','2027-04-05','2027-05-01','2027-10-09','2027-10-12','2027-11-01','2027-12-06','2027-12-08','2027-12-25','2027-12-29'];
+function diasLaborables(y,m){
+ let n=0;const fin=new Date(y,m+1,0).getDate();
+ for(let d=1;d<=fin;d++){
+  const f=new Date(y,m,d),w=f.getDay();
+  if(w===0||w===6)continue;
+  if(FESTIVOS.indexOf(ymd(f))>=0)continue;
+  n++;
+ }
+ return n;
+}
+const ir=id=>{pantallas.forEach(p=>$(p).classList.toggle('oculto',p!==id));window.scrollTo(0,0)};
 
 function minutosDia(d){
  let t=0;(d.tramos||[]).forEach(x=>{if(x.sal)t+=(x.sal-x.ent)/60000});
@@ -126,10 +166,40 @@ function minutosDia(d){
  return Math.max(0,t);
 }
 
+function vacaciones(){
+ const ini=new Date(S.vac.inicio+'T00:00'),hoy=new Date();
+ let meses=(hoy.getFullYear()-ini.getFullYear())*12+(hoy.getMonth()-ini.getMonth());
+ if(hoy.getDate()>=ini.getDate())meses+=1;
+ meses=Math.max(0,meses);
+ const acum=meses*S.vac.porMes;
+ const usadas=S.vac.previos+S.vac.dias.length;
+ $('vacAcum').textContent=acum;$('vacUsadas').textContent=usadas;
+ $('vacSaldo').textContent=(acum-usadas)+' días';
+ $('vLista').innerHTML=S.vac.dias.slice().sort().map(d=>'<div class="dia"><button class="borrar" data-v="'+d+'">Borrar</button>'+new Date(d+'T00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'</div>').join('');
+ document.querySelectorAll('#vLista .borrar').forEach(b=>b.onclick=()=>{S.vac.dias=S.vac.dias.filter(x=>x!==b.dataset.v);guardar();vacaciones()});
+}
+$('vGuardar').onclick=()=>{
+ const a=$('vDesde').value,b=$('vHasta').value||a;
+ if(!a){alert('Pon la fecha de inicio');return}
+ let d=new Date(a+'T00:00');const fin=new Date(b+'T00:00');
+ if(fin<d){alert('La fecha final es anterior');return}
+ while(d<=fin){
+  const w=d.getDay(),k=ymd(d);
+  if(w!==0&&w!==6&&FESTIVOS.indexOf(k)<0&&S.vac.dias.indexOf(k)<0)S.vac.dias.push(k);
+  d.setDate(d.getDate()+1);
+ }
+ guardar();vacaciones();
+};
+['vPorMes','vInicio','vPrevios'].forEach(id=>$(id).onchange=()=>{
+ S.vac={porMes:+$('vPorMes').value||0,inicio:$('vInicio').value||S.vac.inicio,previos:+$('vPrevios').value||0,dias:S.vac.dias};
+ guardar();vacaciones();
+});
+
 function pintar(){
  const ahora=new Date();
  $('fecha').textContent=ahora.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
- $('pBase').value=S.precios.base;$('pNorm').value=S.precios.norm;$('pExtra').value=S.precios.extra;$('pDieta').value=S.precios.dieta;$('hDia').value=S.precios.horasDia;
+ $('vPorMes').value=S.vac.porMes;$('vInicio').value=S.vac.inicio;$('vPrevios').value=S.vac.previos;
+ $('pBase').value=S.precios.base;$('pExtra').value=S.precios.extra;$('pDieta').value=S.precios.dieta;$('hDia').value=S.precios.horasDia;
  if(S.abierto){
   $('boton').textContent='Fichar salida';$('boton').className='btn salida';
   $('botonDesc').classList.remove('oculto');
@@ -141,7 +211,7 @@ function pintar(){
   $('estado').textContent='Fuera';
  }
  const hoy=S.dias[ymd(ahora)];$('comi').checked=!!(hoy&&hoy.dieta);
- resumen();
+ resumen();vacaciones();
 }
 
 function resumen(){
@@ -156,9 +226,13 @@ function resumen(){
   norm+=n;extra+=e;if(d.dieta)dietas++;
   html+='<div class="dia"><button class="borrar" data-k="'+k+'">Borrar</button><strong>'+f.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})+'</strong> '+hm(min)+(e>0?' <small>(+'+hm(e)+' extra)</small>':'')+(d.descMin?' <small>· descanso '+Math.round(d.descMin)+' min</small>':'')+(d.dieta?' <small>· dieta</small>':'')+'</div>';
  });
- const eN=norm/60*S.precios.norm,eE=extra/60*S.precios.extra,eD=dietas*S.precios.dieta,eB=S.precios.base;
+ const horasMes=diasLaborables(y,m)*S.precios.horasDia;
+ const pHora=S.precios.base>0&&horasMes>0?S.precios.base/horasMes:0;
+ const pExtraH=S.precios.extra>0?S.precios.extra:pHora;
+ const eN=0,eE=extra/60*pExtraH,eD=dietas*S.precios.dieta,eB=S.precios.base;
+ $('pHoraCalc').textContent=pHora>0?eur(pHora)+' / hora ('+diasLaborables(y,m)+' días laborables, '+horasMes+' h)':'Pon el salario base en Ajustes';
  $('hNorm').textContent=hm(norm);$('hExtra').textContent=hm(extra);
- $('eNorm').textContent=eur(eN);$('eExtra').textContent=eur(eE);$('eDietas').textContent=eur(eD);$('eBase').textContent=eur(eB);
+ $('eExtra').textContent=eur(eE);$('eDietas').textContent=eur(eD);$('eBase').textContent=eur(eB);
  $('totalMes').textContent=eur(eB+eN+eE+eD);
  $('lista').innerHTML=html||'<small style="color:#94a3b8">Sin días este mes</small>';
  document.querySelectorAll('.borrar').forEach(b=>b.onclick=()=>{if(confirm('¿Borrar este día?')){delete S.dias[b.dataset.k];guardar();resumen()}});
@@ -192,8 +266,8 @@ $('comi').onchange=()=>{
 };
 $('ant').onclick=()=>{mes.setMonth(mes.getMonth()-1);resumen()};
 $('sig').onclick=()=>{mes.setMonth(mes.getMonth()+1);resumen()};
-['pBase','pNorm','pExtra','pDieta','hDia'].forEach(id=>$(id).onchange=()=>{
- S.precios={base:+$('pBase').value||0,norm:+$('pNorm').value||0,extra:+$('pExtra').value||0,dieta:+$('pDieta').value||0,horasDia:+$('hDia').value||8};
+['pBase','pExtra','pDieta','hDia'].forEach(id=>$(id).onchange=()=>{
+ S.precios={base:+$('pBase').value||0,norm:0,extra:+$('pExtra').value||0,dieta:+$('pDieta').value||0,horasDia:+$('hDia').value||8};
  guardar();resumen();
 });
 $('mGuardar').onclick=()=>{
@@ -204,18 +278,80 @@ $('mGuardar').onclick=()=>{
  S.dias[f]={tramos:[{ent:ent,sal:sal}],dieta:$('mDieta').checked,descMin:+$('mDesc').value||0};
  guardar();resumen();
 };
-$('irAjustes').onclick=()=>{$('pantallaPrincipal').classList.add('oculto');$('pantallaAjustes').classList.remove('oculto');window.scrollTo(0,0)};
-$('volver').onclick=()=>{$('pantallaAjustes').classList.add('oculto');$('pantallaPrincipal').classList.remove('oculto');window.scrollTo(0,0)};
+$('irAjustes').onclick=()=>ir('pantallaAjustes');
+$('volver').onclick=()=>ir('pantallaPrincipal');
+$('volverInf').onclick=()=>ir('pantallaPrincipal');
+
+/* Copia de seguridad: guarda un archivo y lo comparte (Archivos) */
 $('exp').onclick=async()=>{
  const t=JSON.stringify(S);
- try{await navigator.clipboard.writeText(t);alert('Datos copiados. Pégalos en Notas para guardarlos.')}catch(e){prompt('Copia estos datos:',t)}
+ const nombre='copia-fichaje-'+ymd(new Date())+'.json';
+ const file=new File([t],nombre,{type:'application/json'});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}
+ }catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));
+ a.download=nombre;document.body.appendChild(a);a.click();a.remove();
 };
-$('imp').onclick=()=>{
- const t=prompt('Pega aquí tus datos');
- if(!t)return;
- try{S=JSON.parse(t);guardar();pintar();alert('Datos recuperados')}catch(e){alert('Datos no válidos')}
+$('imp').onclick=()=>$('archivo').click();
+$('archivo').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{const x=JSON.parse(r.result);if(!x.dias||!x.precios)throw 0;S=x;guardar();pintar();alert('Datos recuperados')}
+  catch(err){alert('Archivo no válido')}
+  e.target.value='';
+ };
+ r.readAsText(f);
 };
 
+/* PDF: se ve dentro de la app y se comparte como archivo PDF */
+let pdfBlob=null,pdfNombre='';
+function escapa(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function textoPdfLineas(){
+ const d=resumen.datos,tit=$('mesTit').textContent;
+ const L=[];
+ L.push('Resumen de '+tit);L.push('');
+ Object.keys(S.dias).sort().forEach(k=>{
+  const f=new Date(k+'T00:00');
+  if(f.getFullYear()!==mes.getFullYear()||f.getMonth()!==mes.getMonth())return;
+  const x=S.dias[k],min=minutosDia(x),lim=S.precios.horasDia*60;
+  L.push(f.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})+': '+hm(min)+' h  extra '+hm(Math.max(0,min-lim))+'  descanso '+Math.round(x.descMin||0)+' min'+(x.dieta?'  dieta':''));
+ });
+ L.push('');
+ L.push('Horas normales: '+hm(d.norm)+' (incluidas en el salario base)');
+ L.push('Horas extra: '+hm(d.extra)+'  '+eur(d.eE));
+ L.push('Dietas ('+d.dietas+'): '+eur(d.eD));
+ L.push('Salario base: '+eur(d.eB));
+ L.push('TOTAL: '+eur(d.eB+d.eN+d.eE+d.eD));
+ return L;
+}
+/* PDF sencillo hecho a mano, sin librerías */
+function crearPdf(lineas){
+ const limpia=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/€/g,'EUR').replace(/[^\x20-\x7e]/g,' ').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+ const porPag=46,pags=[];
+ for(let i=0;i<lineas.length;i+=porPag)pags.push(lineas.slice(i,i+porPag));
+ if(!pags.length)pags.push(['']);
+ let objs=[],n=3+pags.length*2;
+ objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+ objs[2]='<< /Type /Pages /Kids ['+pags.map((_,i)=>(4+i*2)+' 0 R').join(' ')+'] /Count '+pags.length+' >>';
+ objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+ pags.forEach((p,i)=>{
+  let c='BT /F1 12 Tf 50 800 Td 16 TL\n';
+  p.forEach(l=>{c+='('+limpia(l)+') Tj T*\n'});
+  c+='ET';
+  objs[4+i*2]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(5+i*2)+' 0 R >>';
+  objs[5+i*2]='<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream';
+ });
+ let out='%PDF-1.4\n',offs=[];
+ for(let i=1;i<objs.length;i++){offs[i]=out.length;out+=i+' 0 obj\n'+objs[i]+'\nendobj\n'}
+ const xref=out.length;
+ out+='xref\n0 '+objs.length+'\n0000000000 65535 f \n';
+ for(let i=1;i<objs.length;i++)out+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ out+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+ return new Blob([out],{type:'application/pdf'});
+}
 $('pdf').onclick=()=>{
  resumen();
  const d=resumen.datos,tit=$('mesTit').textContent;
@@ -226,10 +362,19 @@ $('pdf').onclick=()=>{
   const x=S.dias[k],min=minutosDia(x),lim=S.precios.horasDia*60;
   filas+='<tr><td>'+f.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})+'</td><td>'+hm(min)+'</td><td>'+hm(Math.max(0,min-lim))+'</td><td>'+Math.round(x.descMin||0)+' min</td><td>'+(x.dieta?'Sí':'')+'</td></tr>';
  });
- const w=window.open('','_blank');
- if(!w){alert('Permite las ventanas emergentes');return}
- w.document.write('<html><head><meta charset="UTF-8"><title>Fichaje '+tit+'</title><style>body{font-family:-apple-system,Arial,sans-serif;padding:20px;color:#000}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin:14px 0}td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left;font-size:14px}.r td{font-size:16px}.t{font-size:20px;font-weight:bold;margin-top:10px}</style></head><body><h1>Resumen de '+tit+'</h1><table><tr><th>Día</th><th>Horas</th><th>Extra</th><th>Descanso</th><th>Dieta</th></tr>'+filas+'</table><table class="r"><tr><td>Horas normales</td><td>'+hm(d.norm)+' · '+eur(d.eN)+'</td></tr><tr><td>Horas extra</td><td>'+hm(d.extra)+' · '+eur(d.eE)+'</td></tr><tr><td>Dietas ('+d.dietas+')</td><td>'+eur(d.eD)+'</td></tr><tr><td>Salario base</td><td>'+eur(d.eB)+'</td></tr></table><div class="t">Total: '+eur(d.eB+d.eN+d.eE+d.eD)+'</div><script>setTimeout(function(){window.print()},400)<\/script></body></html>');
- w.document.close();
+ $('informe').innerHTML='<h2>Resumen de '+escapa(tit)+'</h2><table><tr><th>Día</th><th>Horas</th><th>Extra</th><th>Descanso</th><th>Dieta</th></tr>'+filas+'</table><table><tr><td>Horas normales</td><td>'+hm(d.norm)+' (incluidas en el salario base)</td></tr><tr><td>Horas extra</td><td>'+hm(d.extra)+' · '+eur(d.eE)+'</td></tr><tr><td>Dietas ('+d.dietas+')</td><td>'+eur(d.eD)+'</td></tr><tr><td>Salario base</td><td>'+eur(d.eB)+'</td></tr></table><div class="t">Total: '+eur(d.eB+d.eN+d.eE+d.eD)+'</div>';
+ pdfBlob=crearPdf(textoPdfLineas());
+ pdfNombre='fichaje-'+mes.getFullYear()+'-'+pad(mes.getMonth()+1)+'.pdf';
+ ir('pantallaInforme');
+};
+$('compartirPdf').onclick=async()=>{
+ if(!pdfBlob)return;
+ const file=new File([pdfBlob],pdfNombre,{type:'application/pdf'});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:pdfNombre});return}
+ }catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(pdfBlob);a.download=pdfNombre;document.body.appendChild(a);a.click();a.remove();
 };
 
 setInterval(()=>{
