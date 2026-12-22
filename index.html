@@ -8,13 +8,14 @@
 <style>
 :root{--bg:#0f1226;--card:#1a1f3d;--card2:#232a52;--txt:#f2f4ff;--sub:#9aa3d1;--acc:#6c8cff;--acc2:#a06cff;--ok:#2ecc8f;--bad:#ff5d73;--warn:#ffb84d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100%;overflow-x:hidden}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:90px}
 .screen{display:none;padding:20px 18px;animation:fade .3s ease}
 .screen.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 h1{font-size:22px;margin:0 0 4px}
 .sub{color:var(--sub);font-size:14px;margin-bottom:16px}
-.card{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden}
 .clock{font-size:54px;font-weight:700;text-align:center;letter-spacing:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent}
 .timer{text-align:center;color:var(--sub);margin-top:4px;font-size:16px}
 .btn{width:100%;border:0;border-radius:18px;padding:16px;font-size:17px;font-weight:600;color:#fff;margin-top:10px;transition:transform .12s}
@@ -28,7 +29,10 @@ h1{font-size:22px;margin:0 0 4px}
 .row:last-child{border:0}
 .big{font-size:30px;font-weight:700}
 label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
-input,select{width:100%;padding:13px;border-radius:14px;border:0;background:var(--card2);color:var(--txt);font-size:16px}
+input,select{display:block;width:100%;max-width:100%;min-width:0;margin:0;padding:13px;border-radius:14px;border:0;background:var(--card2);color:var(--txt);font-size:16px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:48px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=checkbox]{flex:none;min-width:22px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(26,31,61,.96);backdrop-filter:blur(12px);padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:6px}
 nav button{flex:1;border:0;background:transparent;color:var(--sub);padding:10px 4px;border-radius:14px;font-size:12px}
 nav button span{display:block;font-size:22px}
@@ -110,9 +114,9 @@ nav button.on{background:var(--card2);color:var(--txt)}
     <button class="btn pri" onclick="guardarAj()">Guardar ajustes</button>
   </div>
   <div class="card">
-    <button class="btn ghost" onclick="backup()">Copia de seguridad (guardar en Archivos)</button>
+    <button class="btn ghost" onclick="backup()">Copia de seguridad (compartir o guardar en Archivos)</button>
     <button class="btn ghost" onclick="document.getElementById('fileRest').click()">Restaurar copia</button>
-    <input type="file" id="fileRest" accept=".json" style="display:none" onchange="restaurar(event)">
+    <input type="file" id="fileRest" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="restaurar(event)">
   </div>
 </div>
 
@@ -261,11 +265,17 @@ function guardarAj(){
   guardar();alert('Ajustes guardados')
 }
 
-/* COPIA DE SEGURIDAD */
-function backup(){
-  const b=new Blob([JSON.stringify(D)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='fichaje-copia-'+hoyStr()+'.json';a.click()
+/* COPIA DE SEGURIDAD: abre el menú de compartir (WhatsApp, Archivos...) */
+async function compartir(texto,nombre){
+  for(const tipo of ['application/json','text/plain']){
+    try{
+      const f=new File([texto],nombre,{type:tipo});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nombre});return}
+    }catch(e){if(e&&e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:'application/json'}));a.download=nombre;a.click()
 }
+function backup(){compartir(JSON.stringify(D),'fichaje-copia-'+hoyStr()+'.json')}
 function restaurar(e){
   const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);guardar();alert('Copia restaurada');location.reload()}catch(x){alert('Archivo no válido')}};r.readAsText(e.target.files[0])
 }
