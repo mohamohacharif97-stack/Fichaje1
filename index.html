@@ -149,15 +149,20 @@ a.lk{text-decoration:none;display:inline-block}
   <h1>Vacaciones</h1>
   <div class="sub">Se cuentan días naturales: sábados, domingos y festivos también gastan día.</div>
   <div class="card">
+    <div class="row" style="border:0"><button class="nv" onclick="vy(-1)">‹</button><b>Vacaciones <span id="vacYear"></span></b><button class="nv" onclick="vy(1)">›</button></div>
     <div class="big"><span id="vacQuedan">30</span> <small>días disponibles</small></div>
     <div class="bar"><div id="vacBar" style="width:100%"></div></div>
     <div class="kp" id="vacKp"></div>
-    <div class="sub" style="margin:10px 0 0;font-size:12px">30 al año, 2,5 por mes. Las faltas sin justificar restan; justifícalas en Corregir día.</div>
+    <div class="sub" id="vacNota" style="margin:10px 0 0;font-size:12px"></div>
+    <label>Días de partida de este año (los que tienes para coger)</label>
+    <input type="number" id="vIni" step="0.5" onchange="setIni(this.value)">
+    <div class="sub" style="margin:6px 0 0;font-size:12px">Si arrastras días del año anterior, súmalos aquí. Si un año no lo llevabas en la app, pon los días que te quedan.</div>
   </div>
   <div class="card">
     <h3>Coger vacaciones</h3>
     <label>Desde</label><input type="date" id="vDesde" onchange="calcVac()">
     <label>Número de días naturales</label><input type="number" id="vDias" min="1" value="15" oninput="calcVac()">
+    <label>Descontar del año</label><select id="vAn"></select>
     <div class="sub" id="vResumen" style="margin-top:10px"></div>
     <button class="btn pri" onclick="cogerVac()">Coger vacaciones</button>
   </div>
@@ -207,7 +212,9 @@ a.lk{text-decoration:none;display:inline-block}
     <label class="sw"><input type="checkbox" id="aAuto"> Descontar el almuerzo siempre</label>
     <h3>📍 Ubicación</h3>
     <label class="sw"><input type="checkbox" id="aGps"> Guardar mi ubicación al fichar la entrada</label>
-    <h3>📅 Festivos</h3>
+    <h3>📅 Calendario</h3>
+    <label>Contar faltas desde (el día que empiezas a usar la app de verdad)</label>
+    <input type="date" id="aIni">
     <label>Festivos de Elche (AAAA-MM-DD, separados por coma)</label>
     <input id="aFest" placeholder="2027-01-01,2027-01-06">
     <button class="btn pri" onclick="guardarAj()">Guardar ajustes</button>
@@ -243,14 +250,16 @@ a.lk{text-decoration:none;display:inline-block}
 const $=id=>document.getElementById(id);
 const K='fichajeV2';
 let D=JSON.parse(localStorage.getItem(K)||'null')||{aj:{salario:1600,extra:12,dieta:15,jornada:8,desc:60,fest:''},dias:{},vac:[],justif:[],activo:null,inicioApp:null};
-D.aj=Object.assign({dietaM:(+D.aj.dieta||15)/2,almu:30,almuAuto:false,noct:0,noctOn:true,gps:false},D.aj);
+D.aj=Object.assign({dietaM:(+D.aj.dieta||15)/2,almu:30,almuAuto:false,noct:0,noctOn:true,gps:false,inicio:hoyStr()<'2027-01-01'?'2027-01-01':(D.inicioApp||hoyStr())},D.aj);
 D.obras=D.obras||[];
 D.par=D.par||[];
+D.vini=D.vini||{};
 D.pre=Object.assign({dieta:'',a:!!D.aj.almuAuto,obra:'',nq:false},D.pre);
 if(!D.inicioApp){D.inicioApp=hoyStr();guardar()}
 let mesSel=hoyStr().slice(0,7);
 let OV={modo:'',alc:'mes',sem:null};
 let TS={obra:'',f:'todas',t:'c'};
+let VY=new Date().getFullYear();
 function guardar(){localStorage.setItem(K,JSON.stringify(D))}
 function pad(n){return String(n).padStart(2,'0')}
 function hoyStr(d=new Date()){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
@@ -494,7 +503,7 @@ function compartirObra(){
   if(navigator.share)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t))
 }
 
-/* VACACIONES (dias naturales) */
+/* VACACIONES (dias naturales, saldo por año) */
 function addDias(f,n){const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return hoyStr(d)}
 function calcVac(){
   const f=$('vDesde').value,n=parseInt($('vDias').value)||0;
@@ -502,17 +511,23 @@ function calcVac(){
   const fm=s=>new Date(s+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
   $('vResumen').textContent='Del '+fm(f)+' al '+fm(addDias(f,n-1))+'. Vuelves el '+fm(addDias(f,n))+'.'
 }
+function diasAnio(v,Y){
+  if(v.an)return v.an==Y?v.dias:0;
+  let n=0;for(let i=0;i<v.dias;i++)if(addDias(v.desde,i).startsWith(Y))n++;return n
+}
 function cogerVac(){
-  const f=$('vDesde').value,n=parseInt($('vDias').value)||0;
+  const f=$('vDesde').value,n=parseInt($('vDias').value)||0,an=+$('vAn').value||0;
   if(!f||n<1)return toast('Pon la fecha y los días');
-  if(n>saldoVac().quedan&&!confirm('Te pasas del saldo. ¿Guardar igualmente?'))return;
-  D.vac.push({desde:f,dias:n});guardar();pintaVac();toast('Vacaciones guardadas ✓')
+  const v={desde:f,dias:n};if(an)v.an=an;
+  const Y=an||+f.slice(0,4),q=saldoVac(Y).quedan;
+  if(diasAnio(v,Y)>q&&!confirm('En '+Y+' te quedan '+q+' días y te pasas. ¿Guardar igualmente?'))return;
+  D.vac.push(v);VY=Y;guardar();pintaVac();toast('Vacaciones guardadas ✓')
 }
 function borraVac(i){if(!confirm('¿Borrar estas vacaciones?'))return;D.vac.splice(i,1);guardar();pintaVac()}
 function enVacaciones(dia){return D.vac.some(v=>dia>=v.desde&&dia<=addDias(v.desde,v.dias-1))}
 function esFest(dia){return (D.aj.fest||'').split(',').map(s=>s.trim()).includes(dia)}
 function faltasSinJustificar(){
-  let f=[];const hoy=hoyStr();let d=D.inicioApp;
+  let f=[];const hoy=hoyStr();let d=D.aj.inicio||D.inicioApp;
   while(d<hoy){
     const w=new Date(d+'T12:00:00').getDay();
     if(w!==0&&w!==6&&!esFest(d)&&!enVacaciones(d)&&!D.dias[d]&&!D.justif.includes(d))f.push(d);
@@ -520,18 +535,25 @@ function faltasSinJustificar(){
   }
   return f
 }
-function saldoVac(){
-  const anio=new Date().getFullYear();
-  const usadas=D.vac.filter(v=>v.desde.startsWith(anio)).reduce((s,v)=>s+v.dias,0);
-  const faltas=faltasSinJustificar().filter(x=>x.startsWith(anio)).length;
-  return{usadas,faltas,quedan:30-usadas-faltas,generados:(new Date().getMonth()+1)*2.5}
+function saldoVac(Y){
+  const cy=new Date().getFullYear();
+  const usadas=D.vac.reduce((s,v)=>s+diasAnio(v,Y),0);
+  const faltas=faltasSinJustificar().filter(x=>x.startsWith(Y)).length;
+  const base=D.vini[Y]!=null?D.vini[Y]:30;
+  return{usadas,faltas,base,quedan:base-usadas-faltas,generados:Y<cy?30:Y>cy?0:(new Date().getMonth()+1)*2.5}
 }
+function vy(n){VY+=n;pintaVac()}
+function setIni(v){if(v==='')delete D.vini[VY];else D.vini[VY]=+v;guardar();pintaVac();toast('Guardado ✓')}
 function pintaVac(){
-  const s=saldoVac();
+  const s=saldoVac(VY),cy=new Date().getFullYear(),an=$('vAn'),cur=an.value;
+  $('vacYear').textContent=VY;
   $('vacQuedan').textContent=s.quedan;
-  $('vacBar').style.width=Math.max(0,s.quedan/30*100)+'%';
-  $('vacKp').innerHTML=[['Generados',s.generados],['Cogidos',s.usadas],['Faltas',s.faltas]].map(x=>'<div class="k"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
-  $('listaVac').innerHTML=D.vac.map((v,i)=>'<div class="list-item"><span>'+fd(v.desde)+' → '+fd(addDias(v.desde,v.dias-1))+' · '+v.dias+' días</span><button class="del" onclick="borraVac('+i+')">✕</button></div>').join('')||'<div class="sub">Aún no has cogido ninguna.</div>';
+  $('vacBar').style.width=Math.max(0,Math.min(100,s.quedan/(s.base||1)*100))+'%';
+  $('vacKp').innerHTML=[['Partida',s.base],['Cogidos',s.usadas],['Faltas',s.faltas]].map(x=>'<div class="k"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
+  $('vacNota').textContent='Generados hasta hoy en '+VY+': '+s.generados+' (2,5 por mes). Las faltas sin justificar restan; justifícalas en Corregir día.';
+  $('vIni').value=s.base;
+  an.innerHTML='<option value="">Según las fechas (cada día en su año)</option>'+[cy-1,cy,cy+1].map(y=>'<option value="'+y+'">Descontar de '+y+'</option>').join('');an.value=cur;
+  $('listaVac').innerHTML=D.vac.map((v,i)=>[v,i]).sort((a,b)=>a[0].desde<b[0].desde?-1:1).map(([v,i])=>'<div class="list-item"><span>'+fd(v.desde)+' → '+fd(addDias(v.desde,v.dias-1))+' · '+v.dias+' días<br><small style="color:var(--sub)">'+(v.an?'Descuenta de '+v.an:diasAnio(v,+v.desde.slice(0,4))<v.dias?'Repartidas entre dos años':'De '+v.desde.slice(0,4))+'</small></span><button class="del" onclick="borraVac('+i+')">✕</button></div>').join('')||'<div class="sub">Aún no has cogido ninguna.</div>';
   calcVac()
 }
 
@@ -566,10 +588,10 @@ function cargaAj(){
   $('aSalario').value=a.salario;$('aExtra').value=a.extra;$('aDieta').value=a.dieta;$('aDietaM').value=a.dietaM;
   $('aNocOn').checked=!!a.noctOn;$('aNoct').value=a.noct;
   $('aJornada').value=a.jornada;$('aDesc').value=a.desc;$('aAlmu').value=a.almu;$('aAuto').checked=!!a.almuAuto;
-  $('aGps').checked=!!a.gps;$('aFest').value=a.fest||'';pintaObras()
+  $('aGps').checked=!!a.gps;$('aIni').value=a.inicio;$('aFest').value=a.fest||'';pintaObras()
 }
 function guardarAj(){
-  D.aj={salario:+$('aSalario').value,extra:+$('aExtra').value,dieta:+$('aDieta').value,dietaM:+$('aDietaM').value,noct:+$('aNoct').value||0,noctOn:$('aNocOn').checked,jornada:+$('aJornada').value,desc:+$('aDesc').value,almu:+$('aAlmu').value,almuAuto:$('aAuto').checked,gps:$('aGps').checked,fest:$('aFest').value};
+  D.aj={salario:+$('aSalario').value,extra:+$('aExtra').value,dieta:+$('aDieta').value,dietaM:+$('aDietaM').value,noct:+$('aNoct').value||0,noctOn:$('aNocOn').checked,jornada:+$('aJornada').value,desc:+$('aDesc').value,almu:+$('aAlmu').value,almuAuto:$('aAuto').checked,gps:$('aGps').checked,inicio:$('aIni').value||hoyStr(),fest:$('aFest').value};
   if(!D.activo)D.pre.a=D.aj.almuAuto;
   guardar();toast('Ajustes guardados ✓')
 }
