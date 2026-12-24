@@ -10,44 +10,48 @@
 :root{
   --bg:#0b0f24;--card:#171d3b;--c2:#222a52;--c3:#2b3566;
   --txt:#f4f6ff;--sub:#9ea8d6;--acc:#6c8cff;--acc2:#9e6bff;
-  --ok:#22c55e;--warn:#f59e0b;--bad:#f43f5e;--line:rgba(255,255,255,.10)
+  --ok:#22c55e;--warn:#f59e0b;--bad:#f43f5e;--line:rgba(255,255,255,.11)
 }
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{max-width:100%;overflow-x:hidden}
+html,body{width:100%;max-width:100vw;overflow-x:hidden;margin:0}
 body{
-  margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-  color:var(--txt);min-height:100vh;padding-bottom:96px;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  color:var(--txt);min-height:100vh;padding-bottom:98px;
   background:radial-gradient(1000px 520px at 5% -5%,rgba(108,140,255,.26),transparent 60%),
              radial-gradient(850px 480px at 100% 5%,rgba(158,107,255,.22),transparent 55%),
              var(--bg)
 }
-.screen{display:none;padding:18px 14px;max-width:920px;width:100%;margin:0 auto;animation:fade .22s ease}
+.screen{display:none;padding:18px 14px;max-width:900px;width:100%;margin:0 auto;animation:fade .22s ease}
 .screen.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes spinRing{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-h1{font-size:23px;margin:0 0 4px;letter-spacing:-.02em;overflow-wrap:anywhere}
-h2{font-size:17px;margin:0 0 8px;overflow-wrap:anywhere}
-h3{font-size:12.5px;color:var(--sub);margin:16px 0 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.02em;overflow-wrap:anywhere;word-break:break-word}
+h2{font-size:17px;margin:0 0 10px;overflow-wrap:anywhere;word-break:break-word}
+h3{font-size:12.5px;color:var(--sub);margin:16px 0 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;overflow-wrap:anywhere}
 .card h3:first-child{margin-top:0}
-.sub{color:var(--sub);font-size:13.5px;margin-bottom:14px;line-height:1.45;overflow-wrap:anywhere}
+.sub{color:var(--sub);font-size:13.5px;margin-bottom:14px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
 .card{
   background:linear-gradient(165deg,rgba(31,39,79,.94),rgba(20,25,54,.96));
-  border:1px solid var(--line);border-radius:20px;padding:15px;margin-bottom:14px;
+  border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 auto 14px;
   box-shadow:0 10px 28px rgba(0,0,0,.32);width:100%;max-width:100%;overflow:hidden
 }
 .btn{
-  display:block;width:100%;max-width:100%;border:0;border-radius:16px;padding:13px 15px;font-size:14.5px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  width:100%;max-width:100%;border:0;border-radius:16px;padding:13px 15px;font-size:14.5px;
   font-weight:600;color:#fff;margin-top:10px;cursor:pointer;transition:transform .12s,opacity .15s;
-  text-align:center
+  text-align:center;overflow-wrap:anywhere
 }
 .btn:active{transform:scale(.98)}
-.btn.sm{display:inline-flex;align-items:center;justify-content:center;width:auto;max-width:100%;padding:9px 12px;font-size:12.5px;margin-top:0;border-radius:12px}
+.btn.sm{display:inline-flex;width:auto;max-width:100%;padding:9px 13px;font-size:12.5px;margin-top:0;border-radius:12px}
 .pri{background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 8px 20px rgba(108,140,255,.32)}
 .ok{background:linear-gradient(90deg,#16a34a,#22c55e)}
 .warn{background:linear-gradient(90deg,#d97706,#f59e0b);color:#1e1300}
 .bad{background:linear-gradient(90deg,#e11d48,#f43f5e)}
 .ghost{background:var(--c2);border:1px solid var(--line)}
-.del{flex:none;background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.32);color:#fda4af;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:12.5px;font-weight:600}
+.del{
+  flex:none;background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.32);
+  color:#fda4af;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:12.5px;font-weight:600
+}
 label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px;font-weight:600;overflow-wrap:anywhere}
 input,select,textarea{
   display:block;width:100%;max-width:100%;min-width:0;padding:10px 12px;
@@ -57,53 +61,56 @@ input,select,textarea{
 textarea{min-height:82px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
 input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-color:var(--acc);margin:0}
-.sw{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--txt);margin-top:10px;cursor:pointer;line-height:1.35;overflow-wrap:anywhere}
-.grid2,.grid3{display:grid;grid-template-columns:1fr;gap:10px;width:100%}
+.sw{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--txt);margin-top:10px;cursor:pointer;line-height:1.35;overflow-wrap:anywhere}
+.grid2,.grid3{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;max-width:100%}
 @media(min-width:600px){
   .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-.grid2 > *,.grid3 > *{min-width:0}
-.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;width:100%}
+.grid2 > *,.grid3 > *{min-width:0;max-width:100%}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;width:100%;justify-content:center}
 .chips button{
-  flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:12px;
+  flex:1 1 115px;min-width:0;border:1px solid var(--line);border-radius:12px;
   padding:9px 10px;background:var(--c2);color:var(--sub);font-size:12.5px;font-weight:600;cursor:pointer;
   overflow-wrap:anywhere
 }
 .chips button.on{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
-.list-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
-.list-item > div:first-child{min-width:0;flex:1;overflow-wrap:anywhere}
+.list-item{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:11px 4px;border-bottom:1px solid var(--line);min-width:0;max-width:100%
+}
+.list-item > div:first-child{min-width:0;flex:1;overflow-wrap:anywhere;word-break:break-word}
 .list-item:last-child{border:0}
-.badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;margin-top:2px}
+.badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;margin-top:2px;max-width:100%;overflow-wrap:anywhere}
 .b-ok{background:rgba(34,197,94,.18);color:#86efac}
 .b-pen{background:rgba(245,158,11,.18);color:#fcd34d}
 .b-info{background:rgba(108,140,255,.18);color:#bfdbfe}
-.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;width:100%}
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;width:100%;max-width:100%}
 .tl{
   position:relative;border:0;border-radius:20px;padding:14px;text-align:left;color:#fff;
   background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 10px 24px rgba(0,0,0,.32);
-  cursor:pointer;overflow:hidden;min-height:102px;min-width:0
+  cursor:pointer;overflow:hidden;min-height:104px;min-width:0;max-width:100%
 }
 .tl:active{transform:scale(.98)}
 .tl .ic{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:18px}
-.tl b{display:block;font-size:14.5px;margin-top:8px;overflow-wrap:anywhere}
-.tl small{display:block;font-size:11.5px;opacity:.92;margin-top:2px;line-height:1.3;overflow-wrap:anywhere}
-.tl .bd{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.38);border-radius:10px;padding:2px 7px;font-size:11px;font-weight:700;max-width:95px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl b{display:block;font-size:14.5px;margin-top:8px;overflow-wrap:anywhere;word-break:break-word}
+.tl small{display:block;font-size:11.5px;opacity:.92;margin-top:2px;line-height:1.3;overflow-wrap:anywhere;word-break:break-word}
+.tl .bd{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.38);border-radius:10px;padding:2px 7px;font-size:11px;font-weight:700;max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl .gl{position:absolute;right:-6px;bottom:-12px;font-size:54px;opacity:.14;transform:rotate(-10deg);pointer-events:none}
 .sub-card{
   background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:15px;
-  padding:12px;margin-top:10px;width:100%;max-width:100%;overflow:hidden
+  padding:13px;margin:10px auto 0;width:100%;max-width:100%;overflow:hidden
 }
 .tot-box{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
   background:rgba(108,140,255,.12);border:1px solid rgba(108,140,255,.32);
-  border-radius:16px;padding:10px;margin-top:12px;width:100%
+  border-radius:16px;padding:10px;margin-top:12px;width:100%;max-width:100%
 }
 @media(min-width:640px){.tot-box{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.tot-cell{background:rgba(11,15,36,.5);border-radius:12px;padding:9px;text-align:center;min-width:0}
+.tot-cell{background:rgba(11,15,36,.55);border-radius:12px;padding:9px;text-align:center;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .tot-cell small{display:block;font-size:11px;color:var(--sub);overflow-wrap:anywhere}
 .tot-cell b{display:block;font-size:13.5px;margin-top:2px;overflow-wrap:anywhere}
-.sig-wrap{background:#fff;border-radius:14px;border:2px solid rgba(108,140,255,.45);overflow:hidden;margin-top:6px;width:100%}
+.sig-wrap{background:#fff;border-radius:14px;border:2px solid rgba(108,140,255,.45);overflow:hidden;margin-top:6px;width:100%;max-width:100%}
 .sig-wrap canvas{display:block;width:100%;height:130px;touch-action:none}
 .ring-wrap{
   position:relative;width:206px;height:206px;margin:8px auto 14px;
@@ -132,20 +139,59 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 .ring-time{position:relative;z-index:2;font-size:28px;font-weight:800;letter-spacing:.02em}
 .ring-pct{position:relative;z-index:2;font-size:12px;font-weight:700;color:#86efac;margin-top:2px}
 .ring-st{position:relative;z-index:2;font-size:11px;color:var(--sub);margin-top:4px;max-width:146px;line-height:1.25}
-.chart-box{background:rgba(11,15,36,.5);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;width:100%}
+.chart-box{background:rgba(11,15,36,.55);border:1px solid var(--line);border-radius:16px;padding:13px;margin-top:10px;width:100%;max-width:100%;overflow:hidden}
 .bar-row{margin-bottom:10px}
 .bar-row:last-child{margin-bottom:0}
-.bar-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;margin-bottom:4px;overflow-wrap:anywhere}
+.bar-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;margin-bottom:4px;overflow-wrap:anywhere;flex-wrap:wrap}
 .bar-track{height:11px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;width:100%}
 .bar-fill{height:100%;border-radius:99px;transition:width .35s ease}
 .live-meta{
-  display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px;
   background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.16);
-  border-radius:14px;padding:10px 12px
+  border-radius:14px;padding:10px 12px;width:100%;max-width:100%
 }
 @media(min-width:560px){.live-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.live-meta small{display:block;font-size:11px;opacity:.82}
-.live-meta b{display:block;font-size:13.5px;margin-top:2px;overflow-wrap:anywhere}
+.live-meta > div{min-width:0}
+.live-meta small{display:block;font-size:11px;opacity:.82;overflow-wrap:anywhere}
+.live-meta b{display:block;font-size:13.5px;margin-top:2px;overflow-wrap:anywhere;word-break:break-word}
+
+/* Cabecera principal: Logo + Nombre/Teléfono a la izquierda; Foto de perfil a la derecha y algo más grande */
+.hub-header{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;
+  background:linear-gradient(165deg,rgba(31,39,79,.94),rgba(20,25,54,.96));
+  border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-bottom:14px;
+  box-shadow:0 10px 28px rgba(0,0,0,.32);width:100%;max-width:100%;overflow:hidden
+}
+.hub-brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.hub-brand-info{min-width:0;flex:1}
+.hub-emp-title{font-size:18px;font-weight:800;margin:0;line-height:1.25;overflow-wrap:anywhere;word-break:break-word}
+.hub-emp-tel{font-size:13px;font-weight:700;color:#93c5fd;margin-top:3px;overflow-wrap:anywhere;word-break:break-word}
+.hub-emp-sub{font-size:12px;color:var(--sub);margin-top:2px;overflow-wrap:anywhere;word-break:break-word}
+
+.logo-box{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:50px;height:50px;border-radius:13px;background:#fff;padding:3px;
+  overflow:hidden;flex:none;border:1px solid rgba(255,255,255,.18)
+}
+.logo-box img,.logo-box svg{width:100%;height:100%;object-fit:cover;border-radius:10px}
+
+.avatar-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:58px;height:58px;border-radius:999px;background:var(--c2);
+  border:2px solid rgba(108,140,255,.55);overflow:hidden;flex:none;
+  font-size:25px;cursor:pointer;padding:0;color:#fff;transition:transform .12s;
+  box-shadow:0 6px 16px rgba(0,0,0,.3)
+}
+.avatar-btn:active{transform:scale(.96)}
+.avatar-btn img{width:100%;height:100%;object-fit:cover}
+
+.avatar-box{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:58px;height:58px;border-radius:999px;background:var(--c2);
+  border:2px solid rgba(108,140,255,.45);overflow:hidden;flex:none;font-size:25px
+}
+.avatar-box img{width:100%;height:100%;object-fit:cover}
+
 #loginOverlay{
   position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
   padding:18px;background:radial-gradient(900px 500px at 15% 0%,rgba(108,140,255,.28),transparent 60%),
@@ -170,10 +216,6 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 }
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #modal{position:fixed;inset:0;background:rgba(4,6,16,.88);z-index:140;display:none;align-items:center;justify-content:center;padding:16px}
-.logo-box{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:12px;background:#fff;padding:3px;overflow:hidden;flex:none}
-.logo-box img,.logo-box svg{width:100%;height:100%;object-fit:cover;border-radius:9px}
-.avatar-box{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:999px;background:var(--c2);border:1px solid var(--line);overflow:hidden;flex:none;font-size:20px}
-.avatar-box img{width:100%;height:100%;object-fit:cover}
 .adj-thumb{width:72px;height:72px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:#fff;cursor:pointer;flex:none}
 </style>
 </head>
@@ -183,7 +225,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
   <div class="login-card">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
       <div class="logo-box"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg></div>
-      <div>
+      <div style="min-width:0">
         <h1 style="font-size:20px;margin:0">Iniciar sesión</h1>
         <div class="sub" style="margin:0;font-size:12.5px">Fichaje y Partes Pro</div>
       </div>
@@ -210,7 +252,6 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 <div class="screen" id="s-gastos"></div>
 <div class="screen" id="s-facturas"></div>
 <div class="screen" id="s-informes"></div>
-<div class="screen" id="s-ajustes"></div>
 <div class="screen" id="s-perfil"></div>
 
 <div id="bar">
@@ -222,7 +263,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 
 <script>
 const $=id=>document.getElementById(id);
-const K='partes_pro_v9';
+const K='partes_pro_v10';
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
 const pad=n=>String(n).padStart(2,'0');
 const hoyStr=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -321,8 +362,8 @@ function datosIniciales(){
       {id:'her-2',nombre:'Multímetro digital fluke',cantidad:1,estado:'Disponible',obraId:'',obra:'',nota:'Calibrado'}
     ],
     materialesObra:[
-      {id:'mat-1',referencia:'REF-CAB-3X25',concepto:'Cable libre de halógenos 3x2,5 mm²',descripcion:'Rollo cable libre de halógenos instalación interior',unidades:120,unidad:'m',precio:1.45,cliente:'Industrias del Levante S.L.',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',foto:''},
-      {id:'mat-2',referencia:'REF-DIF-4P40',concepto:'Interruptor diferencial 4P 40A 30mA',descripcion:'Diferencial tetrapolar protección cuadro eléctrico',unidades:2,unidad:'ud',precio:68.00,cliente:'Industrias del Levante S.L.',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',foto:''}
+      {id:'mat-1',referencia:'REF-CAB-3X25',concepto:'Cable libre de halógenos 3x2,5 mm²',descripcion:'Rollo cable libre de halógenos instalación interior',unidades:120,unidad:'m',precio:0,cliente:'Industrias del Levante S.L.',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',foto:''},
+      {id:'mat-2',referencia:'REF-DIF-4P40',concepto:'Interruptor diferencial 4P 40A 30mA',descripcion:'Diferencial tetrapolar protección cuadro eléctrico',unidades:2,unidad:'ud',precio:0,cliente:'Industrias del Levante S.L.',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',foto:''}
     ],
     catalogo:[
       {id:'cat-1',referencia:'REF-CAB-3X25',concepto:'Cable libre de halógenos 3x2,5 mm²',descripcion:'Cable libre de halógenos sección 2,5 mm²',cliente:'Industrias del Levante S.L.',foto:''},
@@ -460,7 +501,7 @@ function ir(n,skipHis){
     hub:pintaHub,fichar:pintaFichar,partes:pintaPartes,partidas:pintaPartidas,
     clientes:pintaClientes,obras:pintaObras,trabajadores:pintaTrabajadores,
     herramientas:pintaHerramientas,material:pintaMaterial,gastos:pintaGastos,
-    facturas:pintaFacturas,informes:pintaInformes,ajustes:pintaAjustes,perfil:pintaPerfil
+    facturas:pintaFacturas,informes:pintaInformes,perfil:pintaPerfil
   };
   if(map[n])map[n]();
   scrollTo(0,0);
@@ -472,8 +513,13 @@ function logoSvg(){
   return '<div class="logo-box"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg></div>';
 }
 
-function perfilAvatarHtml(){
-  if(D.perfil.fotoPerfil)return '<div class="avatar-box"><img src="'+ha(D.perfil.fotoPerfil)+'" alt="Perfil"></div>';
+function perfilAvatarBtnHtml(){
+  if(D.perfil.fotoPerfil)return '<button class="avatar-btn" title="Perfil y ajustes" onclick="ir(\'perfil\')"><img src="'+ha(D.perfil.fotoPerfil)+'" alt="Foto de perfil"></button>';
+  return '<button class="avatar-btn" title="Perfil y ajustes" onclick="ir(\'perfil\')">👤</button>';
+}
+
+function perfilAvatarBoxHtml(){
+  if(D.perfil.fotoPerfil)return '<div class="avatar-box"><img src="'+ha(D.perfil.fotoPerfil)+'" alt="Foto de perfil"></div>';
   return '<div class="avatar-box">👤</div>';
 }
 
@@ -720,7 +766,7 @@ function pintaPartidas(){
   const itemsHtml=D.partidas.map(pt=>{
     const av=calcAvancePartida(pt);
     const paso=pt.tipo==='porcentaje'?5:1;
-    return '<div class="list-item" style="flex-wrap:wrap"><div style="min-width:220px;flex:1"><b>'+hh(pt.nombre)+'</b> · <span class="badge b-info">'+(pt.tipo==='unidades'?'Unidades':pt.tipo==='tiempo'?'Tiempo':'Porcentaje')+'</span><div class="sub" style="margin:2px 0 0;font-size:12px">Obra: <b>'+hh(pt.obra||'Sin obra')+'</b> · '+hh(av.detalle)+'</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:'+av.pct.toFixed(1)+'%;background:'+av.color+'"></div></div></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+(-paso)+')">-</button><input type="number" step="any" min="0" style="width:82px;padding:7px 8px;font-size:12.5px" value="'+ha(pt.actual)+'" onchange="setValorPartida(\''+ha(pt.id)+'\',this.value)"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+paso+')">+</button><select style="max-width:170px" onchange="reasignarPartidaObra(\''+ha(pt.id)+'\',this.value)"><option value="">— Sin obra —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+(o.id===pt.obraId||o.titulo===pt.obra?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select><button class="del" onclick="delPartida(\''+ha(pt.id)+'\')">✕</button></div></div>';
+    return '<div class="list-item" style="flex-wrap:wrap"><div style="min-width:200px;flex:1"><b>'+hh(pt.nombre)+'</b> · <span class="badge b-info">'+(pt.tipo==='unidades'?'Unidades':pt.tipo==='tiempo'?'Tiempo':'Porcentaje')+'</span><div class="sub" style="margin:2px 0 0;font-size:12px">Obra: <b>'+hh(pt.obra||'Sin obra')+'</b> · '+hh(av.detalle)+'</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:'+av.pct.toFixed(1)+'%;background:'+av.color+'"></div></div></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+(-paso)+')">-</button><input type="number" step="any" min="0" style="width:78px;padding:7px 8px;font-size:12.5px" value="'+ha(pt.actual)+'" onchange="setValorPartida(\''+ha(pt.id)+'\',this.value)"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+paso+')">+</button><select style="max-width:165px" onchange="reasignarPartidaObra(\''+ha(pt.id)+'\',this.value)"><option value="">— Sin obra —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+(o.id===pt.obraId||o.titulo===pt.obra?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select><button class="del" onclick="delPartida(\''+ha(pt.id)+'\')">✕</button></div></div>';
   }).join('');
 
   $('s-partidas').innerHTML=
@@ -950,7 +996,7 @@ function pintaFichar(){
   tickReloj();
 }
 
-/* ================= INICIO ================= */
+/* ================= INICIO (LOGO + NÚMERO A LA IZQUIERDA; FOTO DERECHA UN POCO MÁS GRANDE) ================= */
 function pintaHub(){
   const hoy=hoyStr();
   const mes=hoy.slice(0,7);
@@ -960,18 +1006,19 @@ function pintaHub(){
   const wGan=Math.min(100,Math.round((res.ganancias/maxBar)*100));
   const wGas=Math.min(100,Math.round((res.gastosTotales/maxBar)*100));
   const wExt=Math.min(100,Math.round((res.totalHorasExtra/Math.max(10,res.totalHoras))*100));
+  const telEmpresa=D.perfil.tel||'Sin número de empresa';
 
   $('s-hub').innerHTML=
-    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">'+
-      '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">'+
+    '<div class="hub-header">'+
+      '<div class="hub-brand">'+
         logoSvg()+
-        perfilAvatarHtml()+
-        '<div style="min-width:0"><h1 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</h1><div class="sub" style="margin:0">'+hh(D.perfil.nom||'')+' · '+fmtE(res.vHoraOrd)+'/h · '+fdl(hoy)+'</div></div>'+
+        '<div class="hub-brand-info">'+
+          '<div class="hub-emp-title">'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</div>'+
+          '<div class="hub-emp-tel">📞 '+hh(telEmpresa)+'</div>'+
+          '<div class="hub-emp-sub">'+hh(D.perfil.nom||'')+' · '+fmtE(res.vHoraOrd)+'/h · '+fdl(hoy)+'</div>'+
+        '</div>'+
       '</div>'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-        '<button class="btn ghost sm" onclick="ir(\'ajustes\')">⚙️ Ajustes</button>'+
-        '<button class="btn ghost sm" onclick="ir(\'perfil\')">👤 Perfil</button>'+
-      '</div>'+
+      perfilAvatarBtnHtml()+
     '</div>'+
     '<div class="card" style="cursor:pointer;background:linear-gradient(135deg,#1d4ed8,#6d28d9)" onclick="ir(\'fichar\')">'+
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">'+
@@ -1625,7 +1672,7 @@ function exportarPdfParte(){
         R(32,y-16,258,16,'0.93 0.95 0.99');R(305,y-16,258,16,'0.93 0.95 0.99');
         T(38,y-11,9,'MI EMPRESA',true,'0.09 0.15 0.35');
         T(311,y-11,9,'CLIENTE Y OBRA',true,'0.09 0.15 0.35');
-        [D.perfil.emp||D.perfil.nom||'',D.perfil.cif?'NIF/CIF: '+D.perfil.cif:'',D.perfil.dir||'',[D.perfil.tel,D.perfil.mail].filter(Boolean).join(' · ')].filter(Boolean).forEach((ln,i)=>T(38,y-29-i*12,8.5,String(ln).slice(0,44),i===0));
+        [D.perfil.emp||D.perfil.nom||'',D.perfil.tel?'Tel: '+D.perfil.tel:'',D.perfil.cif?'NIF/CIF: '+D.perfil.cif:'',D.perfil.dir||''].filter(Boolean).forEach((ln,i)=>T(38,y-29-i*12,8.5,String(ln).slice(0,44),i===0));
         [p.cliente||'Sin cliente',p.obra?'Obra: '+p.obra:'',p.contacto?'Contacto: '+p.contacto:''].filter(Boolean).forEach((ln,i)=>T(311,y-29-i*12,8.5,String(ln).slice(0,44),i===0));
         y-=98;
 
@@ -1812,7 +1859,7 @@ function exportarInformePdf(){
     }else{
       T(32,796,15,'INFORME LABORAL ('+(opt.esAnual?'ANUAL':'MENSUAL')+') · '+opt.prefijo,true,'0.09 0.15 0.35');
     }
-    T(32,779,9,(D.perfil.emp||D.perfil.nom||'')+' · Almuerzo: '+(opt.modoAlmuerzo==='sin_almuerzo'?'Sin almuerzo (-'+D.ajustes.almuerzoDescuentoHoras+'h)':'Con almuerzo (completa)'),false,'0.35 0.40 0.50');
+    T(32,779,9,(D.perfil.emp||D.perfil.nom||'')+(D.perfil.tel?' · Tel: '+D.perfil.tel:'')+' · Almuerzo: '+(opt.modoAlmuerzo==='sin_almuerzo'?'Sin almuerzo (-'+D.ajustes.almuerzoDescuentoHoras+'h)':'Con almuerzo (completa)'),false,'0.35 0.40 0.50');
     c+='0.15 0.32 0.65 RG 1.2 w 32 766 m 563 766 l S\n';
     y=752;
 
@@ -1904,9 +1951,26 @@ function pintaHerramientas(){
   $('s-herramientas').innerHTML='<h1>Herramientas</h1><div class="sub">Herramientas asignadas a obra.</div><div class="card"><h2>Añadir herramienta</h2><label>Nombre</label><input id="herNom"><div class="grid3"><div><label>Cantidad</label><input id="herCan" type="number" min="1" value="1"></div><div><label>Estado</label><select id="herEst"><option value="En obra">En obra</option><option value="Disponible">Disponible</option></select></div><div><label>Obra</label><select id="herObra"><option value="">— Sin obra —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'">'+hh(o.titulo)+'</option>').join('')+'</select></div></div><label>Nota</label><input id="herNot"><button class="btn pri" onclick="addHerramienta()">＋ Guardar</button></div><div class="card"><h2>Inventario ('+D.herramientas.length+')</h2>'+(D.herramientas.map(h=>'<div class="list-item"><div><b>'+hh(h.nombre)+'</b> · '+h.cantidad+' ud · '+hh(h.estado)+(h.obra?' · Obra: '+hh(h.obra):'')+'</div><button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button></div>').join('')||'<div class="sub">Sin herramientas.</div>')+'</div>';
 }
 
-/* ================= AJUSTES ================= */
-function guardarAjustes(){
+/* ================= PERFIL Y AJUSTES UNIFICADOS ================= */
+function subirImagenPerfil(inp,campo){
+  const f=inp.files[0];if(!f)return;
+  leerArchivoComoImagen(f,dataUrl=>{
+    D.perfil[campo]=dataUrl;
+    guardar();pintaPerfil();toast('Imagen guardada ✓');
+  });
+  inp.value='';
+}
+
+function guardarPerfilYAjustes(){
   const num=(id,def)=>Math.max(0,parseFloat(String($(id).value||def).replace(',','.'))||0);
+
+  D.perfil.nom=$('pfNom').value.trim();
+  D.perfil.emp=$('pfEmp').value.trim();
+  D.perfil.cif=$('pfCif').value.trim();
+  D.perfil.dir=$('pfDir').value.trim();
+  D.perfil.tel=$('pfTel').value.trim();
+  D.perfil.mail=$('pfMail').value.trim();
+
   D.ajustes={
     salarioBaseMes:num('ajSalBase',1600),
     horasMesReferencia:Math.max(1,num('ajHorasMes',160)),
@@ -1921,65 +1985,45 @@ function guardarAjustes(){
     descDefaultMin:num('ajDescMin',60),
     almuerzoDescuentoHoras:Math.max(0,num('ajAlmHoras',0.5))
   };
-  guardar();pintaAjustes();toast('Ajustes guardados ✓');
-}
-function pintaAjustes(){
-  const a=D.ajustes;
-  const vHora=calcValorHoraOrdinaria();
-  $('s-ajustes').innerHTML=
-    '<h1>Ajustes</h1><div class="sub">Valor hora calculado en tu jornada de '+a.jornadaBaseHoras+'h: <b>'+fmtE(vHora)+'/h</b> ('+fmtE(a.salarioBaseMes)+' / '+a.horasMesReferencia+'h). A partir de '+a.jornadaBaseHoras+'h son horas extras. El almuerzo no tiene precio económico, sino ajuste de '+a.almuerzoDescuentoHoras+' h.</div>'+
-    '<div class="card"><h2>Salario base y horas extras</h2>'+
-      '<div class="grid3"><div><label>Salario base mensual (€)</label><input id="ajSalBase" type="number" step="0.01" value="'+ha(a.salarioBaseMes)+'"></div><div><label>Horas mes referencia</label><input id="ajHorasMes" type="number" step="1" value="'+ha(a.horasMesReferencia)+'"></div><div><label>Jornada ordinaria (horas)</label><input id="ajJorBase" type="number" step="0.5" value="'+ha(a.jornadaBaseHoras)+'"></div></div>'+
-      '<div class="grid3"><div><label>Precio hora extra (€)</label><input id="ajPreExt" type="number" step="0.01" value="'+ha(a.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="ajPlusNoc" type="number" step="0.01" value="'+ha(a.plusHoraNocturna)+'"></div><div><label>Plus festivo/finde (€/h)</label><input id="ajPlusFes" type="number" step="0.01" value="'+ha(a.plusFestivoFinde)+'"></div></div>'+
-    '</div>'+
-    '<div class="card"><h2>Almuerzo por tiempo, dietas y km</h2>'+
-      '<div class="grid3"><div><label>Ajuste almuerzo (horas)</label><input id="ajAlmHoras" type="number" step="0.25" value="'+ha(a.almuerzoDescuentoHoras)+'"></div><div><label>Media dieta (€)</label><input id="ajDieM" type="number" step="0.01" value="'+ha(a.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="ajDieC" type="number" step="0.01" value="'+ha(a.precioDietaCompleta)+'"></div></div>'+
-      '<div class="grid3"><div><label>Precio km (€)</label><input id="ajKm" type="number" step="0.01" value="'+ha(a.precioKm)+'"></div><div><label>Comisión obra/trabajador (€)</label><input id="ajComObra" type="number" step="0.01" value="'+ha(a.comisionTrabajadorObra)+'"></div><div><label>Descanso fichaje (min)</label><input id="ajDescMin" type="number" value="'+ha(a.descDefaultMin)+'"></div></div>'+
-      '<button class="btn pri" onclick="guardarAjustes()">💾 Guardar ajustes</button>'+
-    '</div>';
-}
 
-/* ================= PERFIL ================= */
-function subirImagenPerfil(inp,campo){
-  const f=inp.files[0];if(!f)return;
-  leerArchivoComoImagen(f,dataUrl=>{
-    D.perfil[campo]=dataUrl;
-    guardar();pintaPerfil();toast('Imagen guardada ✓');
-  });
-  inp.value='';
-}
-function guardarPerfil(){
-  D.perfil.nom=$('pfNom').value.trim();
-  D.perfil.emp=$('pfEmp').value.trim();
-  D.perfil.cif=$('pfCif').value.trim();
-  D.perfil.dir=$('pfDir').value.trim();
-  D.perfil.tel=$('pfTel').value.trim();
-  D.perfil.mail=$('pfMail').value.trim();
   const u=($('pfUser')?$('pfUser').value.trim():'');
   const p=($('pfPass')?$('pfPass').value:'');
   if(u)D.acceso.usuario=u;
   if(p)D.acceso.password=p;
-  guardar();pintaHub();toast('Perfil y acceso guardados ✓');
+
+  guardar();pintaPerfil();toast('Perfil y ajustes guardados ✓');
 }
+
 function pintaPerfil(){
   const p=D.perfil;
+  const a=D.ajustes;
+  const vHora=calcValorHoraOrdinaria();
+
   $('s-perfil').innerHTML=
-    '<h1>Perfil y logo</h1><div class="sub">Configura tu logo y tu foto de perfil para que aparezcan en la aplicación y en tus partes/informes.</div>'+
+    '<h1>Perfil y ajustes</h1><div class="sub">Foto de perfil, logo, número de empresa y ajustes de jornada, horas extras y almuerzo.</div>'+
     '<div class="card">'+
       '<div class="grid2">'+
-        '<div class="sub-card"><div style="display:flex;align-items:center;gap:10px">'+logoSvg()+'<div><b style="font-size:13px">Logo de empresa</b><div class="sub" style="margin:0;font-size:11.5px">Cabecera y PDFs</div></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost sm" onclick="$(\'fileLogo\').click()">Subir logo</button><button class="btn ghost sm" onclick="D.perfil.logo=\'\';guardar();pintaPerfil()">Quitar</button></div></div>'+
-        '<div class="sub-card"><div style="display:flex;align-items:center;gap:10px">'+perfilAvatarHtml()+'<div><b style="font-size:13px">Foto de perfil</b><div class="sub" style="margin:0;font-size:11.5px">Aplicación y partes</div></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost sm" onclick="$(\'fileFotoPerfil\').click()">Subir foto</button><button class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar</button></div></div>'+
+        '<div class="sub-card" style="text-align:center"><div style="display:flex;justify-content:center">'+perfilAvatarBoxHtml()+'</div><b style="display:block;font-size:13.5px;margin-top:8px">Foto de perfil</b><div class="sub" style="margin:2px 0 8px;font-size:11.5px">Cabecera y aplicación</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost sm" onclick="$(\'fileFotoPerfil\').click()">Subir foto</button><button class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar</button></div></div>'+
+        '<div class="sub-card" style="text-align:center"><div style="display:flex;justify-content:center">'+logoSvg()+'</div><b style="display:block;font-size:13.5px;margin-top:8px">Logo de empresa</b><div class="sub" style="margin:2px 0 8px;font-size:11.5px">Cabecera y PDFs</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn ghost sm" onclick="$(\'fileLogo\').click()">Subir logo</button><button class="btn ghost sm" onclick="D.perfil.logo=\'\';guardar();pintaPerfil()">Quitar</button></div></div>'+
       '</div>'+
       '<input type="file" id="fileLogo" accept="image/*" style="display:none" onchange="subirImagenPerfil(this,\'logo\')">'+
       '<input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="subirImagenPerfil(this,\'fotoPerfil\')">'+
       '<label>Nombre de la empresa</label><input id="pfEmp" value="'+ha(p.emp||'')+'">'+
-      '<label>Tu nombre</label><input id="pfNom" value="'+ha(p.nom||'')+'">'+
-      '<div class="grid2"><div><label>CIF/NIF</label><input id="pfCif" value="'+ha(p.cif||'')+'"></div><div><label>Teléfono</label><input id="pfTel" value="'+ha(p.tel||'')+'"></div></div>'+
+      '<div class="grid2"><div><label>Número / teléfono de empresa</label><input id="pfTel" value="'+ha(p.tel||'')+'"></div><div><label>Tu nombre</label><input id="pfNom" value="'+ha(p.nom||'')+'"></div></div>'+
+      '<div class="grid2"><div><label>CIF/NIF</label><input id="pfCif" value="'+ha(p.cif||'')+'"></div><div><label>Correo</label><input id="pfMail" value="'+ha(p.mail||'')+'"></div></div>'+
       '<label>Dirección</label><input id="pfDir" value="'+ha(p.dir||'')+'">'+
-      '<label>Correo</label><input id="pfMail" value="'+ha(p.mail||'')+'">'+
+    '</div>'+
+    '<div class="card">'+
+      '<h2>Ajustes de jornada y horas extras</h2>'+
+      '<div class="sub" style="margin-bottom:10px">Valor hora en jornada de '+a.jornadaBaseHoras+'h: <b>'+fmtE(vHora)+'/h</b> ('+fmtE(a.salarioBaseMes)+' / '+a.horasMesReferencia+'h). A partir de '+a.jornadaBaseHoras+'h son horas extras.</div>'+
+      '<div class="grid3"><div><label>Salario base mensual (€)</label><input id="ajSalBase" type="number" step="0.01" value="'+ha(a.salarioBaseMes)+'"></div><div><label>Horas mes referencia</label><input id="ajHorasMes" type="number" step="1" value="'+ha(a.horasMesReferencia)+'"></div><div><label>Jornada ordinaria (horas)</label><input id="ajJorBase" type="number" step="0.5" value="'+ha(a.jornadaBaseHoras)+'"></div></div>'+
+      '<div class="grid3"><div><label>Precio hora extra (€)</label><input id="ajPreExt" type="number" step="0.01" value="'+ha(a.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="ajPlusNoc" type="number" step="0.01" value="'+ha(a.plusHoraNocturna)+'"></div><div><label>Plus festivo/finde (€/h)</label><input id="ajPlusFes" type="number" step="0.01" value="'+ha(a.plusFestivoFinde)+'"></div></div>'+
+      '<h3>Almuerzo por tiempo, dietas y km</h3>'+
+      '<div class="grid3"><div><label>Ajuste almuerzo (horas)</label><input id="ajAlmHoras" type="number" step="0.25" value="'+ha(a.almuerzoDescuentoHoras)+'"></div><div><label>Media dieta (€)</label><input id="ajDieM" type="number" step="0.01" value="'+ha(a.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="ajDieC" type="number" step="0.01" value="'+ha(a.precioDietaCompleta)+'"></div></div>'+
+      '<div class="grid3"><div><label>Precio km (€)</label><input id="ajKm" type="number" step="0.01" value="'+ha(a.precioKm)+'"></div><div><label>Comisión obra/trabajador (€)</label><input id="ajComObra" type="number" step="0.01" value="'+ha(a.comisionTrabajadorObra)+'"></div><div><label>Descanso fichaje (min)</label><input id="ajDescMin" type="number" value="'+ha(a.descDefaultMin)+'"></div></div>'+
       '<h3>Usuario y contraseña</h3>'+
       '<div class="grid2"><div><label>Usuario</label><input id="pfUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña (opcional)</label><input id="pfPass" type="password" placeholder="••••••••"></div></div>'+
-      '<button class="btn pri" onclick="guardarPerfil()">Guardar perfil y acceso</button>'+
+      '<button class="btn pri" onclick="guardarPerfilYAjustes()">💾 Guardar perfil y ajustes</button>'+
       '<button class="btn ghost" onclick="cerrarSesion()">🔒 Cerrar sesión</button>'+
     '</div>';
 }
