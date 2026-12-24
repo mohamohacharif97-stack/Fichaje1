@@ -120,6 +120,9 @@ svg.logo{width:44px}
 .badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:600}
 .b-ok{background:rgba(46,204,143,.18);color:#6ee7b7}
 .b-pen{background:rgba(255,184,77,.18);color:#fcd34d}
+.tr-fila{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px;margin-top:10px}
+.tr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tr-tot{display:flex;justify-content:space-between;align-items:center;background:rgba(108,140,255,.14);border:1px solid rgba(108,140,255,.35);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:14px}
 </style>
 <script>
 window.showErr=function(m){var b=document.getElementById('errB');if(!b){b=document.createElement('div');b.id='errB';b.onclick=function(){b.remove()};(document.body||document.documentElement).appendChild(b)}b.textContent='⚠️ '+m+' · toca para cerrar'};
@@ -180,7 +183,7 @@ window.addEventListener('error',function(e){showErr(e.message+(e.lineno?' (líne
   </div>
   <div class="card">
     <h3>Almuerzo en el resumen y en el PDF</h3>
-    <div class="chips" id="chO"><button data-v="" onclick="setO('')">Como está guardado</button><button data-v="con" id="oCon" onclick="setO('con')">Con −30 min</button><button data-v="sin" onclick="setO('sin')">Sin descuento</button></div>
+    <div class="chips" id="chO"><button data-v="" onclick="setO('')">Como está guardado</button><button data-v="con" id="oCon" onclick="setO('con')">Con −30 min</button><button data-v="sin" id="oSin" onclick="setO('sin')">Sin descuento</button></div>
     <div class="chips" id="chS"><button data-v="mes" onclick="setS('mes')">Todo el mes</button><button data-v="sem" onclick="setS('sem')">Solo una semana</button></div>
     <div class="row" id="wkNav" style="display:none"><button class="nv" onclick="sem(-1)">‹</button><span id="wkTit"></span><button class="nv" onclick="sem(1)">›</button></div>
     <div class="sub" id="ovTxt" style="margin:10px 0 0"></div>
@@ -399,7 +402,10 @@ function datosEjemplo(){
     mat:[{id:'m-1',n:'Bandeja rejilla 200x60',cat:'Bandejas',ref:'BJ-200',marca:'Pemsa',prov:'Suministros Eléctricos',s:'',c:'Zincado',q:72,d:'Tramos de 3 m',o:'Reforma Eléctrica Nave Norte · Industrias Sur',adj:[]}],
     her:[{id:'h-1',n:'Multímetro digital TRMS',ref:'FLK-117',marca:'Fluke',s:'SN-88412',c:'Amarillo',q:1,d:'Verificación tensión y continuidad',o:'Reforma Eléctrica Nave Norte · Industrias Sur',adj:[]}],
     cat:[{id:'c-1',n:'Bandeja rejilla 200x60',cat:'Bandejas',ref:'BJ-200',marca:'Pemsa',prov:'Suministros Eléctricos',pr:14.5,d:'Bandeja metálica perforada para cableado',adj:[]}],
-    trab:[{id:'tr-1',n:'Carlos Ruiz Navarro',dni:'12345678A',tel:'600112233',as:{[m]:'Reforma Eléctrica Nave Norte · Industrias Sur'},adj:[]}],
+    trab:[
+      {id:'tr-1',n:'Carlos Ruiz Navarro',dni:'12345678A',tel:'600112233',as:{[m]:'Reforma Eléctrica Nave Norte · Industrias Sur'},adj:[]},
+      {id:'tr-2',n:'Javier López Martín',dni:'87654321B',tel:'611223344',as:{[m]:'Avería Cuadro Principal · Panadería El Trigo'},adj:[]}
+    ],
     gastos:[
       {id:'g-1',f:m+'-03',prov:'Peaje Autopista',cat:'Peaje',imp:6.4,km:'',iva:'',nf:'TK-0041',ob:'Reforma Eléctrica Nave Norte · Industrias Sur',cob:'si',d:'Trayecto a obra',adj:[]},
       {id:'g-2',f:m+'-04',prov:'Desplazamiento obra',cat:'Km',km:45,imp:11.7,iva:'',nf:'',ob:'Avería Cuadro Principal · Panadería El Trigo',cob:'si',d:'45 km ida y vuelta',adj:[]}
@@ -425,6 +431,9 @@ function datosEjemplo(){
         contacto:'Javier López',
         trabajos:'Revisión del cuadro general, detección de fuga a tierra en línea de horno 2 y sustitución de interruptor diferencial.',
         extra:{'Material empleado':'1x Interruptor diferencial 4P 40A 30mA tipo A','Observaciones y recomendaciones':'Se recomienda revisar toma de tierra del horno en 30 días.'},
+        trabajadores:[
+          {trabId:'tr-2',nombre:'Javier López Martín',horas:2.5,dieta:'',almuerzo:false}
+        ],
         horas:2.5,
         dieta:'',
         estado:'pendiente',
@@ -1222,7 +1231,7 @@ window.GS={
   del:borrarGasto
 };
 
-/* PARTES DE TRABAJO + FIRMA + PLANTILLAS CON LOGO + PDF */
+/* PARTES DE TRABAJO + TRABAJADORES POR SEPARADO + AGENDA/CLIENTES/OBRAS + FIRMA + PDF */
 let PRT_SEL=null,TPL_EDIT=null;
 
 function nextCodigoParte(tpl){
@@ -1232,19 +1241,83 @@ function nextCodigoParte(tpl){
 }
 function getTpl(id){return D.plantillasPartes.find(t=>t.id==id)||D.plantillasPartes[0]}
 
+function normalizarTrabajadoresParte(p){
+  if(!Array.isArray(p.trabajadores)){
+    const baseTrab=D.trab[0]||{id:'',n:'Operario'};
+    p.trabajadores=[{
+      trabId:baseTrab.id||'',
+      nombre:baseTrab.n||'Operario',
+      horas:+p.horas||0,
+      dieta:dt(p.dieta),
+      almuerzo:false
+    }];
+  }
+  p.horas=p.trabajadores.reduce((s,t)=>s+(+t.horas||0),0);
+  return p.trabajadores;
+}
+
+function opcionesAgenda(){
+  const res=[];
+  D.obras.filter(o=>o.t=='aviso').forEach(o=>{
+    res.push({
+      val:'av:'+o.id,
+      lbl:'🔔 Aviso agenda: '+o.n+(o.fv?' ('+fdl(o.fv)+(o.hv?' '+o.hv:'')+')':'')+(o.c?' · '+o.c:''),
+      obra:lab(o),
+      cliente:o.c||'',
+      contacto:o.k||'',
+      fecha:o.fv||hoyStr()
+    });
+  });
+  D.obras.filter(o=>o.t=='mant').forEach(o=>{
+    res.push({
+      val:'mt:'+o.id,
+      lbl:'🔧 Mantenimiento: '+o.n+(o.c?' · '+o.c:''),
+      obra:lab(o),
+      cliente:o.c||'',
+      contacto:o.k||'',
+      fecha:hoyStr()
+    });
+  });
+  D.obras.filter(o=>(o.t||'obra')=='obra').forEach(o=>{
+    res.push({
+      val:'ob:'+o.id,
+      lbl:'🏗️ Obra: '+o.n+(o.c?' · '+o.c:''),
+      obra:lab(o),
+      cliente:o.c||'',
+      contacto:o.k||'',
+      fecha:hoyStr()
+    });
+  });
+  return res;
+}
+
+function listaClientesAsignados(){
+  const map=new Map();
+  D.obras.forEach(o=>{
+    if(o.c){
+      const key=o.c.trim();
+      if(!map.has(key))map.set(key,{cliente:key,obra:lab(o),contacto:o.k||''});
+    }
+  });
+  return Array.from(map.values());
+}
+
 function abrirNuevoParte(tplId){
   const tpl=getTpl(tplId||(D.plantillasPartes[0]&&D.plantillasPartes[0].id));
-  const ob0=D.obras[0]?lab(D.obras[0]):'';
+  const ob0=D.obras[0]||null;
+  const tr0=D.trab[0]||{id:'',n:'Operario'};
   const nuevo={
     id:'prt-'+uid(),
     codigo:nextCodigoParte(tpl),
     tplId:tpl?tpl.id:'tpl-default',
+    agendaRef:ob0?(ob0.t=='aviso'?'av:'+ob0.id:ob0.t=='mant'?'mt:'+ob0.id:'ob:'+ob0.id):'',
     fecha:hoyStr(),
-    obra:ob0,
-    cliente:D.obras[0]&&D.obras[0].c||'',
-    contacto:'',
+    obra:ob0?lab(ob0):'',
+    cliente:ob0&&ob0.c||'',
+    contacto:ob0&&ob0.k||'',
     trabajos:'',
     extra:{},
+    trabajadores:[{trabId:tr0.id||'',nombre:tr0.n||'Operario',horas:1,dieta:'',almuerzo:false}],
     horas:1,
     dieta:'',
     estado:'pendiente',
@@ -1262,19 +1335,33 @@ function capturarParteDesdeFormulario(p){
   if($('pTpl'))p.tplId=$('pTpl').value;
   if($('pFec'))p.fecha=$('pFec').value||hoyStr();
   if($('pObr'))p.obra=$('pObr').value;
-  if($('pCli'))p.cliente=$('pCli').value.trim();
-  if($('pCon'))p.contacto=$('pCon').value.trim();
+  if($('pCli'))p.cliente=$('pCli').value;
+  if($('pCon'))p.contacto=$('pCon').value;
   if($('pTra'))p.trabajos=$('pTra').value.trim();
-  if($('pHor'))p.horas=+$('pHor').value||0;
-  if($('pDie'))p.dieta=dt($('pDie').value);
   if($('pFirNom'))p.firmante=$('pFirNom').value.trim();
   const tpl=getTpl(p.tplId);
   p.extra=p.extra||{};
   (tpl.camposExtra||[]).forEach((c,i)=>{const el=$('pEx_'+i);if(el)p.extra[c]=el.value.trim()});
+
+  const trs=normalizarTrabajadoresParte(p);
+  trs.forEach((row,idx)=>{
+    const selT=$('trSel_'+idx);
+    const inpH=$('trHor_'+idx);
+    const selD=$('trDie_'+idx);
+    const chkA=$('trAlm_'+idx);
+    if(selT){
+      row.trabId=selT.value;
+      const found=D.trab.find(x=>x.id==selT.value);
+      if(found)row.nombre=found.n;
+    }
+    if(inpH)row.horas=Math.max(0,parseFloat(String(inpH.value||'0').replace(',','.'))||0);
+    if(selD)row.dieta=dt(selD.value);
+    if(chkA)row.almuerzo=!!chkA.checked;
+  });
+  p.horas=trs.reduce((s,r)=>s+(+r.horas||0),0);
+
   const cv=$('sigCanvas');
-  if(cv){
-    if(!canvasVacío(cv))p.firmaData=cv.toDataURL('image/png');
-  }
+  if(cv&&!canvasVacío(cv))p.firmaData=cv.toDataURL('image/png');
   if(p.firmaData&&p.firmante)p.estado='firmado';
   else if(p.estado!='firmado')p.estado='pendiente';
 }
@@ -1282,7 +1369,85 @@ function capturarParteDesdeFormulario(p){
 function guardarParteActual(){
   const p=D.partes.find(x=>x.id==PRT_SEL);if(!p)return;
   capturarParteDesdeFormulario(p);
-  guardar();R.partes();toast('Parte y firma guardados ✓')
+  guardar();R.partes();toast('Parte y horas de trabajadores guardados ✓')
+}
+
+function addTrabajadorParte(){
+  const p=D.partes.find(x=>x.id==PRT_SEL);if(!p)return;
+  capturarParteDesdeFormulario(p);
+  const trs=normalizarTrabajadoresParte(p);
+  const nextT=D.trab.find(t=>!trs.some(r=>r.trabId==t.id))||D.trab[0]||{id:'',n:'Operario'};
+  trs.push({trabId:nextT.id||'',nombre:nextT.n||'Operario',horas:1,dieta:'',almuerzo:false});
+  p.horas=trs.reduce((s,r)=>s+(+r.horas||0),0);
+  guardar();R.partes();toast('Trabajador añadido al parte ✓')
+}
+
+function removeTrabajadorParte(idx){
+  const p=D.partes.find(x=>x.id==PRT_SEL);if(!p)return;
+  capturarParteDesdeFormulario(p);
+  const trs=normalizarTrabajadoresParte(p);
+  if(trs.length<=1)return toast('Debe quedar al menos un trabajador');
+  trs.splice(idx,1);
+  p.horas=trs.reduce((s,r)=>s+(+r.horas||0),0);
+  guardar();R.partes();toast('Trabajador quitado')
+}
+
+function recalcHorasParteEnVivo(){
+  const p=D.partes.find(x=>x.id==PRT_SEL);if(!p)return;
+  const trs=normalizarTrabajadoresParte(p);
+  let sum=0,dietasCount=0,almCount=0;
+  trs.forEach((_,idx)=>{
+    const inpH=$('trHor_'+idx);
+    const selD=$('trDie_'+idx);
+    const chkA=$('trAlm_'+idx);
+    const h=inpH?Math.max(0,parseFloat(String(inpH.value||'0').replace(',','.'))||0):0;
+    const d=selD?dt(selD.value):'';
+    const a=chkA?!!chkA.checked:false;
+    sum+=h;
+    if(d)dietasCount++;
+    if(a)almCount++;
+  });
+  if($('prtSumaHoras'))$('prtSumaHoras').textContent=fmtH(sum);
+  if($('prtSumaDietas'))$('prtSumaDietas').textContent=dietasCount?dietasCount+' con dieta':'Sin dietas';
+  if($('prtSumaAlm'))$('prtSumaAlm').textContent=almCount?almCount+' con almuerzo':'Sin almuerzo';
+}
+
+function aplicarAgendaParte(val){
+  const p=D.partes.find(x=>x.id==PRT_SEL);if(!p)return;
+  capturarParteDesdeFormulario(p);
+  p.agendaRef=val;
+  const item=opcionesAgenda().find(o=>o.val==val);
+  if(item){
+    p.obra=item.obra;
+    if(item.cliente)p.cliente=item.cliente;
+    if(item.contacto)p.contacto=item.contacto;
+    if(item.fecha)p.fecha=item.fecha;
+  }
+  guardar();R.partes();toast('Datos cargados desde la agenda ✓')
+}
+
+function aplicarClienteParte(cliNombre){
+  const p=D.partes.find(x=>x.id==PRT_SEL);if(!p)return;
+  capturarParteDesdeFormulario(p);
+  p.cliente=cliNombre;
+  const cliObj=listaClientesAsignados().find(c=>c.cliente==cliNombre);
+  if(cliObj){
+    if(cliObj.obra)p.obra=cliObj.obra;
+    if(cliObj.contacto)p.contacto=cliObj.contacto;
+  }
+  guardar();R.partes();toast('Cliente y obra asignada aplicados ✓')
+}
+
+function aplicarObraParte(obLabel){
+  const p=D.partes.find(x=>x.id==PRT_SEL);if(!p)return;
+  capturarParteDesdeFormulario(p);
+  p.obra=obLabel;
+  const obObj=D.obras.find(o=>lab(o)===obLabel);
+  if(obObj){
+    if(obObj.c)p.cliente=obObj.c;
+    if(obObj.k)p.contacto=obObj.k;
+  }
+  guardar();R.partes()
 }
 
 function borrarParte(id){
@@ -1326,9 +1491,11 @@ function borrarPlantilla(id){
 
 function compartirParteTexto(p){
   const tpl=getTpl(p.tplId);
+  const trs=normalizarTrabajadoresParte(p);
+  const totalH=trs.reduce((s,r)=>s+(+r.horas||0),0);
   const extras=Object.entries(p.extra||{}).filter(([,v])=>v).map(([k,v])=>k+': '+v).join('\n');
-  const tieneDieta=!!dt(p.dieta);
-  const txt=cabTxt()+'PARTE DE TRABAJO '+p.codigo+' ('+(tpl?tpl.nombre:'')+')\nFecha: '+fdl(p.fecha)+'\nObra/Aviso: '+(p.obra||'-')+'\nCliente: '+(p.cliente||'-')+(p.contacto?' ('+p.contacto+')':'')+'\nHoras: '+fmtH(p.horas)+(tieneDieta?'\nDieta: '+dietaLabel(p.dieta):'')+'\nTrabajos:\n'+(p.trabajos||'-')+(extras?'\n'+extras:'')+'\nFirma cliente: '+(p.firmante||'Pendiente');
+  const trLines=trs.map(r=>'• '+(r.nombre||'Operario')+': '+fmtH(r.horas)+(dt(r.dieta)?' · '+dietaLabel(r.dieta):'')+' · Almuerzo: '+(r.almuerzo?'Sí':'No')).join('\n');
+  const txt=cabTxt()+'PARTE DE TRABAJO '+p.codigo+' ('+(tpl?tpl.nombre:'')+')\nFecha: '+fdl(p.fecha)+'\nObra/Aviso: '+(p.obra||'-')+'\nCliente: '+(p.cliente||'-')+(p.contacto?' ('+p.contacto+')':'')+'\nTrabajadores:\n'+trLines+'\nTotal horas: '+fmtH(totalH)+'\nTrabajos:\n'+(p.trabajos||'-')+(extras?'\n'+extras:'')+'\nFirma cliente: '+(p.firmante||'Pendiente');
   if(navigator.share)navigator.share({text:txt}).catch(()=>{});else toast('Resumen listo')
 }
 
@@ -1353,12 +1520,14 @@ function firmaPngToJpeg(dataUrl,cb){
 
 function buildPartePdf(p,sigImg){
   const tpl=getTpl(p.tplId);
+  const trs=normalizarTrabajadoresParte(p);
+  const totalH=trs.reduce((s,r)=>s+(+r.horas||0),0);
+  const conDieta=trs.filter(r=>!!dt(r.dieta));
   const b=PB(),T=b.T,Rc=b.R,L=b.L;
-  const tieneDieta=!!dt(p.dieta);
   cab(b,'Parte '+p.codigo,(tpl?tpl.nombre+' · ':'')+'Fecha: '+fdl(p.fecha));
 
-  const boxList=[['Código',p.codigo],['Fecha',fdl(p.fecha)],['Horas',fmtH(p.horas)]];
-  if(tieneDieta)boxList.push(['Dieta',dietaLabel(p.dieta)]);
+  const boxList=[['Código',p.codigo],['Fecha',fdl(p.fecha)],['Total horas',fmtH(totalH)]];
+  if(conDieta.length>0)boxList.push(['Dietas',conDieta.length+' trab.']);
   boxList.push(['Estado',p.firmaData?'Firmado':'Pendiente']);
   const bw=Math.floor(535/boxList.length)-6;
 
@@ -1386,6 +1555,14 @@ function buildPartePdf(p,sigImg){
     'Obra / Aviso: '+(p.obra||'Sin asignar'),
     'Cliente: '+(p.cliente||'-')+(p.contacto?' · Contacto: '+p.contacto:'')
   ]);
+
+  const trLines=trs.map(r=>{
+    const dTxt=dt(r.dieta)?' · '+dietaLabel(r.dieta):'';
+    return (r.nombre||'Operario')+' — '+fmtH(r.horas)+dTxt+' · Almuerzo: '+(r.almuerzo?'Sí':'No')
+  });
+  trLines.push('Suma total de horas: '+fmtH(totalH));
+  sec('Trabajadores asignados, horas, dieta y almuerzo',trLines);
+
   sec('Descripción de los trabajos realizados',[p.trabajos||'-']);
 
   const extras=Object.entries(p.extra||{}).filter(([,v])=>v).map(([k,v])=>k+': '+v);
@@ -1402,8 +1579,8 @@ function buildPartePdf(p,sigImg){
   b.T(30,y,9,'Firmante: '+(p.firmante||(p.firmaData?'Firmado en pantalla':'Sin firmar')));
   y-=14;
 
-  const boxH=76,boxW=240,boxY=y-boxH;
-  if(boxY<40){b.N();y=780}
+  const boxH=76,boxW=240;
+  if(y-boxH<40){b.N();y=780}
   const fY=y-boxH;
   b.R(30,fY,boxW,boxH,'0.98 0.98 1');
   b.L(30,fY,30+boxW,fY);b.L(30,fY+boxH,30+boxW,fY+boxH);
@@ -1488,23 +1665,58 @@ R.partes=()=>{
 
   const listaHtml=D.partes.map(x=>{
     const on=x.id==PRT_SEL;
+    const trs=normalizarTrabajadoresParte(x);
+    const sumH=trs.reduce((s,r)=>s+(+r.horas||0),0);
     const estBadge=x.estado=='firmado'?'<span class="badge b-ok">✓ Firmado</span>':'<span class="badge b-pen">Pendiente firma</span>';
-    const dTag=dt(x.dieta)?' · '+dietaLabel(x.dieta):'';
-    return'<div class="list-item" style="'+(on?'background:rgba(108,140,255,.14);border-radius:12px;padding:10px':'')+'"><div style="flex:1;cursor:pointer" onclick="window.PRT.sel(\''+ha(x.id)+'\')"><b>'+hh(x.codigo)+' · '+hh(x.cliente||'Sin cliente')+'</b> '+estBadge+'<div class="sub" style="margin:2px 0 0;font-size:12px">'+fdl(x.fecha)+' · '+hh(x.obra||'Sin obra')+' · '+fmtH(x.horas)+hh(dTag)+'</div></div><button class="del" onclick="window.PRT.del(\''+ha(x.id)+'\')">✕</button></div>'
+    return'<div class="list-item" style="'+(on?'background:rgba(108,140,255,.14);border-radius:12px;padding:10px':'')+'"><div style="flex:1;cursor:pointer" onclick="window.PRT.sel(\''+ha(x.id)+'\')"><b>'+hh(x.codigo)+' · '+hh(x.cliente||'Sin cliente')+'</b> '+estBadge+'<div class="sub" style="margin:2px 0 0;font-size:12px">'+fdl(x.fecha)+' · '+hh(x.obra||'Sin obra')+' · '+trs.length+' trab. ('+fmtH(sumH)+')</div></div><button class="del" onclick="window.PRT.del(\''+ha(x.id)+'\')">✕</button></div>'
   }).join('');
 
   let editorHtml='<div class="sub">No hay partes seleccionados. Crea uno nuevo.</div>';
   if(p){
+    const trs=normalizarTrabajadoresParte(p);
+    const agOpts=opcionesAgenda();
+    const cliOpts=listaClientesAsignados();
+    const sumH=trs.reduce((s,r)=>s+(+r.horas||0),0);
+    const nDietas=trs.filter(r=>!!dt(r.dieta)).length;
+    const nAlm=trs.filter(r=>!!r.almuerzo).length;
+
+    const trRowsHtml=trs.map((r,idx)=>{
+      const curD=dt(r.dieta);
+      const selHtml='<select id="trSel_'+idx+'">'+
+        D.trab.map(t=>'<option value="'+ha(t.id)+'"'+(t.id==r.trabId||(!t.id&&t.n==r.nombre)?' selected':'')+'>'+hh(t.n)+'</option>').join('')+
+        '</select>';
+      return'<div class="tr-fila">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:13px">Trabajador '+(idx+1)+'</b>'+(trs.length>1?'<button class="del" onclick="window.PRT.remTr('+idx+')">✕</button>':'')+'</div>'+
+        '<label style="margin-top:6px">Trabajador asignado</label>'+selHtml+
+        '<div class="tr-grid">'+
+          '<div><label>Horas</label><input id="trHor_'+idx+'" type="number" step="0.25" min="0" value="'+ha(r.horas||0)+'" oninput="window.PRT.recalc()"></div>'+
+          '<div><label>Dieta</label><select id="trDie_'+idx+'" onchange="window.PRT.recalc()"><option value=""'+(curD==''?' selected':'')+'>Sin dieta</option><option value="m"'+(curD=='m'?' selected':'')+'>Media dieta</option><option value="c"'+(curD=='c'?' selected':'')+'>Con dieta</option></select></div>'+
+        '</div>'+
+        '<label class="sw" style="margin-top:10px"><input id="trAlm_'+idx+'" type="checkbox"'+(r.almuerzo?' checked':'')+' onchange="window.PRT.recalc()"> Almuerzo activado</label>'+
+      '</div>'
+    }).join('');
+
     const extrasInputs=(tpl.camposExtra||[]).map((c,i)=>'<label>'+hh(c)+'</label><input id="pEx_'+i+'" value="'+ha((p.extra&&p.extra[c])||'')+'">').join('');
-    const curDieta=dt(p.dieta);
+
     editorHtml=
       '<div class="parte-cab"><div>'+logoHtml()+'</div><div style="flex:1"><div style="font-size:12px;color:var(--sub)">'+hh(tpl.nombre)+'</div><b style="font-size:17px">'+hh(p.codigo)+'</b><div class="sub" style="margin:2px 0 0;font-size:12px">'+hh(D.perfil.emp||D.perfil.nom||'')+(D.perfil.cif?' · '+hh(D.perfil.cif):'')+'</div></div><span class="badge '+(p.estado=='firmado'?'b-ok':'b-pen')+'">'+(p.estado=='firmado'?'Firmado':'Pendiente')+'</span></div>'+
+      '<label>Seleccionar desde agenda / avisos / obras</label>'+
+      '<select id="pAgenda" onchange="window.PRT.pickAgenda(this.value)"><option value="">— Elegir cita o aviso de agenda —</option>'+
+        agOpts.map(o=>'<option value="'+ha(o.val)+'"'+(o.val==p.agendaRef?' selected':'')+'>'+hh(o.lbl)+'</option>').join('')+
+      '</select>'+
+      '<label>Cliente asignado</label>'+
+      '<select id="pCli" onchange="window.PRT.pickCli(this.value)"><option value="">— Elegir cliente asignado —</option>'+
+        cliOpts.map(c=>'<option value="'+ha(c.cliente)+'"'+(c.cliente==p.cliente?' selected':'')+'>'+hh(c.cliente+(c.obra?' · '+c.obra:''))+'</option>').join('')+
+      '</select>'+
+      '<label>Obra o mantenimiento asignado</label>'+
+      '<select id="pObr" onchange="window.PRT.pickOb(this.value)"></select>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label>Nº / Código</label><input id="pCod" value="'+ha(p.codigo)+'"></div><div><label>Fecha</label><input id="pFec" type="date" value="'+ha(p.fecha)+'"></div></div>'+
       '<label>Plantilla de parte</label><select id="pTpl" onchange="window.PRT.chgTpl(this.value)">'+D.plantillasPartes.map(t=>'<option value="'+ha(t.id)+'"'+(t.id==p.tplId?' selected':'')+'>'+hh(t.nombre)+'</option>').join('')+'</select>'+
-      '<label>Obra, aviso o mantenimiento</label><select id="pObr"></select>'+
-      '<label>Cliente / Empresa</label><input id="pCli" value="'+ha(p.cliente||'')+'" placeholder="Nombre del cliente">'+
       '<label>Persona de contacto</label><input id="pCon" value="'+ha(p.contacto||'')+'" placeholder="Quien recibe el trabajo">'+
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label>Horas empleadas</label><input id="pHor" type="number" step="0.25" value="'+ha(p.horas||0)+'"></div><div><label>Dieta</label><select id="pDie"><option value=""'+(curDieta==''?' selected':'')+'>Sin dieta</option><option value="m"'+(curDieta=='m'?' selected':'')+'>Media dieta</option><option value="c"'+(curDieta=='c'?' selected':'')+'>Con dieta</option></select></div></div>'+
+      '<h3 style="margin-top:16px">👷 Trabajadores asignados (horas, dieta y almuerzo por separado)</h3>'+
+      trRowsHtml+
+      '<button class="btn ghost" style="margin-top:10px;padding:12px;font-size:14px" onclick="window.PRT.addTr()">＋ Asignar otro trabajador al parte</button>'+
+      '<div class="tr-tot"><span>Total horas sumadas: <b id="prtSumaHoras">'+fmtH(sumH)+'</b></span><span id="prtSumaDietas" style="color:var(--sub)">'+(nDietas?nDietas+' con dieta':'Sin dietas')+'</span><span id="prtSumaAlm" style="color:var(--sub)">'+(nAlm?nAlm+' con almuerzo':'Sin almuerzo')+'</span></div>'+
       '<label>Descripción del trabajo realizado</label><textarea id="pTra">'+hh(p.trabajos||'')+'</textarea>'+
       extrasInputs+
       '<label style="margin-top:14px">✍️ Nombre del firmante (cliente)</label><input id="pFirNom" value="'+ha(p.firmante||'')+'" placeholder="Nombre y apellidos de quien firma">'+
@@ -1519,7 +1731,7 @@ R.partes=()=>{
   const tplListHtml=D.plantillasPartes.map(t=>'<div class="list-item"><span><b>'+hh(t.nombre)+'</b> <small style="color:var(--sub)">('+hh(t.prefijo||'PT')+')</small><br><small style="color:var(--sub)">Campos: '+hh((t.camposExtra||[]).join(', ')||'Ninguno')+'</small></span><div style="display:flex;gap:6px"><button class="lk" onclick="window.PRT.editTpl(\''+ha(t.id)+'\')">Editar</button><button class="del" onclick="window.PRT.delTpl(\''+ha(t.id)+'\')">✕</button></div></div>').join('');
 
   $('s-partes').innerHTML=
-    '<h1>Partes de trabajo</h1><div class="sub">Parte de ejemplo asignado listo para rellenar, firmar por el cliente, exportar a PDF o personalizar con tu logo.</div>'+
+    '<h1>Partes de trabajo</h1><div class="sub">Elige agenda, cliente y obra sin escribir; asigna trabajadores con horas, dieta y almuerzo por separado.</div>'+
     '<button class="btn pri" onclick="window.PRT.newParte()">＋ Nuevo parte de trabajo</button>'+
     '<div class="card" style="margin-top:12px"><h3>Partes ('+D.partes.length+')</h3>'+(listaHtml||'<div class="sub">Sin partes todavía.</div>')+'</div>'+
     '<div class="card" id="parteEditor"><h3>Rellenar y firmar parte</h3>'+editorHtml+'</div>'+
@@ -1538,6 +1750,12 @@ R.partes=()=>{
 window.PRT={
   sel:id=>{PRT_SEL=id;R.partes();const el=$('parteEditor');if(el)el.scrollIntoView({behavior:'smooth'})},
   newParte:()=>abrirNuevoParte(),
+  pickAgenda:v=>aplicarAgendaParte(v),
+  pickCli:v=>aplicarClienteParte(v),
+  pickOb:v=>aplicarObraParte(v),
+  addTr:()=>addTrabajadorParte(),
+  remTr:i=>removeTrabajadorParte(i),
+  recalc:()=>recalcHorasParteEnVivo(),
   chgTpl:v=>{const p=D.partes.find(x=>x.id==PRT_SEL);if(p){capturarParteDesdeFormulario(p);p.tplId=v;const tpl=getTpl(v);p.extra=p.extra||{};(tpl.camposExtra||[]).forEach(c=>{if(!(c in p.extra))p.extra[c]=''});guardar();R.partes()}},
   save:guardarParteActual,
   pdf:exportarPartePdf,
