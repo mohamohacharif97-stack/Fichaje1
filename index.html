@@ -261,7 +261,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 @media(max-width:599px){.parte-col-der{text-align:left}}
 
 .hub-header{
-  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
   background:linear-gradient(165deg,rgba(31,39,79,.94),rgba(20,25,54,.96));
   border:1px solid var(--line);border-radius:20px;padding:12px 12px;margin:0 auto 14px;
   box-shadow:0 10px 28px rgba(0,0,0,.32);width:100%;max-width:100%;overflow:hidden
@@ -271,7 +271,6 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 .hub-emp-title{font-size:16px;font-weight:800;margin:0;line-height:1.25;overflow-wrap:anywhere;word-break:break-word}
 .hub-emp-tel{font-size:12px;font-weight:700;color:#93c5fd;margin-top:2px;overflow-wrap:anywhere;word-break:break-word}
 .hub-emp-sub{font-size:11px;color:var(--sub);margin-top:2px;overflow-wrap:anywhere;word-break:break-word}
-.hub-right-actions{display:flex;align-items:center;gap:6px;flex:none}
 
 .logo-box{
   display:inline-flex;align-items:center;justify-content:center;
@@ -348,8 +347,9 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
     <label for="lgUser">Usuario</label>
     <input id="lgUser" type="text" autocomplete="username" placeholder="Usuario">
     <label for="lgPass">Contraseña</label>
-    <input id="lgPass" type="password" autocomplete="current-password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')iniciarSesion()">
-    <button class="btn pri" onclick="iniciarSesion()">🔐 Entrar</button>
+    <input id="lgPass" type="password" autocomplete="current-password" placeholder="Contraseña" onkeydown="if(event.key==='Enter'){event.preventDefault();iniciarSesion()}">
+    <button type="button" class="btn pri" id="btnLoginEntrar">🔐 Entrar</button>
+    <button type="button" class="btn ghost" id="btnLoginReset">🔄 Restablecer contraseña (admin / 1234)</button>
     <div class="sub" style="margin:12px 0 0;font-size:12px">Acceso inicial: usuario <b>admin</b> · contraseña <b>1234</b></div>
   </div>
 </div>
@@ -687,9 +687,9 @@ function syncLoginOverlay(){
   }
 }
 function iniciarSesion(){
-  const u=($('lgUser')?$('lgUser').value:'').trim();
+  const u=($('lgUser')?$('lgUser').value:'').trim()||'admin';
   const p=($('lgPass')?$('lgPass').value:'');
-  if(!u||!p)return toast('Escribe tu usuario y contraseña');
+  if(!p)return toast('Escribe tu contraseña');
   const expectedUser=(D.acceso.usuario||'admin').trim();
   const hInput=hashPassSync(p);
   const storedHash=D.acceso.passHash||'';
@@ -704,6 +704,18 @@ function iniciarSesion(){
   }else{
     toast('Usuario o contraseña incorrectos');
   }
+}
+function resetearAccesoOlvidado(){
+  askConfirm('¿Restablecer el acceso a usuario "admin" y contraseña "1234"? Se conservan todos tus datos.',function(){
+    D.acceso.usuario='admin';
+    D.acceso.passHash=hashPassSync('1234');
+    delete D.acceso.password;
+    D.acceso.autenticado=false;
+    guardar();
+    if($('lgUser'))$('lgUser').value='admin';
+    if($('lgPass'))$('lgPass').value='1234';
+    toast('Restablecido a admin / 1234. Pulsa Entrar ✓');
+  });
 }
 function cerrarSesion(){
   D.acceso.autenticado=false;
@@ -733,7 +745,7 @@ function abrirModalConAtras(titulo,contenidoHtml,onCloseExtra){
 }
 
 function askConfirm(msg,onOk){
-  const cerrar=abrirModalConAtras('Confirmar','<div class="card" style="max-width:380px;margin-top:24px"><h2>Confirmar</h2><div class="sub">'+hh(msg)+'</div><button class="btn bad" id="mYes">Confirmar</button><button class="btn ghost" id="mNo">Cancelar</button></div>');
+  const cerrar=abrirModalConAtras('Confirmar','<div class="card" style="max-width:380px;margin-top:24px"><h2>Confirmar</h2><div class="sub">'+hh(msg)+'</div><button type="button" class="btn bad" id="mYes">Confirmar</button><button type="button" class="btn ghost" id="mNo">Cancelar</button></div>');
   $('mNo').onclick=cerrar;
   $('mYes').onclick=()=>{cerrar();if(onOk)onOk()};
 }
@@ -1131,12 +1143,10 @@ function pintaHub(){
     renderRecordatorioMensualTrabajadores()+
     '<div class="hub-header">'+
       '<div class="hub-brand">'+logoSvg()+'<div class="hub-brand-info"><div class="hub-emp-title">'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</div><div class="hub-emp-tel">📞 '+hh(D.perfil.tel||'Sin número de empresa')+'</div><div class="hub-emp-sub">'+hh(D.perfil.nom||'')+' · '+fmtE(res.vHoraOrd)+'/h · '+fdl(hoy)+'</div></div></div>'+
-      '<div class="hub-right-actions">'+
-        '<button type="button" class="btn bad sm" onclick="cerrarSesion()">🚪 Salir</button>'+
-        perfilAvatarBtnHtml()+
-      '</div>'+
+      perfilAvatarBtnHtml()+
     '</div>'+
     '<div class="card" style="background:linear-gradient(135deg,#1d4ed8,#6d28d9)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer" onclick="ir(\'fichar\')"><div style="min-width:0"><div style="font-size:11.5px;opacity:.92">⏱️ FICHAJE EN VIVO</div><div id="hubClock" style="font-size:28px;font-weight:800;margin-top:2px">--:--:--</div><div id="hubClockSub" style="font-size:12.5px;font-weight:700;opacity:.96;margin-top:2px">Estado fichaje</div></div><span class="badge b-ok">'+fmtH(res.totalHoras)+'</span></div><div class="tot-box" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.18)"><div class="tot-cell"><small>⏱️ Trabajo acumulado</small><b id="hubTrabVivo" style="color:#86efac">'+fmtSecHms(stVivo.trabajoSec)+'</b></div><div class="tot-cell"><small>⏸️ Descansos acumulados</small><b id="hubDescVivo" style="color:#fcd34d">'+fmtSecHms(stVivo.descansoSec)+'</b></div></div><div class="live-meta"><div><small>Obra</small><b id="hubLiveObra">'+hh(ctx.obra||'Sin obra asignada')+'</b></div><div><small>Cliente</small><b id="hubLiveCliente">'+hh(ctx.cliente||'Sin cliente asignado')+'</b></div></div>'+(!D.activo?'<button class="btn ok" onclick="ficharEntrada()">▶ Fichar entrada ahora</button>':'<div class="grid2"><button class="btn warn" onclick="ficharDescanso()">'+(D.activo.descInicio?'▶ Fin descanso':'⏸ Descanso')+'</button><button class="btn bad" onclick="ficharSalida()">⏹ Fichar salida</button></div>')+'</div>'+
+    '<div style="display:flex;justify-content:flex-end;margin:-4px 0 12px"><button type="button" class="btn ghost sm" onclick="cerrarSesion()">🚪 Cerrar sesión</button></div>'+
     '<div class="card"><button class="collapse-head" onclick="toggleSalarioHub()"><div style="min-width:0"><div style="font-size:16px;font-weight:800">💶 Tu salario y resumen</div><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(HUB_MES_SEL==='ALL'?'Todos los meses ('+res.mesesActivos+'m)':HUB_MES_SEL)+' · '+fmtE(res.ingresoPersonal)+' · Pulsa para '+(HUB_SALARIO_ABIERTO?'recoger':'ver')+'</div></div><span class="badge '+(HUB_SALARIO_ABIERTO?'b-ok':'b-info')+'">'+(HUB_SALARIO_ABIERTO?'▲ Recoger':'▼ Ver')+'</span></button>'+cuerpoSalarioAbierto+'</div>'+
     '<div class="tg">'+
       '<button class="tl" style="--a:#16a34a;--b:#0d9488" onclick="ir(\'fichar\')"><div class="ic">⏱️</div><span class="bd">'+fmtH(res.totalHoras)+'</span><b>Fichar jornada</b><small>Trabajo, descansos y fecha</small><i class="gl">⏱️</i></button>'+
@@ -1521,51 +1531,59 @@ function guardarHerramienta(){const n=$('herNom').value.trim();if(!n)return toas
 function editarHerramienta(id){EDIT_HERR_ID=id;const h=D.herramientas.find(x=>x.id===id);HER_TEMP_FOTO=(h&&h.foto)||'';pintaHerramientas();scrollTo(0,0)}
 function verHerramientaItem(id){const h=D.herramientas.find(x=>x.id===id);if(!h)return;verDetalleFichaModal(h.nombre,[{k:'Cantidad',v:(h.cantidad||1)+' ud'},{k:'Estado',v:h.estado},{k:'Obra',v:h.obra},{k:'Nota',v:h.nota}],h.foto,()=>editarHerramienta(id))}
 function delHerramienta(id){askConfirm('¿Eliminar herramienta?',()=>{if(EDIT_HERR_ID===id){EDIT_HERR_ID=null;HER_TEMP_FOTO=''}D.herramientas=D.herramientas.filter(x=>x.id!==id);guardar();pintaHerramientas()})}
-function pintaHerramientas(){const ed=D.herramientas.find(x=>x.id===EDIT_HERR_ID)||{nombre:'',cantidad:1,estado:'En obra',obra:'',nota:'',foto:''},fotoActual=HER_TEMP_FOTO||ed.foto||'';$('s-herramientas').innerHTML='<h1>Herramientas</h1><div class="sub">Pincha en una herramienta para ver su foto y datos completos o editarla.</div><div class="card"><h2>'+(EDIT_HERR_ID?'Editar herramienta':'Añadir herramienta')+'</h2><div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn ghost sm" onclick="$(\'fileFotoHerr\').click()">📷 Añadir foto herramienta</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="HER_TEMP_FOTO=\'\';if(EDIT_HERR_ID){const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);if(h)h.foto=\'\'}guardar();pintaHerramientas()">Quitar foto</button>':'')+'<div id="herFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Herramienta\')">':'')+'</div></div><input type="file" id="fileFotoHerr" accept="image/*" style="display:none" onchange="adjuntarFotoHerramientaInput(this)"><label>Nombre</label><input id="herNom" value="'+ha(ed.nombre)+'"><div class="grid3"><div><label>Cantidad</label><input id="herCan" type="number" min="1" value="'+ha(ed.cantidad)+'"></div><div><label>Estado</label><select id="herEst"><option value="En obra"'+(ed.estado==='En obra'?' selected':'')+'>En obra</option><option value="Disponible"'+(ed.estado==='Disponible'?' selected':'')+'>Disponible</option></select></div><div><label>Obra</label><select id="herObra"><option value="">—</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+(ed.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select></div></div><label>Nota</label><input id="herNota" value="'+ha(ed.nota||'')+'"><button type="button" class="btn pri" onclick="guardarHerramienta()">'+(EDIT_HERR_ID?'💾 Guardar cambios':'＋ Guardar herramienta')+'</button>'+(EDIT_HERR_ID?'<button type="button" class="btn ghost" onclick="EDIT_HERR_ID=null;HER_TEMP_FOTO=\'\';pintaHerramientas()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Inventario ('+D.herramientas.length+')</h2>'+(D.herramientas.map(x=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verHerramientaItem(\''+ha(x.id)+'\')">'+(x.foto?'<img class="adj-thumb" src="'+ha(x.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🛠️</div>')+'<div><b>'+hh(x.nombre)+'</b> ×'+(x.cantidad||1)+' · <span class="badge '+(x.estado==='En obra'?'b-pen':'b-ok')+'">'+hh(x.estado)+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(x.obra?hh(x.obra):'Sin obra')+(x.nota?' · '+hh(x.nota):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verHerramientaItem(\''+ha(x.id)+'\')">Ver</button><button class="edit-btn" onclick="editarHerramienta(\''+ha(x.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(x.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin herramientas.</div>')+'</div>'}
+function pintaHerramientas(){const ed=D.herramientas.find(x=>x.id===EDIT_HERR_ID)||{nombre:'',cantidad:1,estado:'En obra',obra:'',nota:'',foto:''},fotoActual=HER_TEMP_FOTO||ed.foto||'';$('s-herramientas').innerHTML='<h1>Herramientas</h1><div class="sub">Pincha en una herramienta para ver su foto y datos completos o editarla.</div><div class="card"><h2>'+(EDIT_HERR_ID?'Editar herramienta':'Añadir herramienta')+'</h2><div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn ghost sm" onclick="$(\'fileFotoHerr\').click()">📷 Añadir foto herramienta</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="HER_TEMP_FOTO=\'\';if(EDIT_HERR_ID){const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);if(h)h.foto=\'\'}guardar();pintaHerramientas()">Quitar foto</button>':'')+'<div id="herFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Herramienta\')">':'')+'</div></div><input type="file" id="fileFotoHerr" accept="image/*" style="display:none" onchange="adjuntarFotoHerramientaInput(this)"><label>Nombre</label><input id="herNom" value="'+ha(ed.nombre)+'"><div class="grid3"><div><label>Cantidad</label><input id="herCan" type="number" min="1" value="'+ha(ed.cantidad)+'"></div><div><label>Estado</label><select id="herEst"><option value="En obra"'+(ed.estado==='En obra'?' selected':'')+'>En obra</option><option value="Disponible"'+(ed.estado==='Disponible'?' selected':'')+'>Disponible</option></select></div><div><label>Obra</label><select id="herObra"><option value="">—</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+(ed.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select></div></div><label>Nota</label><input id="herNota" value="'+ha(ed.nota||'')+'" placeholder="Opcional"><button type="button" class="btn pri" onclick="guardarHerramienta()">'+(EDIT_HERR_ID?'💾 Guardar cambios':'＋ Guardar herramienta')+'</button>'+(EDIT_HERR_ID?'<button type="button" class="btn ghost" onclick="EDIT_HERR_ID=null;HER_TEMP_FOTO=\'\';pintaHerramientas()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Inventario ('+D.herramientas.length+')</h2>'+(D.herramientas.map(h=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verHerramientaItem(\''+ha(h.id)+'\')">'+(h.foto?'<img class="adj-thumb" src="'+ha(h.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🛠️</div>')+'<div><b>'+hh(h.nombre)+'</b> ×'+(h.cantidad||1)+' · '+hh(h.estado)+(h.obra?' · '+hh(h.obra):'')+(h.nota?'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(h.nota)+'</div>':'')+'</div></div><div class="act-row"><button class="view-btn" onclick="verHerramientaItem(\''+ha(h.id)+'\')">Ver</button><button class="edit-btn" onclick="editarHerramienta(\''+ha(h.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin herramientas.</div>')+'</div>'}
 
-function cambiarFotoPerfilInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{if(!imgData)return toast('No se pudo cargar la foto');D.perfil.fotoPerfil=imgData;guardar();pintaPerfil();toast('Foto de perfil actualizada ✓')});inp.value=''}
+function subirFotoPerfilInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{if(!imgData)return toast('No se pudo cargar la foto');D.perfil.fotoPerfil=imgData;guardar();pintaPerfil();toast('Foto de perfil guardada ✓')});inp.value=''}
 function guardarPerfil(){
-  const p=D.perfil,aj=D.ajustes;
-  p.nom=$('pNom').value.trim();p.emp=$('pEmp').value.trim();p.cif=$('pCif').value.trim();p.tel=$('pTel').value.trim();p.mail=$('pMail').value.trim();p.dir=$('pDir').value.trim();
-  aj.salarioBaseMes=Math.max(0,parseFloat(String($('ajSalBase').value||'1600').replace(',','.'))||0);
-  aj.horasMesReferencia=Math.max(1,parseFloat(String($('ajHorasMes').value||'160').replace(',','.'))||160);
-  aj.jornadaBaseHoras=Math.max(1,parseFloat(String($('ajJorBase').value||'8').replace(',','.'))||8);
-  aj.precioHoraExtra=Math.max(0,parseFloat(String($('ajPrecioEx').value||'15').replace(',','.'))||0);
-  aj.plusHoraNocturna=Math.max(0,parseFloat(String($('ajPlusNoc').value||'4').replace(',','.'))||0);
-  aj.plusFestivoFinde=Math.max(0,parseFloat(String($('ajPlusFes').value||'6').replace(',','.'))||0);
-  aj.precioDietaMedia=Math.max(0,parseFloat(String($('ajDietaM').value||'15').replace(',','.'))||0);
-  aj.precioDietaCompleta=Math.max(0,parseFloat(String($('ajDietaC').value||'30').replace(',','.'))||0);
-  aj.precioKm=Math.max(0,parseFloat(String($('ajPrecioKm').value||'0.26').replace(',','.'))||0);
-  aj.comisionTrabajadorMes=Math.max(0,parseFloat(String($('ajComTrabMes').value||'30').replace(',','.'))||0);
-  aj.almuerzoDescuentoHoras=Math.max(0,parseFloat(String($('ajAlmDesc').value||'0.5').replace(',','.'))||0);
-  aj.vacacionesBaseAnio=Math.max(0,parseFloat(String($('ajVacBase').value||'30').replace(',','.'))||30);
-  aj.descuentoFaltaNoJustificada=Math.max(0,parseFloat(String($('ajDescFalta').value||'1').replace(',','.'))||1);
-  aj.avisos={partidas:!!($('avPartidas')&&$('avPartidas').checked),fiestas:!!($('avFiestas')&&$('avFiestas').checked),partesPendientes:!!($('avPartes')&&$('avPartes').checked)};
-  const nuevoUsuario=($('pAccUser').value||'').trim(),nuevaPass=$('pAccPass').value;
-  if(nuevoUsuario)D.acceso.usuario=nuevoUsuario;
-  if(nuevaPass && nuevaPass.trim()){D.acceso.passHash=hashPassSync(nuevaPass.trim());delete D.acceso.password}
-  guardar();pintaPerfil();toast('Ajustes y cuenta guardados ✓');
+  D.perfil.nom=$('pfNom').value.trim();D.perfil.emp=$('pfEmp').value.trim();D.perfil.cif=$('pfCif').value.trim();D.perfil.tel=$('pfTel').value.trim();D.perfil.mail=$('pfMail').value.trim();D.perfil.dir=$('pfDir').value.trim();
+  const newUser=($('pfUser')?$('pfUser').value.trim():'')||(D.acceso.usuario||'admin');
+  const newPass=($('pfPass')?$('pfPass').value:'');
+  D.acceso.usuario=newUser;
+  if(newPass.trim()){
+    D.acceso.passHash=hashPassSync(newPass.trim());
+    delete D.acceso.password;
+  }
+  D.ajustes.salarioBaseMes=Math.max(0,parseFloat(String($('ajSalBase').value||'1600').replace(',','.'))||1600);
+  D.ajustes.horasMesReferencia=Math.max(1,parseFloat(String($('ajHRef').value||'160').replace(',','.'))||160);
+  D.ajustes.jornadaBaseHoras=Math.max(1,parseFloat(String($('ajJBase').value||'8').replace(',','.'))||8);
+  D.ajustes.precioHoraExtra=Math.max(0,parseFloat(String($('ajExtra').value||'15').replace(',','.'))||0);
+  D.ajustes.plusHoraNocturna=Math.max(0,parseFloat(String($('ajNoc').value||'4').replace(',','.'))||0);
+  D.ajustes.plusFestivoFinde=Math.max(0,parseFloat(String($('ajFes').value||'6').replace(',','.'))||0);
+  D.ajustes.precioDietaMedia=Math.max(0,parseFloat(String($('ajDietaM').value||'15').replace(',','.'))||0);
+  D.ajustes.precioDietaCompleta=Math.max(0,parseFloat(String($('ajDietaC').value||'30').replace(',','.'))||0);
+  D.ajustes.precioKm=Math.max(0,parseFloat(String($('ajKm').value||'0.26').replace(',','.'))||0);
+  D.ajustes.comisionTrabajadorMes=Math.max(0,parseFloat(String($('ajComMes').value||'30').replace(',','.'))||30);
+  D.ajustes.almuerzoDescuentoHoras=Math.max(0,parseFloat(String($('ajAlmH').value||'0.5').replace(',','.'))||0.5);
+  D.ajustes.vacacionesBaseAnio=Math.max(0,parseFloat(String($('ajVacBase').value||'30').replace(',','.'))||30);
+  D.ajustes.descuentoFaltaNoJustificada=Math.max(0,parseFloat(String($('ajPenFalta').value||'1').replace(',','.'))||1);
+  D.ajustes.avisos={partidas:!!($('avPartidas')&&$('avPartidas').checked),fiestas:!!($('avFiestas')&&$('avFiestas').checked),partesPendientes:!!($('avPartesPend')&&$('avPartesPend').checked)};
+  guardar();aplicarIconoDocumento();pintaPerfil();toast('Perfil, acceso y tarifas guardados ✓');
 }
-function exportarCopiaSeguridadJson(){const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='copia-partes-'+hoyStr()+'.json';a.click();toast('Copia JSON exportada ✓')}
-function importarCopiaSeguridadJson(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(String(r.result||''));if(!parsed||typeof parsed!=='object')return toast('Archivo no válido');const estabaAutenticado=!!(D.acceso&&D.acceso.autenticado);D=normalizarDatosCargados(parsed);D.acceso.autenticado=estabaAutenticado||!!(D.acceso&&D.acceso.autenticado);PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();syncLoginOverlay();pintaPerfil();toast('Copia restaurada ✓')}catch(e){toast('Error al leer la copia JSON')}};r.readAsText(f);inp.value=''}
-function borrarDatosDemo(){askConfirm('¿Borrar todos los datos y restaurar los datos iniciales de ejemplo?',()=>{const estabaAutenticado=!!(D.acceso&&D.acceso.autenticado);D=datosIniciales();D.acceso.autenticado=estabaAutenticado;PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();syncLoginOverlay();pintaPerfil();toast('Datos reiniciados ✓')})}
-
+function exportarCopiaJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));a.download='copia-fichaje-partes-'+hoyStr()+'.json';a.click();toast('Copia exportada ✓')}
+function importarCopiaJson(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(String(r.result||''));if(!parsed||typeof parsed!=='object')return toast('Archivo no válido');D=normalizarDatosCargados(parsed);PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();aplicarIconoDocumento();pintaPerfil();toast('Copia restaurada ✓')}catch(e){toast('Error al leer la copia')}};r.readAsText(f);inp.value=''}
+function borrarTodoDatos(){askConfirm('¿Borrar todos los datos y volver a los valores iniciales?',()=>{D=datosIniciales();D.acceso.autenticado=true;PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();aplicarIconoDocumento();pintaPerfil();toast('Datos reiniciados ✓')})}
 function pintaPerfil(){
   const p=D.perfil,aj=D.ajustes,av=aj.avisos||{partidas:true,fiestas:true,partesPendientes:true};
-  $('s-perfil').innerHTML=
-    '<h1>Perfil y ajustes</h1><div class="sub">Datos de empresa, tarifas, vacaciones, avisos y contraseña.</div>'+
-    '<div class="card"><h2>👤 Foto y datos de empresa</h2><div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px;flex-wrap:wrap">'+perfilAvatarBoxHtml()+'<button type="button" class="btn pri sm" onclick="$(\'fileFotoPerfil\').click()">📷 Cambiar foto perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar foto</button>':'')+'</div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="cambiarFotoPerfilInput(this)"><div class="grid2"><div><label>Tu nombre</label><input id="pNom" value="'+ha(p.nom)+'"></div><div><label>Empresa</label><input id="pEmp" value="'+ha(p.emp)+'"></div></div><div class="grid3"><div><label>CIF / NIF</label><input id="pCif" value="'+ha(p.cif)+'"></div><div><label>Teléfono</label><input id="pTel" value="'+ha(p.tel)+'"></div><div><label>Email</label><input id="pMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pDir" value="'+ha(p.dir)+'"></div>'+
-    renderBloqueIconoApp('perfilIconFileInput')+
-    '<div class="card"><h2>💶 Salario, horas, comisiones y vacaciones</h2><div class="grid3"><div><label>Salario base (€/mes)</label><input id="ajSalBase" type="number" step="10" value="'+ha(aj.salarioBaseMes)+'"></div><div><label>Horas mes ref.</label><input id="ajHorasMes" type="number" step="1" value="'+ha(aj.horasMesReferencia)+'"></div><div><label>Jornada base (h)</label><input id="ajJorBase" type="number" step="0.5" value="'+ha(aj.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Precio hora extra (€)</label><input id="ajPrecioEx" type="number" step="0.5" value="'+ha(aj.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="ajPlusNoc" type="number" step="0.5" value="'+ha(aj.plusHoraNocturna)+'"></div><div><label>Plus festivo/finde (€/h)</label><input id="ajPlusFes" type="number" step="0.5" value="'+ha(aj.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Media dieta (€)</label><input id="ajDietaM" type="number" step="0.5" value="'+ha(aj.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="ajDietaC" type="number" step="0.5" value="'+ha(aj.precioDietaCompleta)+'"></div><div><label>Precio km (€)</label><input id="ajPrecioKm" type="number" step="0.01" value="'+ha(aj.precioKm)+'"></div></div><div class="grid3"><div><label>Comisión trab. c/ obra (€/mes)</label><input id="ajComTrabMes" type="number" step="1" value="'+ha(aj.comisionTrabajadorMes)+'"></div><div><label>Desc. almuerzo (h)</label><input id="ajAlmDesc" type="number" step="0.25" value="'+ha(aj.almuerzoDescuentoHoras)+'"></div><div><label>Vacaciones base (d/año)</label><input id="ajVacBase" type="number" step="1" value="'+ha(aj.vacacionesBaseAnio)+'"></div></div><label>Penalización falta no justificada (días vacac.)</label><input id="ajDescFalta" type="number" step="0.5" value="'+ha(aj.descuentoFaltaNoJustificada)+'"></div>'+
-    '<div class="card"><h2>🔔 Avisos y alertas</h2><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Avisar de partidas pendientes o a punto de terminar</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Avisar de fiestas y fines de semana próximos</label><label class="sw"><input id="avPartes" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Avisar de partes pendientes de firma</label></div>'+
-    '<div class="card"><h2>🔐 Acceso y contraseña</h2><div class="grid2"><div><label>Usuario</label><input id="pAccUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña (dejar vacío para mantener)</label><input id="pAccPass" type="password" placeholder="Nueva contraseña..."></div></div><button type="button" class="btn pri" onclick="guardarPerfil()">💾 Guardar todos los ajustes</button><button type="button" class="btn bad" onclick="cerrarSesion()">🚪 Cerrar sesión</button></div>'+
-    '<div class="card"><h2>💾 Copia de seguridad</h2><div class="grid2"><button type="button" class="btn ok" onclick="exportarCopiaSeguridadJson()">⬇️ Exportar copia JSON</button><button type="button" class="btn ghost" onclick="$(\'fileImportJson\').click()">⬆️ Importar copia JSON</button></div><input type="file" id="fileImportJson" accept="application/json,.json" style="display:none" onchange="importarCopiaSeguridadJson(this)"><button type="button" class="btn bad" onclick="borrarDatosDemo()">🗑️ Reiniciar datos de ejemplo</button></div>';
+  $('s-perfil').innerHTML='<h1>Perfil y ajustes</h1><div class="sub">Configura tu empresa, usuario/contraseña, tarifas y copia de seguridad.</div>'+renderBloqueIconoApp('perfilIconFileInput')+'<div class="card"><h2>Foto de perfil y datos de empresa</h2><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;justify-content:center;flex-wrap:wrap">'+perfilAvatarBoxHtml()+'<button type="button" class="btn ghost sm" onclick="$(\'fileFotoPerfil\').click()">📷 Cambiar foto de perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar foto</button>':'')+'</div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="subirFotoPerfilInput(this)"><div class="grid2"><div><label>Tu nombre</label><input id="pfNom" value="'+ha(p.nom)+'"></div><div><label>Empresa</label><input id="pfEmp" value="'+ha(p.emp)+'"></div></div><div class="grid3"><div><label>CIF</label><input id="pfCif" value="'+ha(p.cif)+'"></div><div><label>Teléfono</label><input id="pfTel" value="'+ha(p.tel)+'"></div><div><label>Email</label><input id="pfMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pfDir" value="'+ha(p.dir)+'"></div><div class="card"><h2>Usuario y contraseña</h2><div class="grid2"><div><label>Usuario de acceso</label><input id="pfUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña (dejar vacío para no cambiar)</label><input id="pfPass" type="password" placeholder="••••••••"></div></div><button type="button" class="btn ghost" onclick="resetearAccesoOlvidado()">🔄 Restablecer contraseña a 1234</button></div><div class="card"><h2>Salario, comisiones y tarifas</h2><div class="grid3"><div><label>Salario base / mes (€)</label><input id="ajSalBase" type="number" step="10" value="'+ha(aj.salarioBaseMes)+'"></div><div><label>Horas mes referencia</label><input id="ajHRef" type="number" step="1" value="'+ha(aj.horasMesReferencia)+'"></div><div><label>Jornada base (h/día)</label><input id="ajJBase" type="number" step="0.5" value="'+ha(aj.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Hora extra (€/h)</label><input id="ajExtra" type="number" step="0.5" value="'+ha(aj.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="ajNoc" type="number" step="0.5" value="'+ha(aj.plusHoraNocturna)+'"></div><div><label>Plus festivo/finde (€/h)</label><input id="ajFes" type="number" step="0.5" value="'+ha(aj.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Media dieta (€)</label><input id="ajDietaM" type="number" step="1" value="'+ha(aj.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="ajDietaC" type="number" step="1" value="'+ha(aj.precioDietaCompleta)+'"></div><div><label>Precio km (€/km)</label><input id="ajKm" type="number" step="0.01" value="'+ha(aj.precioKm)+'"></div></div><div class="grid3"><div><label>Comisión trab. con obra (€/mes)</label><input id="ajComMes" type="number" step="1" value="'+ha(aj.comisionTrabajadorMes)+'"></div><div><label>Descuento almuerzo (h)</label><input id="ajAlmH" type="number" step="0.25" value="'+ha(aj.almuerzoDescuentoHoras)+'"></div><div><label>Vacaciones base / año (d)</label><input id="ajVacBase" type="number" step="1" value="'+ha(aj.vacacionesBaseAnio)+'"></div></div><label>Penalización falta sin justificar (días)</label><input id="ajPenFalta" type="number" step="0.5" value="'+ha(aj.descuentoFaltaNoJustificada)+'"><h3>Avisos inteligentes</h3><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Partidas pendientes o a punto de terminar</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Fiestas locales/nacionales y fines de semana</label><label class="sw"><input id="avPartesPend" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Partes pendientes de firma</label><button type="button" class="btn pri" onclick="guardarPerfil()">💾 Guardar perfil y ajustes</button></div><div class="card"><h2>Copia de seguridad</h2><div class="grid2"><button type="button" class="btn ok" onclick="exportarCopiaJson()">⬇️ Exportar copia JSON</button><button type="button" class="btn ghost" onclick="$(\'fileImportJson\').click()">⬆️ Restaurar copia JSON</button></div><input type="file" id="fileImportJson" accept=".json,application/json" style="display:none" onchange="importarCopiaJson(this)"><button type="button" class="btn bad" onclick="borrarTodoDatos()">🗑️ Reiniciar todos los datos</button></div>';
 }
 
+function enlazarControlesLogin(){
+  const btnEntrar=$('btnLoginEntrar');
+  const btnReset=$('btnLoginReset');
+  if(btnEntrar){
+    btnEntrar.onclick=ev=>{ev.preventDefault();iniciarSesion()};
+    btnEntrar.onpointerup=ev=>{if(ev.pointerType==='touch'){ev.preventDefault();iniciarSesion()}};
+  }
+  if(btnReset){
+    btnReset.onclick=ev=>{ev.preventDefault();resetearAccesoOlvidado()};
+    btnReset.onpointerup=ev=>{if(ev.pointerType==='touch'){ev.preventDefault();resetearAccesoOlvidado()}};
+  }
+}
+
+enlazarControlesLogin();
 aplicarIconoDocumento();
 syncLoginOverlay();
 pintaHub();
-tickReloj();
 </script>
 </body>
 </html>
