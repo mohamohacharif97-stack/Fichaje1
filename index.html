@@ -1914,3 +1914,86 @@ pintaHub();
 </script>
 </body>
 </html>
+<!-- BLOQUE PARA CAMBIAR EL ICONO DE LA APP (PONER IMAGEN) -->
+<div class="card" id="appIconChangerCard">
+  <h2>Icono de la app</h2>
+  <div class="sub" style="margin-bottom:10px">Elige o cambia la imagen que se usa como icono de la aplicación.</div>
+
+  <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:10px">
+    <div class="logo-box" id="appIconPreviewBox" style="width:68px;height:68px;border-radius:16px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <button type="button" class="btn pri sm" onclick="document.getElementById('appIconFileInput').click()">🖼️ Poner imagen</button>
+      <button type="button" class="btn ghost sm" onclick="quitarIconoApp()">Restaurar por defecto</button>
+    </div>
+  </div>
+
+  <input type="file" id="appIconFileInput" accept="image/*" style="display:none" onchange="cambiarIconoAppDesdeArchivo(this)">
+</div>
+
+<script>
+function aplicarIconoEnInterfaz(dataUrl){
+  const limpio = dataUrl || '';
+  if (typeof D !== 'undefined' && D && D.perfil) {
+    D.perfil.logo = limpio;
+    if (typeof guardar === 'function') guardar();
+  }
+
+  // Actualiza previsualización del bloque
+  const prev = document.getElementById('appIconPreviewBox');
+  if (prev) {
+    prev.innerHTML = limpio
+      ? '<img src="' + ha(limpio) + '" alt="Icono de la app" style="width:100%;height:100%;object-fit:cover;border-radius:12px">'
+      : '<svg viewBox="0 0 40 40" style="width:100%;height:100%"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg>';
+  }
+
+  // Actualiza favicon de la pestaña si existe o lo crea
+  let link = document.querySelector('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  if (limpio) {
+    link.href = limpio;
+  }
+
+  // Repinta pantallas visibles si ya están cargadas
+  if (typeof CUR !== 'undefined') {
+    if (CUR === 'hub' && typeof pintaHub === 'function') pintaHub();
+    else if (CUR === 'perfil' && typeof pintaPerfil === 'function') pintaPerfil();
+    else if (CUR === 'partes' && typeof pintaPartes === 'function') pintaPartes();
+  }
+}
+
+function cambiarIconoAppDesdeArchivo(input){
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+
+  if (typeof leerArchivoComoImagen === 'function') {
+    leerArchivoComoImagen(file, function(imgComprimida){
+      const finalImg = imgComprimida || '';
+      aplicarIconoEnInterfaz(finalImg);
+      if (typeof toast === 'function') toast('Icono de la app actualizado ✓');
+    });
+  } else {
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      aplicarIconoEnInterfaz(String(ev.target.result || ''));
+      if (typeof toast === 'function') toast('Icono de la app actualizado ✓');
+    };
+    reader.readAsDataURL(file);
+  }
+  input.value = '';
+}
+
+function quitarIconoApp(){
+  aplicarIconoEnInterfaz('');
+  if (typeof toast === 'function') toast('Icono restaurado ✓');
+}
+
+// Inicializa la previsualización al cargar
+(function(){
+  const actual = (typeof D !== 'undefined' && D && D.perfil && D.perfil.logo) ? D.perfil.logo : '';
+  aplicarIconoEnInterfaz(actual);
+})();
+</script>
