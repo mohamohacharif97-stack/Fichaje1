@@ -96,12 +96,27 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 .grid2 > *,.grid3 > *{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:stretch}
 .grid2 > * > input,.grid2 > * > select,.grid3 > * > input,.grid3 > * > select{width:100%;max-width:100%;min-width:0}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;width:100%;justify-content:center}
-.chips button{
+.chip-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--line);border-radius:12px;
+  padding:6px 10px;background:var(--c2);color:var(--sub);font-size:12px;font-weight:600;
+  max-width:100%;overflow-wrap:anywhere
+}
+.chip-pill.on{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+.chip-pill button.chip-main{
+  background:transparent;border:0;color:inherit;font:inherit;font-weight:inherit;padding:0;cursor:pointer
+}
+.chip-pill button.chip-del{
+  background:rgba(0,0,0,.25);border:0;color:inherit;border-radius:99px;
+  width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:10px;line-height:1;cursor:pointer;padding:0;flex:none
+}
+.chips > button:not(.chip-main):not(.chip-del){
   flex:1 1 115px;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:12px;
   padding:8px 9px;background:var(--c2);color:var(--sub);font-size:12px;font-weight:600;cursor:pointer;
   overflow-wrap:anywhere
 }
-.chips button.on{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+.chips > button.on:not(.chip-main):not(.chip-del){background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
 .list-item{
   display:flex;justify-content:space-between;align-items:center;gap:8px;
   padding:10px 4px;border-bottom:1px solid var(--line);min-width:0;max-width:100%;
@@ -386,7 +401,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 
 <script>
 const $=id=>document.getElementById(id);
-const K='partes_pro_v25';
+const K='partes_pro_v26';
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
 const pad=n=>String(n).padStart(2,'0');
 const hoyStr=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -461,10 +476,39 @@ function inferirSeccionMaterial(item){
 
 function asegurarSeccionPersonalizada(listaSecciones, nuevoNombre){
   const limpio=String(nuevoNombre||'').trim();
-  if(!limpio)return;
+  if(!limpio||!Array.isArray(listaSecciones))return;
   if(!listaSecciones.some(s=>s.toLowerCase()===limpio.toLowerCase())){
     listaSecciones.push(limpio);
   }
+}
+
+function eliminarApartadoDeLista(listaSecciones, nombreApartado, selActualRef, onAfter){
+  if(!Array.isArray(listaSecciones))return;
+  if(listaSecciones.length<=1){
+    toast('Debe quedar al menos un apartado');
+    return;
+  }
+  const limpio=String(nombreApartado||'').trim();
+  askConfirm('¿Eliminar el apartado "'+limpio+'"?',function(){
+    const idx=listaSecciones.findIndex(s=>s.toLowerCase()===limpio.toLowerCase());
+    if(idx!==-1)listaSecciones.splice(idx,1);
+    if(typeof onAfter==='function')onAfter(limpio,listaSecciones[0]||'General');
+    guardar();
+    toast('Apartado "'+limpio+'" eliminado ✓');
+  });
+}
+
+function renderChipsApartadosConBorrar(lista, selActual, onSelectExpr, onDeleteExpr){
+  const todosBtn='<button type="button" class="'+(selActual==='Todos'?'on':'')+'" onclick="'+onSelectExpr+'(\'Todos\')">Todos</button>';
+  const items=(lista||[]).map(ap=>{
+    const isOn=selActual===ap;
+    const canDel=(lista||[]).length>1;
+    return '<span class="chip-pill'+(isOn?' on':'')+'">'+
+      '<button type="button" class="chip-main" onclick="'+onSelectExpr+'(\''+ha(ap)+'\')">'+hh(ap)+'</button>'+
+      (canDel?'<button type="button" class="chip-del" title="Eliminar apartado" onclick="'+onDeleteExpr+'(\''+ha(ap)+'\')">✕</button>':'')+
+    '</span>';
+  }).join('');
+  return '<div class="chips">'+todosBtn+items+'</div>';
 }
 
 function datosIniciales(){
@@ -474,10 +518,12 @@ function datosIniciales(){
     perfil:{nom:'Alejandro Gómez',emp:'Instalaciones Gómez S.L.',cif:'B12345678',dir:'C/ Mayor 10, Elche (Alicante)',tel:'655 001 122',mail:'info@instalacionesgomez.es',logo:'',fotoPerfil:''},
     ajustes:{salarioBaseMes:1600,horasMesReferencia:160,jornadaBaseHoras:8,precioHoraExtra:15,plusHoraNocturna:4,plusFestivoFinde:6,precioDietaMedia:15,precioDietaCompleta:30,precioKm:0.26,comisionTrabajadorMes:30,comisionTrabajadorObra:0,descDefaultMin:60,almuerzoDescuentoHoras:0.5,vacacionesBaseAnio:30,vacacionesPorMesTrabajado:0,descuentoFaltaNoJustificada:1,avisos:{partidas:true,fiestas:true,partesPendientes:true}},
     seccionesCatalogo:['Mangueras','Cable','Cuadros y protecciones','Tornillería y fijación','Régimen','Otros'],
-    apartadosHerramientas:['General','Eléctrica','Medición','Régimen'],
+    apartadosHerramientas:['General','Eléctrica','Régimen'],
     apartadosPartes:['General','Mantenimiento','Avería','Instalación','Régimen'],
     apartadosObras:['Obra','Aviso','Régimen'],
     apartadosClientes:['General','Industria','Comercio','Régimen'],
+    apartadosPartidas:['General','Electricidad','Obra','Régimen'],
+    herramientasInicializadas:true,
     trabajadoresConfirmacionMes:'',
     festivosDoc:null,
     festivos:[
@@ -502,17 +548,17 @@ function datosIniciales(){
     fichajes:{[hoy]:[{id:'fch-init-1',entrada:hoy+'T08:00:00',salida:hoy+'T17:00:00',horas:8.5,horasExtra:0.5,horasNocturnas:0,descMin:30,almuerzoActivo:false,horasNormales:false,dieta:'m',nocturna:false,festivo:esFestivoOFinde(hoy),obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',cliente:'Industrias del Levante S.L.'}]},
     ausencias:[{id:'aus-1',fecha:addDias(hoy,-3),motivo:'Falta sin justificar',justificada:false,nota:'No justificada (-1 día vacac.)'}],
     clientes:[
-      {id:'cli-1',apartado:'Industria',nombre:'Industrias del Levante S.L.',cif:'B98765432',contacto:'Marta Sánchez',tel:'965 112 233',dir:'Pol. Ind. Carrús, Nave 8'},
-      {id:'cli-2',apartado:'Comercio',nombre:'Panadería El Trigo',cif:'48551122K',contacto:'Javier López',tel:'611 223 344',dir:'Av. Constitución 22'}
+      {id:'cli-1',apartado:'Industria',rolEmpresa:'Subcontrata',contratista:'Constructora Mediterránea S.A.',nombre:'Industrias del Levante S.L.',cif:'B98765432',contacto:'Marta Sánchez',tel:'965 112 233',dir:'Pol. Ind. Carrús, Nave 8',logo:''},
+      {id:'cli-2',apartado:'Comercio',rolEmpresa:'Contratista',contratista:'',nombre:'Panadería El Trigo',cif:'48551122K',contacto:'Javier López',tel:'611 223 344',dir:'Av. Constitución 22',logo:''}
     ],
     obras:[
-      {id:'obr-1',apartado:'Obra',tipo:'obra',titulo:'Reforma Eléctrica Nave Norte',clienteId:'cli-1',cliente:'Industrias del Levante S.L.',contacto:'Marta Sánchez',dir:'Pol. Ind. Carrús, Nave 8',ubicacion:'https://maps.google.com/?q=Elche+Poligono+Carrus',fecha:hoy,hora:'08:00',estado:'En curso',yoEnObra:true},
-      {id:'obr-2',apartado:'Aviso',tipo:'aviso',titulo:'Avería Cuadro General Horno',clienteId:'cli-2',cliente:'Panadería El Trigo',contacto:'Javier López',dir:'Av. Constitución 22',ubicacion:'https://maps.google.com/?q=Elche+Avenida+Constitucion+22',fecha:hoy,hora:'10:30',estado:'Pendiente',yoEnObra:false}
+      {id:'obr-1',apartado:'Obra',tipo:'obra',titulo:'Reforma Eléctrica Nave Norte',clienteId:'cli-1',cliente:'Industrias del Levante S.L.',rolEmpresa:'Subcontrata',contratista:'Constructora Mediterránea S.A.',contacto:'Marta Sánchez',dir:'Pol. Ind. Carrús, Nave 8',ubicacion:'https://maps.google.com/?q=Elche+Poligono+Carrus',fecha:hoy,hora:'08:00',estado:'En curso',yoEnObra:true},
+      {id:'obr-2',apartado:'Aviso',tipo:'aviso',titulo:'Avería Cuadro General Horno',clienteId:'cli-2',cliente:'Panadería El Trigo',rolEmpresa:'Contratista',contratista:'',contacto:'Javier López',dir:'Av. Constitución 22',ubicacion:'https://maps.google.com/?q=Elche+Avenida+Constitucion+22',fecha:hoy,hora:'10:30',estado:'Pendiente',yoEnObra:false}
     ],
     partidas:[
-      {id:'par-1',nombre:'Canalización y bandeja eléctrica',tipo:'porcentaje',actual:90,objetivo:100,precioUnit:0,obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte'},
-      {id:'par-2',nombre:'Tendido de cableado libre de halógenos',tipo:'unidades',actual:260,objetivo:400,precioUnit:1.45,obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte'},
-      {id:'par-3',nombre:'Montaje y conexionado de cuadros',tipo:'tiempo',actual:0,objetivo:24,precioUnit:22,obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte'}
+      {id:'par-1',apartado:'Electricidad',nombre:'Canalización y bandeja eléctrica',tipo:'porcentaje',actual:90,objetivo:100,precioUnit:0,obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte'},
+      {id:'par-2',apartado:'Electricidad',nombre:'Tendido de cableado libre de halógenos',tipo:'unidades',actual:260,objetivo:400,precioUnit:1.45,obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte'},
+      {id:'par-3',apartado:'Obra',nombre:'Montaje y conexionado de cuadros',tipo:'tiempo',actual:0,objetivo:24,precioUnit:22,obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte'}
     ],
     trabajadores:[
       {id:'tr-1',nombre:'Carlos Ruiz Navarro',rol:'Oficial 1ª',obrasIds:['obr-1']},
@@ -520,8 +566,7 @@ function datosIniciales(){
     ],
     herramientas:[
       {id:'her-1',apartado:'Eléctrica',nombre:'Taladro percutor 18V',cantidad:2,estado:'En obra',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',nota:'Con batería extra',foto:''},
-      {id:'her-2',apartado:'Medición',nombre:'Multímetro digital',cantidad:1,estado:'Disponible',obraId:'',obra:'',nota:'Calibrado',foto:''},
-      {id:'her-3',apartado:'General',nombre:'Amoladora angular 125mm',cantidad:1,estado:'Disponible',obraId:'',obra:'',nota:'Disco nuevo',foto:''}
+      {id:'her-2',apartado:'General',nombre:'Multímetro digital',cantidad:1,estado:'Disponible',obraId:'',obra:'',nota:'Calibrado',foto:''}
     ],
     materialesObra:[{id:'mat-1',referencia:'REF-CAB-3X25',seccion:'Cable',concepto:'Cable libre de halógenos 3x2,5 mm²',descripcion:'Rollo cable libre de halógenos instalación interior',unidades:120,unidad:'m',precio:0,cliente:'Industrias del Levante S.L.',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',foto:''}],
     catalogo:[
@@ -534,7 +579,7 @@ function datosIniciales(){
     partes:[
       {
         id:'prt-1',codigo:'PT-001',apartado:'Mantenimiento',modo:'diario',fecha:hoy,fechaFin:hoy,agendaId:'obr-1',clienteId:'cli-1',
-        cliente:'Industrias del Levante S.L.',contacto:'Marta Sánchez',obra:'Reforma Eléctrica Nave Norte',
+        cliente:'Industrias del Levante S.L.',rolEmpresa:'Subcontrata',contratista:'Constructora Mediterránea S.A.',contacto:'Marta Sánchez',obra:'Reforma Eléctrica Nave Norte',
         ubicacion:'https://maps.google.com/?q=Elche+Poligono+Carrus',yoEnObra:true,mostrarPrecios:true,
         descripcion:'Revisión preventiva de cuadros eléctricos, apriete de bornes y comprobación de diferenciales.',
         fechaMantenimiento:hoy,
@@ -556,7 +601,7 @@ function datosIniciales(){
       },
       {
         id:'prt-2',codigo:'PT-002',apartado:'Avería',modo:'diario',fecha:hoy,fechaFin:hoy,agendaId:'obr-2',clienteId:'cli-2',
-        cliente:'Panadería El Trigo',contacto:'Javier López',obra:'Avería Cuadro General Horno',
+        cliente:'Panadería El Trigo',rolEmpresa:'Contratista',contratista:'',contacto:'Javier López',obra:'Avería Cuadro General Horno',
         ubicacion:'https://maps.google.com/?q=Elche+Avenida+Constitucion+22',yoEnObra:true,mostrarPrecios:true,
         descripcion:'Salto de protección en línea de horno al encender resistencias.',
         fechaMantenimiento:hoy,
@@ -596,6 +641,7 @@ function normalizarDatosCargados(raw){
   if(!Array.isArray(obj.apartadosPartes)||!obj.apartadosPartes.length)obj.apartadosPartes=[...def.apartadosPartes];
   if(!Array.isArray(obj.apartadosObras)||!obj.apartadosObras.length)obj.apartadosObras=[...def.apartadosObras];
   if(!Array.isArray(obj.apartadosClientes)||!obj.apartadosClientes.length)obj.apartadosClientes=[...def.apartadosClientes];
+  if(!Array.isArray(obj.apartadosPartidas)||!obj.apartadosPartidas.length)obj.apartadosPartidas=[...def.apartadosPartidas];
 
   if(typeof obj.trabajadoresConfirmacionMes!=='string')obj.trabajadoresConfirmacionMes='';
   obj.preFichaje=Object.assign(def.preFichaje,obj.preFichaje||{});
@@ -613,8 +659,12 @@ function normalizarDatosCargados(raw){
   obj.fichajes=fNorm;
   ['festivos','vacaciones','permisos','ausencias','clientes','obras','partidas','trabajadores','herramientas','materialesObra','catalogo','gastos','facturas','partes'].forEach(k=>{if(!Array.isArray(obj[k]))obj[k]=[]});
 
-  if(!obj.herramientas.length){
+  if(typeof obj.herramientasInicializadas!=='boolean'){
+    obj.herramientasInicializadas = obj.herramientas.length > 0;
+  }
+  if(!obj.herramientas.length && !obj.herramientasInicializadas){
     obj.herramientas=[...def.herramientas];
+    obj.herramientasInicializadas=true;
   }
 
   obj.trabajadores=obj.trabajadores.map(tr=>{
@@ -643,11 +693,19 @@ function normalizarDatosCargados(raw){
       estado:(obMatch||(h.obra&&String(h.obra).trim()))?'En obra':'Disponible'
     },h);
   });
+  obj.partidas=obj.partidas.map(pt=>{
+    const ap=pt.apartado||obj.apartadosPartidas[0]||'General';
+    asegurarSeccionPersonalizada(obj.apartadosPartidas,ap);
+    return Object.assign({apartado:ap},pt);
+  });
   obj.partes=obj.partes.map(p=>{
     const ap=p.apartado||(p.modo==='semanal'?'Semanal':'Instalación');
     asegurarSeccionPersonalizada(obj.apartadosPartes,ap);
+    const cliMatch=obj.clientes.find(c=>c.id===p.clienteId||(p.cliente&&c.nombre===p.cliente));
     return Object.assign({
       apartado:ap,
+      rolEmpresa:p.rolEmpresa||(cliMatch&&cliMatch.rolEmpresa)||'Subcontrata',
+      contratista:p.contratista||(cliMatch&&cliMatch.contratista)||'',
       fechaMantenimiento:p.fechaMantenimiento||p.fecha||hoyStr(),
       tareasMantenimiento:p.tareasMantenimiento||'',
       proximoMantenimiento:p.proximoMantenimiento||'',
@@ -659,19 +717,29 @@ function normalizarDatosCargados(raw){
   obj.obras=obj.obras.map(o=>{
     const ap=o.apartado||(o.tipo==='aviso'?'Aviso':'Obra');
     asegurarSeccionPersonalizada(obj.apartadosObras,ap);
-    return Object.assign({apartado:ap},o);
+    const cliMatch=obj.clientes.find(c=>c.id===o.clienteId||(o.cliente&&c.nombre===o.cliente));
+    return Object.assign({
+      apartado:ap,
+      rolEmpresa:o.rolEmpresa||(cliMatch&&cliMatch.rolEmpresa)||'Subcontrata',
+      contratista:o.contratista||(cliMatch&&cliMatch.contratista)||''
+    },o);
   });
   obj.clientes=obj.clientes.map(c=>{
     const ap=c.apartado||'General';
     asegurarSeccionPersonalizada(obj.apartadosClientes,ap);
-    return Object.assign({apartado:ap},c);
+    return Object.assign({
+      apartado:ap,
+      rolEmpresa:c.rolEmpresa||'Subcontrata',
+      contratista:c.contratista||'',
+      logo:c.logo||''
+    },c);
   });
   return obj;
 }
 
 let D=null;
 try{
-  const prevRaw=JSON.parse(localStorage.getItem(K)||localStorage.getItem('partes_pro_v24')||localStorage.getItem('partes_pro_v23')||'null');
+  const prevRaw=JSON.parse(localStorage.getItem(K)||localStorage.getItem('partes_pro_v25')||localStorage.getItem('partes_pro_v24')||'null');
   D=prevRaw;
 }catch(e){D=null}
 if(!D||typeof D!=='object'){D=datosIniciales();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
@@ -682,7 +750,7 @@ let CAL_MES=hoyStr().slice(0,7),CAL_DIA_SEL=hoyStr();
 let INF_MES=hoyStr().slice(0,7),INF_ANUAL=false;
 let HUB_SALARIO_ABIERTO=false,HUB_MES_SEL='ALL';
 let EDIT_CLIENT_ID=null,EDIT_OBRA_ID=null,EDIT_TRAB_ID=null,EDIT_HERR_ID=null,EDIT_CAT_ID=null,EDIT_MO_ID=null,EDIT_FAC_ID=null,EDIT_GAS_ID=null;
-let PAR_BUSCAR='',PAR_FILTRO_OBRA='',PRT_BUSCAR='',PRT_APARTADO_SEL='Todos',CLI_BUSCAR='',CLI_APARTADO_SEL='Todos',OBR_BUSCAR='',OBR_APARTADO_SEL='Todos';
+let PAR_BUSCAR='',PAR_FILTRO_OBRA='',PAR_APARTADO_SEL='Todos',PRT_BUSCAR='',PRT_APARTADO_SEL='Todos',CLI_BUSCAR='',CLI_APARTADO_SEL='Todos',OBR_BUSCAR='',OBR_APARTADO_SEL='Todos';
 let MAT_VISTA='catalogo',MAT_SECCION_SEL='Todas',MAT_BUSCAR='';
 let HER_VISTA='lista',HER_APARTADO_SEL='Todos',HER_BUSCAR='';
 
@@ -693,6 +761,14 @@ function mostrarAvisoAlmacenamiento(msg){const b=$('storageBanner');if(b){b.text
 function ocultarAvisoAlmacenamiento(){const b=$('storageBanner');if(b)b.classList.remove('on')}
 function guardar(){try{localStorage.setItem(K,JSON.stringify(D));ocultarAvisoAlmacenamiento()}catch(e){mostrarAvisoAlmacenamiento('Espacio de almacenamiento lleno. Exporta copia o libera fotos/PDF en Perfil.');toast('⚠️ Espacio lleno')}}
 function toast(msg){const t=$('toast');if(!t)return;t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
+
+function clienteLogoBoxHtml(cli,size){
+  const px=size||42;
+  if(cli && cli.logo){
+    return '<div class="logo-box" style="width:'+px+'px;height:'+px+'px;border-radius:11px"><img src="'+ha(cli.logo)+'" alt="Logo cliente"></div>';
+  }
+  return '<div class="logo-box" style="width:'+px+'px;height:'+px+'px;border-radius:11px;background:var(--c2);color:var(--txt);font-weight:800;font-size:15px">'+hh((cli&&cli.nombre?cli.nombre:'C').slice(0,2).toUpperCase())+'</div>';
+}
 
 function getTrabajadoresConObraAsignada(){
   return (D.trabajadores||[]).filter(tr=>Array.isArray(tr.obrasIds)&&tr.obrasIds.filter(Boolean).length>0);
@@ -911,8 +987,10 @@ function verClienteFicha(id){
 
   const cerrar=abrirModalConAtras('Ficha · '+c.nombre,
     '<div class="card">'+
-      '<h2>Ficha de cliente · '+hh(c.nombre)+'</h2>'+
+      '<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px">'+clienteLogoBoxHtml(c,54)+'<h2 style="margin:0">'+hh(c.nombre)+'</h2></div>'+
       '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">Apartado</span><b>'+hh(c.apartado||'General')+'</b></div>'+
+      '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">Rol</span><b>'+hh(c.rolEmpresa||'Subcontrata')+'</b></div>'+
+      '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">Contratista</span><b>'+hh(c.contratista||'-')+'</b></div>'+
       '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">CIF / NIF</span><b>'+hh(c.cif||'-')+'</b></div>'+
       '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">Persona contacto</span><b>'+hh(c.contacto||'-')+'</b></div>'+
       '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">Teléfono</span><b>'+(c.tel?'<a href="tel:'+ha(c.tel.replace(/\s+/g,''))+'" style="color:#93c5fd;text-decoration:none">📞 '+hh(c.tel)+'</a>':'-')+'</b></div>'+
@@ -1098,1137 +1176,6 @@ function delPermisoTrabajo(id){D.permisos=D.permisos.filter(p=>p.id!==id);guarda
 function cambiarMesCal(delta){const [y,m]=CAL_MES.split('-').map(Number),d=new Date(y,m-1+delta,1);CAL_MES=d.getFullYear()+'-'+pad(d.getMonth()+1);pintaCalendario()}
 function seleccionarDiaCalendario(fStr){CAL_DIA_SEL=fStr;if($('festFec'))$('festFec').value=fStr;if($('vacIni'))$('vacIni').value=fStr;if($('vacFin'))$('vacFin').value=fStr;if($('prmIni'))$('prmIni').value=fStr;if($('prmFin'))$('prmFin').value=fStr;if($('calDiaNotaFec'))$('calDiaNotaFec').value=fStr;if($('calDiaNotaTxt'))$('calDiaNotaTxt').value=D.notasCalendario[fStr]||'';if($('calDiaInfo'))$('calDiaInfo').textContent='Día seleccionado: '+fdl(fStr)}
 function pintaCalendario(){
-  const [y,m]=CAL_MES.split('-').map(Number),first=new Date(y,m-1,1),totalDias=new Date(y,m,0).getDate();
-  let startDow=first.getDay();startDow=startDow===0?6:startDow-1;
-  const hoy=hoyStr(),nombresMes=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],vac=calcEstadoVacacionesAutomatico();
-  let celdas='<div class="cal-dow">L</div><div class="cal-dow">M</div><div class="cal-dow">X</div><div class="cal-dow">J</div><div class="cal-dow">V</div><div class="cal-dow">S</div><div class="cal-dow">D</div>';
-  for(let i=0;i<startDow;i++)celdas+='<div class="cal-cell empty"></div>';
-  for(let day=1;day<=totalDias;day++){
-    const fStr=y+'-'+pad(m)+'-'+pad(day),festInfo=getFestivoInfo(fStr),we=esFinde(fStr),vacDia=esVacacionesFecha(fStr),prmDia=esPermisoFecha(fStr),notaDia=D.notasCalendario[fStr];
-    let cls='cal-cell'+(fStr===hoy?' today':''),tag='';
-    if(festInfo){cls+=festInfo.ambito==='local'?' hol-loc':' hol-nat';tag=festInfo.ambito==='local'?'Local':'Nacional'}
-    else if(vacDia){cls+=' vac';tag='Vacac.'}
-    else if(prmDia){cls+=' perm';tag='Permiso'}
-    else if(notaDia){cls+=' we';tag='Nota'}
-    else if(we){cls+=' we';tag='Finde'}
-    celdas+='<div class="'+cls+'" onclick="seleccionarDiaCalendario(\''+fStr+'\')">'+day+(tag?'<small>'+tag+'</small>':'')+'</div>';
-  }
-  const docBox=D.festivosDoc?'<div class="sub-card" style="text-align:center"><b>📄 '+hh(D.festivosDoc.name)+'</b><div class="sub" style="margin:2px 0 8px;font-size:11.5px">Subido el '+fdl(D.festivosDoc.fechaSubida||hoy)+'</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn pri sm" onclick="verDocFestivosModal()">👁️ Ver PDF / Imagen</button><button class="btn ghost sm" onclick="D.festivosDoc=null;guardar();pintaCalendario()">Quitar</button></div></div>':'';
-  const locales=D.festivos.filter(f=>f.ambito==='local').sort((a,b)=>a.fecha.localeCompare(b.fecha)),nacionales=D.festivos.filter(f=>f.ambito!=='local').sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  const renderFestList=arr=>arr.map(f=>'<div class="list-item"><div><b>'+fdl(f.fecha)+' · '+hh(f.nombre)+'</b> <span class="badge '+(f.ambito==='local'?'b-loc':'b-bad')+'">'+(f.ambito==='local'?'Local':'Nacional')+'</span>'+(f.anual?' <span class="badge b-info">Anual</span>':'')+'</div><button class="del" onclick="delFestivo(\''+ha(f.id)+'\')">✕</button></div>').join('');
-  const vacHtml=D.vacaciones.map(v=>'<div class="list-item"><div><b>'+fdl(v.inicio)+(v.fin!==v.inicio?' → '+fdl(v.fin):'')+'</b> ('+contarDiasRango(v.inicio,v.fin)+' d)'+(v.nota?'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(v.nota)+'</div>':'')+'</div><button class="del" onclick="delVacaciones(\''+ha(v.id)+'\')">✕</button></div>').join('');
-  const prmHtml=D.permisos.map(p=>'<div class="list-item"><div><b>'+hh(p.tipo)+'</b> <span class="badge b-info">'+contarDiasRango(p.inicio,p.fin)+' d</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(p.inicio)+(p.fin!==p.inicio?' → '+fdl(p.fin):'')+(p.nota?' · '+hh(p.nota):'')+'</div></div><button class="del" onclick="delPermisoTrabajo(\''+ha(p.id)+'\')">✕</button></div>').join('');
-  const notasList=Object.entries(D.notasCalendario).sort(([a],[b])=>b.localeCompare(a)).map(([f,txt])=>'<div class="list-item"><div><b>'+fdl(f)+'</b> · '+hh(txt)+'</div><button class="del" onclick="delete D.notasCalendario[\''+ha(f)+'\'];guardar();pintaCalendario()">✕</button></div>').join('');
-  $('s-calendario').innerHTML=
-    '<h1>Calendario, vacaciones y permisos</h1><div class="sub"><b>'+fmtD(vac.baseAnual)+'</b> al año · solo resta faltas sin justificar y vacaciones usadas.</div>'+
-    '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><button class="btn ghost sm" onclick="cambiarMesCal(-1)">‹ Ant.</button><h2 style="margin:0">'+nombresMes[m-1]+' '+y+'</h2><button class="btn ghost sm" onclick="cambiarMesCal(1)">Sig. ›</button></div><div class="cal-grid">'+celdas+'</div><div class="sub" id="calDiaInfo" style="margin:8px 0 0;font-size:12px">Día seleccionado: '+fdl(CAL_DIA_SEL)+'</div><div class="grid2" style="margin-top:6px"><div><label>Fecha a escribir</label><input id="calDiaNotaFec" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Escribir en el día</label><input id="calDiaNotaTxt" value="'+ha(D.notasCalendario[CAL_DIA_SEL]||'')+'" placeholder="Escribe nota o aviso del día..."></div></div><button class="btn pri" onclick="guardarNotaDiaCalendario()">✍️ Guardar texto en el calendario</button>'+(notasList?'<div style="margin-top:8px">'+notasList+'</div>':'')+'</div>'+
-    '<div class="card"><h2>Vacaciones ('+fmtD(vac.baseAnual)+' / año)</h2><div class="tot-box"><div class="tot-cell"><small>Base año</small><b>'+fmtD(vac.baseAnual)+'</b></div><div class="tot-cell"><small>Faltas sin just.</small><b style="color:#fca5a5">−'+fmtD(vac.penalizacionFaltas)+'</b></div><div class="tot-cell"><small>Usadas</small><b>'+fmtD(vac.disfrutadosVac)+'</b></div><div class="tot-cell"><small>Disponibles</small><b style="color:#86efac">'+fmtD(vac.disponibles)+'</b></div></div><div class="grid2" style="margin-top:8px"><div><label>Desde</label><input id="vacIni" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Hasta</label><input id="vacFin" type="date" value="'+ha(CAL_DIA_SEL)+'"></div></div><label>Nota</label><input id="vacNota" placeholder="Ej: Días de vacaciones"><button class="btn ok" onclick="addVacaciones()">＋ Registrar vacaciones</button><div style="margin-top:10px">'+(vacHtml||'<div class="sub">Sin vacaciones registradas.</div>')+'</div></div>'+
-    '<div class="card"><h2>Permisos de trabajo ('+fmtD(vac.diasPermisos)+')</h2><label>Tipo de permiso</label><select id="prmTipo">'+TIPOS_PERMISO.map(tp=>'<option value="'+ha(tp)+'">'+hh(tp)+'</option>').join('')+'</select><div class="grid2" style="margin-top:6px"><div><label>Desde</label><input id="prmIni" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Hasta</label><input id="prmFin" type="date" value="'+ha(CAL_DIA_SEL)+'"></div></div><label>Observaciones</label><input id="prmNota" placeholder="Opcional"><button class="btn pri" onclick="addPermisoTrabajo()">＋ Guardar permiso</button><div style="margin-top:10px">'+(prmHtml||'<div class="sub">Sin permisos registrados.</div>')+'</div></div>'+
-    '<div class="card"><h2>Fiestas locales y nacionales</h2><button class="btn pri" onclick="$(\'fileFiestas\').click()">📎 Subir PDF o imagen (recoge festivos auto)</button><input type="file" id="fileFiestas" accept="application/pdf,image/*" style="display:none" onchange="subirDocFiestasInput(this)">'+docBox+'<div class="grid3" style="margin-top:8px"><div><label>Tipo</label><select id="festAmbito"><option value="local">🏛️ Fiesta local</option><option value="nacional">🇪🇸 Fiesta nacional</option></select></div><div><label>Fecha</label><input id="festFec" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Nombre</label><input id="festNom" placeholder="Nombre..."></div></div><label class="sw"><input id="festAnual" type="checkbox"> Repetir todos los años</label><button class="btn ghost" onclick="addFestivoManual()">＋ Añadir fiesta</button><h3>Fiestas locales ('+locales.length+')</h3>'+(renderFestList(locales)||'<div class="sub">Sin fiestas locales.</div>')+'<h3>Fiestas nacionales ('+nacionales.length+')</h3>'+(renderFestList(nacionales)||'<div class="sub">Sin fiestas nacionales.</div>')+'</div>';
-}
+  const [y,m]=CAL_MES.split('-').map(Number),first=new Date(y,m-1,1),
 
-function calcAvancePartida(pt){
-  const tipo=pt.tipo||'porcentaje',act=+pt.actual||0;
-  if(tipo==='porcentaje'){const pct=Math.max(0,Math.min(100,act));return {pct,estado:pct===0?'Pendiente':(pct>=85?'A punto de terminar':'En curso'),etiqueta:pct.toFixed(0)+'%',detalle:pct.toFixed(0)+'%',color:'linear-gradient(90deg,#2563eb,#60a5fa)'}}
-  const obj=Math.max(0.01,+pt.objetivo||1),pct=Math.max(0,Math.min(100,(act/obj)*100)),valEur=(+pt.precioUnit||0)*act,estado=act<=0?'Pendiente':(pct>=85?'A punto de terminar':'En curso');
-  if(tipo==='unidades')return {pct,estado,etiqueta:act+' / '+(+pt.objetivo||0)+' ud ('+pct.toFixed(0)+'%)',detalle:act+' / '+(+pt.objetivo||0)+' ud'+(valEur>0?' · '+fmtE(valEur):''),color:'linear-gradient(90deg,#059669,#34d399)'};
-  return {pct,estado,etiqueta:fmtH(act)+' / '+fmtH(+pt.objetivo||0)+' ('+pct.toFixed(0)+'%)',detalle:fmtH(act)+' / '+fmtH(+pt.objetivo||0)+(valEur>0?' · '+fmtE(valEur):''),color:'linear-gradient(90deg,#d97706,#fbbf24)'};
-}
-function getPartidasDeObra(obra){return D.partidas.filter(pt=>(obra.id&&pt.obraId===obra.id)||(obra.titulo&&pt.obra===obra.titulo))}
-function calcMediaObra(obra){const pts=getPartidasDeObra(obra);if(!pts.length)return {count:0,avgPct:0};return {count:pts.length,avgPct:Math.round(pts.reduce((s,pt)=>s+calcAvancePartida(pt).pct,0)/pts.length)}}
-function renderGraficaPartidasObra(obra){
-  const pts=getPartidasDeObra(obra);if(!pts.length)return '<div class="sub" style="margin:8px 0 0;font-size:12px">Sin partidas asignadas a esta obra todavía.</div>';
-  return '<div class="chart-box"><div class="bar-head" style="margin-bottom:8px"><b>Avance de partidas ('+pts.length+')</b><span class="badge b-info">Media: '+calcMediaObra(obra).avgPct+'%</span></div>'+pts.map(pt=>{const av=calcAvancePartida(pt);return '<div class="bar-row"><div class="bar-head"><span><b>'+hh(pt.nombre)+'</b> <span class="badge '+(av.estado==='Pendiente'?'b-bad':(av.estado==='A punto de terminar'?'b-pen':'b-ok'))+'">'+hh(av.estado)+'</span></span><b>'+hh(av.etiqueta)+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+av.pct.toFixed(1)+'%;background:'+av.color+'"></div></div></div>'}).join('')+'</div>';
-}
-function syncCamposTipoPartida(){const sel=$('parTipo');if(!sel)return;const v=sel.value;if(v==='porcentaje'){$('parLblAct').textContent='Porcentaje actual (0 - 100 %)';$('parObjWrap').style.display='none';$('parPreWrap').style.display='none'}else if(v==='unidades'){$('parLblAct').textContent='Unidades ejecutadas';$('parLblObj').textContent='Objetivo (ud)';$('parLblPre').textContent='Precio / ud (€)';$('parObjWrap').style.display='flex';$('parPreWrap').style.display='flex'}else{$('parLblAct').textContent='Horas ejecutadas';$('parLblObj').textContent='Objetivo (h)';$('parLblPre').textContent='Precio / h (€)';$('parObjWrap').style.display='flex';$('parPreWrap').style.display='flex'}}
-function addPartida(){const nombre=$('parNom').value.trim();if(!nombre)return toast('Escribe el nombre de la partida');const obraId=$('parObra').value;if(!obraId)return toast('Selecciona la obra');const ob=D.obras.find(o=>o.id===obraId),tipo=$('parTipo').value;let actual=Math.max(0,parseFloat(String($('parAct').value||'0').replace(',','.'))||0);if(tipo==='porcentaje')actual=Math.min(100,actual);D.partidas.unshift({id:'par-'+uid(),nombre,tipo,actual,objetivo:tipo==='porcentaje'?100:Math.max(0.01,parseFloat(String($('parObj').value||'1').replace(',','.'))||1),precioUnit:tipo==='porcentaje'?0:Math.max(0,parseFloat(String($('parPre').value||'0').replace(',','.'))||0),obraId:ob?ob.id:'',obra:ob?ob.titulo:''});$('parNom').value='';guardar();pintaPartidas();toast('Partida añadida ✓')}
-function ajustarAvancePartida(id,delta){const pt=D.partidas.find(x=>x.id===id);if(!pt)return;if(pt.tipo==='porcentaje')pt.actual=Math.max(0,Math.min(100,(+pt.actual||0)+delta));else if(pt.tipo==='unidades')pt.actual=Math.max(0,(+pt.actual||0)+delta);else pt.actual=Math.max(0,(+pt.actual||0)+(delta*0.5));guardar();pintaPartidas()}
-function setValorPartida(id,valStr){const pt=D.partidas.find(x=>x.id===id);if(!pt)return;let v=Math.max(0,parseFloat(String(valStr||'0').replace(',','.'))||0);if(pt.tipo==='porcentaje')v=Math.min(100,v);pt.actual=v;guardar();pintaPartidas()}
-function delPartida(id){askConfirm('¿Eliminar esta partida?',()=>{D.partidas=D.partidas.filter(x=>x.id!==id);guardar();pintaPartidas()})}
-function renderResultadosPartidas(){
-  const box=$('parResultados');if(!box)return;const q=PAR_BUSCAR.trim().toLowerCase();
-  const filtradas=D.partidas.filter(pt=>(!PAR_FILTRO_OBRA||pt.obraId===PAR_FILTRO_OBRA||pt.obra===PAR_FILTRO_OBRA)&&(!q||[pt.nombre,pt.obra,pt.tipo].filter(Boolean).join(' ').toLowerCase().includes(q)));
-  box.innerHTML='<div class="sub" style="margin:8px 0 6px;text-align:left">Mostrando <b>'+filtradas.length+'</b> de '+D.partidas.length+' partidas</div>'+(filtradas.map(pt=>{const av=calcAvancePartida(pt),paso=pt.tipo==='porcentaje'?5:1;return '<div class="list-item" style="flex-wrap:wrap"><div style="min-width:170px;flex:1"><b>'+hh(pt.nombre)+'</b> <span class="badge '+(av.estado==='Pendiente'?'b-bad':(av.estado==='A punto de terminar'?'b-pen':'b-ok'))+'">'+hh(av.estado)+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(pt.obra||'Sin obra')+' · '+hh(av.detalle)+'</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:'+av.pct.toFixed(1)+'%;background:'+av.color+'"></div></div></div><div class="act-row"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+(-paso)+')">-</button><input type="number" step="any" min="0" style="width:68px;padding:6px 6px;font-size:12px" value="'+ha(pt.actual)+'" onchange="setValorPartida(\''+ha(pt.id)+'\',this.value)"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+paso+')">+</button><button class="del" onclick="delPartida(\''+ha(pt.id)+'\')">✕</button></div></div>'}).join('')||'<div class="sub">No hay partidas que coincidan.</div>');
-}
-function pintaPartidas(){
-  const obraOpts='<option value="">— Seleccionar obra —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'">'+hh(o.titulo)+'</option>').join('');
-  const filtroObraOpts='<option value="">Todas las obras</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+(PAR_FILTRO_OBRA===o.id?' selected':'')+'>'+hh(o.titulo)+'</option>').join('');
-  const listaPartidaOpts='<option value="">— Elegir partida desplegable —</option>'+D.partidas.map(pt=>'<option value="'+ha(pt.nombre)+'"'+(PAR_BUSCAR===pt.nombre?' selected':'')+'>'+hh(pt.nombre)+' ('+hh(pt.obra||'Sin obra')+')</option>').join('');
-  $('s-partidas').innerHTML='<h1>Partidas y gráficas</h1><div class="sub">Busca por desplegable, escribe libremente o filtra por obra.</div><div class="card"><h2>Buscar partida</h2><div class="grid3"><div><label>Desplegable partidas</label><select id="parDesplegable" onchange="PAR_BUSCAR=this.value;if($(\'parBuscarInp\'))$(\'parBuscarInp\').value=this.value;renderResultadosPartidas()">'+listaPartidaOpts+'</select></div><div><label>Escribir partida</label><input id="parBuscarInp" value="'+ha(PAR_BUSCAR)+'" placeholder="Escribe o busca..." oninput="PAR_BUSCAR=this.value;renderResultadosPartidas()"></div><div><label>Filtrar por obra</label><select id="parFiltroObraSel" onchange="PAR_FILTRO_OBRA=this.value;renderResultadosPartidas()">'+filtroObraOpts+'</select></div></div><div id="parResultados"></div></div><div class="card"><h2>Nueva partida</h2><div class="grid2"><div><label>Obra</label><select id="parObra">'+obraOpts+'</select></div><div><label>Medición</label><select id="parTipo" onchange="syncCamposTipoPartida()"><option value="porcentaje">Porcentaje (%)</option><option value="unidades">Unidades (ud)</option><option value="tiempo">Tiempo (horas)</option></select></div></div><label>Nombre</label><input id="parNom" placeholder="Ej: Cableado, cuadros..."><div class="grid3"><div><label id="parLblAct">Porcentaje actual (0 - 100 %)</label><input id="parAct" type="number" step="any" min="0" value="0"></div><div id="parObjWrap" style="display:none"><label id="parLblObj">Objetivo</label><input id="parObj" type="number" step="any" min="0.01" value="1"></div><div id="parPreWrap" style="display:none"><label id="parLblPre">Precio (€)</label><input id="parPre" type="number" step="0.01" min="0" value="0"></div></div><button class="btn pri" onclick="addPartida()">＋ Añadir partida</button></div><div class="card"><h2>Gráficas por obra</h2>'+(D.obras.map(ob=>'<div class="sub-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🏗️ '+hh(ob.titulo)+'</b><span class="badge b-info">'+calcMediaObra(ob).avgPct+'%</span></div>'+renderGraficaPartidasObra(ob)+'</div>').join('')||'<div class="sub">Sin obras.</div>')+'</div>';
-  syncCamposTipoPartida();renderResultadosPartidas();
-}
-
-function getClienteDeObra(obraTitulo,obraId){const ob=D.obras.find(o=>(obraId&&o.id===obraId)||(obraTitulo&&o.titulo===obraTitulo));if(ob&&ob.cliente)return ob.cliente;if(ob&&ob.clienteId){const cl=D.clientes.find(c=>c.id===ob.clienteId);if(cl)return cl.nombre}return ''}
-function getContextoFichaje(){const src=D.activo||D.preFichaje,obra=src.obra||'';return {obra,cliente:src.cliente||getClienteDeObra(obra,src.obraId)||''}}
-function setObraFichaje(obraTitulo){const target=D.activo||D.preFichaje,ob=D.obras.find(o=>o.titulo===obraTitulo);target.obra=obraTitulo;target.obraId=ob?ob.id:'';target.cliente=ob?(ob.cliente||getClienteDeObra(ob.titulo,ob.id)):'';guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub()}
-function getFichajesDiaArray(dia){const v=D.fichajes[dia];if(!v)return [];return Array.isArray(v)?v:[v]}
-function obtenerListaMesesDisponibles(){
-  const set=new Set([hoyStr().slice(0,7)]);
-  Object.keys(D.fichajes||{}).forEach(d=>{if(d&&d.length>=7)set.add(d.slice(0,7))});
-  D.partes.forEach(p=>{if(p.fecha&&p.fecha.length>=7)set.add(p.fecha.slice(0,7))});
-  D.gastos.forEach(g=>{if(g.fecha&&g.fecha.length>=7)set.add(g.fecha.slice(0,7))});
-  D.facturas.forEach(f=>{if(f.fecha&&f.fecha.length>=7)set.add(f.fecha.slice(0,7))});
-  return [...set].sort().reverse();
-}
-function calcResumenPeriodo(prefijo,esAnual){
-  const aj=D.ajustes,vHoraOrd=calcValorHoraOrdinaria(),esTodosMeses=(prefijo==='ALL'),mesesActivos=esTodosMeses?Math.max(1,obtenerListaMesesDisponibles().length):(esAnual?12:1),mult=mesesActivos;
-  const baseSalario=(+aj.salarioBaseMes||1600)*mult;
-  const trabConObra=getTrabajadoresConObraAsignada();
-  const numTrabajadores=trabConObra.length;
-  const comisionTrabajadoresMesEur=numTrabajadores*(+aj.comisionTrabajadorMes||30)*mult;
-  const coincidePeriodo=f=>esTodosMeses?!!f:String(f||'').startsWith(prefijo);
-  const diasEntries=Object.entries(D.fichajes).filter(([d])=>coincidePeriodo(d)),ausenciasPer=D.ausencias.filter(a=>coincidePeriodo(a.fecha));
-  let horasFichadas=0,horasExtraFichadas=0,dietasEur=0,dietasCount=0,plusNocEur=0,horasNocturnasTotal=0,plusFesEur=0,horasFestFindeTotal=0,totalRegFichajes=0;
-  diasEntries.forEach(([dia,arr])=>{
-    (Array.isArray(arr)?arr:(arr?[arr]:[])).forEach(v=>{
-      totalRegFichajes++;
-      const h=+v.horas||0,hNocTramo=(+v.horasNocturnas>0)?+v.horasNocturnas:(v.nocturna?h:0),ex=calcHorasExtraFichaje(dia,h,!!v.nocturna,!!v.festivo,hNocTramo,!!v.horasNormales);
-      horasFichadas+=h;horasExtraFichadas+=ex;
-      if(dt(v.dieta)==='m'){dietasCount++;dietasEur+=(+aj.precioDietaMedia||0)}
-      if(dt(v.dieta)==='c'){dietasCount++;dietasEur+=(+aj.precioDietaCompleta||0)}
-      if(!v.horasNormales && (v.nocturna || hNocTramo>0)){horasNocturnasTotal+=hNocTramo;plusNocEur+=(+aj.plusHoraNocturna||0)*hNocTramo}
-      if(!v.horasNormales && (v.festivo || esFestivoOFinde(dia))){horasFestFindeTotal+=h;plusFesEur+=(+aj.plusFestivoFinde||0)*h}
-    });
-  });
-  const partesPer=D.partes.filter(p=>{if(!coincidePeriodo(p.fecha||''))return false;const miNombre=(D.perfil.nom||'').trim().toLowerCase(),enLista=(p.trabajadores||[]).some(t=>miNombre&&(t.nombre||'').trim().toLowerCase()===miNombre);return !!(p.yoEnObra||enLista)});
-  let horasPartes=0,horasExtraPartes=0,facturacionPartes=0,comisionesObraEur=0;
-  partesPer.forEach(p=>{const tot=calcTotalesParte(p);horasPartes+=tot.horasPropias;horasExtraPartes+=tot.horasExtraPropias;facturacionPartes+=tot.granTotal;comisionesObraEur+=tot.comisionPropiaEur});
-  const gastosPer=D.gastos.filter(g=>coincidePeriodo(g.fecha)).reduce((s,g)=>s+(+g.importe||0),0),facturasPer=D.facturas.filter(f=>coincidePeriodo(f.fecha)).reduce((s,f)=>s+(+f.total||0),0),extrasEur=(horasExtraFichadas+horasExtraPartes)*(+aj.precioHoraExtra||0);
-  const ingresoPersonal=baseSalario+comisionTrabajadoresMesEur+extrasEur+dietasEur+plusNocEur+plusFesEur+comisionesObraEur,gastosTotales=gastosPer+facturasPer;
-  return {prefijo,esAnual,esTodosMeses,mesesActivos,vHoraOrd,baseSalario,numTrabajadores,comisionTrabajadoresMesEur,diasFichados:diasEntries.length,totalRegFichajes,diasFaltados:ausenciasPer.length,ausenciasList:ausenciasPer,fichajesList:diasEntries,dietasCount,dietasEur,horasFichadas,horasExtraFichadas,extrasEur,horasNocturnasTotal,plusNocEur,horasFestFindeTotal,plusFesEur,horasPartes,horasExtraPartes,totalHoras:horasFichadas+horasPartes,totalHorasExtra:horasExtraFichadas+horasExtraPartes,comisionesObraEur,ingresoPersonal,facturacionPartes,gastosTotales,balancePersonal:ingresoPersonal-gastosTotales};
-}
-function renderGraficaDesgloseSalario(res){
-  const maxVal=Math.max(100,res.baseSalario,res.comisionTrabajadoresMesEur,res.extrasEur,res.dietasEur,res.plusNocEur,res.plusFesEur);
-  const rows=[
-    {lbl:'Salario base ('+res.mesesActivos+'m)',val:res.baseSalario,meta:fmtE(res.baseSalario),bg:'linear-gradient(90deg,#2563eb,#60a5fa)'},
-    {lbl:'Comisión trab. con obra ('+res.numTrabajadores+' × '+fmtE(D.ajustes.comisionTrabajadorMes)+')',val:res.comisionTrabajadoresMesEur,meta:fmtE(res.comisionTrabajadoresMesEur),bg:'linear-gradient(90deg,#059669,#34d399)'},
-    {lbl:'Horas extra ('+fmtH(res.totalHorasExtra)+')',val:res.extrasEur,meta:fmtE(res.extrasEur),bg:'linear-gradient(90deg,#d97706,#fbbf24)'},
-    {lbl:'Dietas ('+res.dietasCount+')',val:res.dietasEur,meta:fmtE(res.dietasEur),bg:'linear-gradient(90deg,#7c3aed,#c084fc)'},
-    {lbl:'Plus nocturnas ('+fmtH(res.horasNocturnasTotal)+')',val:res.plusNocEur,meta:fmtE(res.plusNocEur),bg:'linear-gradient(90deg,#0284c7,#38bdf8)'},
-    {lbl:'Plus festivos / findes ('+fmtH(res.horasFestFindeTotal)+')',val:res.plusFesEur,meta:fmtE(res.plusFesEur),bg:'linear-gradient(90deg,#e11d48,#fb7185)'}
-  ];
-  return '<div class="chart-box"><div class="bar-head" style="margin-bottom:8px"><b>Desglose visual de tu salario</b><span class="badge b-ok">'+fmtE(res.ingresoPersonal)+'</span></div>'+rows.map(r=>{const pct=Math.min(100,Math.round((r.val/maxVal)*100));return '<div class="bar-row"><div class="bar-head"><span>'+hh(r.lbl)+'</span><b>'+hh(r.meta)+' ('+pct+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+r.bg+'"></div></div></div>'}).join('')+'</div>';
-}
-
-function reiniciarMarcasDiaSiguiente(){D.preFichaje.dieta='';D.preFichaje.almuerzoActivo=false;D.preFichaje.horasNormales=false}
-function ficharEntrada(){
-  const ahora=new Date(),hoy=hoyStr(ahora);
-  if(D.preFichaje.ultimaFecha && D.preFichaje.ultimaFecha!==hoy)reiniciarMarcasDiaSiguiente();
-  D.preFichaje.ultimaFecha=hoy;
-  const ctx=getContextoFichaje(),pre=D.preFichaje,hNorm=!!pre.horasNormales;
-  D.activo={inicio:ahora.toISOString(),fechaInicio:hoy,descMs:0,descInicio:null,obraId:pre.obraId||'',obra:ctx.obra,cliente:ctx.cliente,dieta:dt(pre.dieta),almuerzoActivo:!!pre.almuerzoActivo,horasNormales:hNorm,nocturna:hNorm?false:esHoraNocturna(ahora),festivo:hNorm?false:esFestivoOFinde(hoy)};
-  guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();toast('Entrada fichada ('+fdl(hoy)+') ✓');
-}
-function ficharDescanso(){const a=D.activo;if(!a)return;if(a.descInicio){a.descMs=(a.descMs||0)+(Date.now()-new Date(a.descInicio).getTime());a.descInicio=null;toast('Descanso finalizado')}else{a.descInicio=new Date().toISOString();toast('Descanso iniciado')}guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub()}
-function ficharSalida(){
-  const a=D.activo;if(!a)return;
-  askConfirm('¿Fichar la salida y guardar este tramo de jornada?',()=>{
-    const fin=new Date();if(a.descInicio){a.descMs=(a.descMs||0)+(fin.getTime()-new Date(a.descInicio).getTime());a.descInicio=null}
-    const iniMs=new Date(a.inicio).getTime(),finMs=fin.getTime(),descansoMs=a.descMs||0,horas=aplicarReglaAlmuerzoHoras(Math.max(0,(Math.max(0,finMs-iniMs)-descansoMs)/3600000),!!a.almuerzoActivo),horasNocturnas=calcularHorasNocturnasTramo(iniMs,finMs),dia=a.fechaInicio||hoyStr(new Date(a.inicio)),hNorm=!!a.horasNormales,festFlag=hNorm?false:!!(a.festivo||esFestivoOFinde(dia)),nocFlag=hNorm?false:!!(a.nocturna||horasNocturnas>=0.25),horasExtra=calcHorasExtraFichaje(dia,horas,nocFlag,festFlag,horasNocturnas,hNorm),ctx=getContextoFichaje();
-    if(!Array.isArray(D.fichajes[dia]))D.fichajes[dia]=D.fichajes[dia]?[D.fichajes[dia]]:[];
-    D.fichajes[dia].push({id:'fch-'+uid(),entrada:a.inicio,salida:fin.toISOString(),horas,horasExtra,horasNocturnas,descMin:Math.round(descansoMs/60000),almuerzoActivo:!!a.almuerzoActivo,horasNormales:hNorm,dieta:dt(a.dieta),nocturna:nocFlag,festivo:festFlag,obraId:a.obraId||'',obra:ctx.obra,cliente:ctx.cliente});
-    D.activo=null;reiniciarMarcasDiaSiguiente();guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();toast('Tramo guardado en '+fdl(dia)+' ✓');
-  });
-}
-function anularFichaje(){askConfirm('¿Anular el fichaje activo?',()=>{D.activo=null;guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();toast('Fichaje anulado')})}
-function borrarFichajeItem(dia,id){askConfirm('¿Borrar este fichaje del '+fdl(dia)+'?',()=>{const arr=getFichajesDiaArray(dia).filter(x=>x.id!==id);if(arr.length)D.fichajes[dia]=arr;else delete D.fichajes[dia];guardar();pintaFichar();toast('Fichaje eliminado')})}
-function addAusencia(){const fecha=$('ausFec').value||hoyStr(),justificada=!!($('ausJust')&&$('ausJust').checked),motivoEscrito=($('ausMotTxt')?$('ausMotTxt').value.trim():''),motivoSel=($('ausMotSel')?$('ausMotSel').value:''),motivo=motivoEscrito||motivoSel||(justificada?'Falta justificada':'Falta sin justificar');D.ausencias.unshift({id:'aus-'+uid(),fecha,motivo,justificada,nota:$('ausNot').value.trim()});if($('ausMotTxt'))$('ausMotTxt').value='';$('ausNot').value='';guardar();pintaFichar();toast(justificada?'Falta justificada registrada ✓':'Falta no justificada: −1 día de vacaciones ✓')}
-function toggleJustificarAusencia(id){const a=D.ausencias.find(x=>x.id===id);if(!a)return;a.justificada=!a.justificada;guardar();pintaFichar()}
-function delAusencia(id){D.ausencias=D.ausencias.filter(a=>a.id!==id);guardar();pintaFichar()}
-
-function tickReloj(){
-  const n=new Date(),a=D.activo,jBase=+D.ajustes.jornadaBaseHoras||8,ctx=getContextoFichaje(),st=calcEstadoFichajeVivo(n),hNormAct=a?!!a.horasNormales:!!D.preFichaje.horasNormales,esFestIni=esFestivoOFinde(st.diaInicio);
-  let statusTxt='Sin fichar',pct=0;
-  if(a){const esExtraHoy=!hNormAct&&(a.festivo||esFestIni||(st.actNoc>=0.25)||(st.trabajoSec/3600>jBase));statusTxt=a.descInicio?('⏸ En descanso · Desde '+fdl(st.diaInicio)):((esExtraHoy?'⚡ Trabajando (con extra)':'▶ Trabajando')+' · Desde '+fdl(st.diaInicio)+' '+hm(a.inicio));pct=Math.min(100,Math.round((st.trabajoSec/(jBase*3600))*100))}
-  else statusTxt=hNormAct?'Modo horas normales':(esFestIni?'Festivo/Finde (extra auto)':(esHoraNocturna(n)?'Franja nocturna auto':'Listo para fichar'));
-  const nowStr=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds()),trabStr=fmtSecHms(st.trabajoSec),descStr=fmtSecHms(st.descansoSec);
-  if($('ringTime'))$('ringTime').textContent=a?trabStr:nowStr;
-  if($('ringPct'))$('ringPct').textContent=a?(pct+'% de '+jBase+'h'):'Hora actual';
-  if($('ringSt'))$('ringSt').textContent=statusTxt;
-  if($('ringFill'))$('ringFill').style.height=(a?pct:0)+'%';
-  if($('ringSpin'))$('ringSpin').classList.toggle('active',!!(a&&!a.descInicio));
-  if($('fcTrabVivo'))$('fcTrabVivo').textContent=trabStr;
-  if($('fcDescVivo'))$('fcDescVivo').textContent=descStr;
-  if($('fcFechaCurso'))$('fcFechaCurso').textContent=a?(fdl(st.diaInicio)+' → '+fdl(st.hoy)):fdl(st.hoy);
-  if($('fcExtraInfo'))$('fcExtraInfo').textContent=a?('Trabajo: '+trabStr+' · Descansos: '+descStr+' · Extra: '+fmtH(st.actExtra)):('Jornada base '+jBase+'h · '+fmtE(calcValorHoraOrdinaria())+'/h · Descansos acumulados: '+descStr);
-  if($('hubClock'))$('hubClock').textContent=a?trabStr:nowStr;
-  if($('hubClockSub'))$('hubClockSub').textContent=statusTxt;
-  if($('hubTrabVivo'))$('hubTrabVivo').textContent=trabStr;
-  if($('hubDescVivo'))$('hubDescVivo').textContent=descStr;
-  if($('hubLiveObra'))$('hubLiveObra').textContent=ctx.obra||'Sin obra asignada';
-  if($('hubLiveCliente'))$('hubLiveCliente').textContent=ctx.cliente||'Sin cliente asignado';
-}
-setInterval(tickReloj,1000);
-
-function pintaFichar(){
-  const a=D.activo,t=a||D.preFichaje,ctx=getContextoFichaje(),hoy=hoyStr();
-  if(!a && t.ultimaFecha && t.ultimaFecha!==hoy){reiniciarMarcasDiaSiguiente();t.ultimaFecha=hoy;guardar()}
-  const st=calcEstadoFichajeVivo(new Date()),festInfo=getFestivoInfo(hoy),festAuto=esFestivoOFinde(hoy),nocAuto=esHoraNocturna(new Date()),flatFichajes=[];
-  Object.entries(D.fichajes).sort(([a1],[b1])=>b1.localeCompare(a1)).forEach(([dia,arr])=>{const lista=Array.isArray(arr)?arr:(arr?[arr]:[]);lista.forEach((v,idx)=>flatFichajes.push({dia,idx,v}))});
-  const histHtml=flatFichajes.slice(0,16).map(({dia,idx,v})=>{const ex=calcHorasExtraFichaje(dia,+v.horas||0,!!v.nocturna,!!v.festivo,+v.horasNocturnas||0,!!v.horasNormales);return '<div class="list-item"><div><b>'+fdl(dia)+' #'+(idx+1)+' · '+fmtH(v.horas)+'</b> '+(v.horasNormales?'<span class="badge b-ok">Horas normales</span>':(ex>0?'<span class="badge b-pen">+'+fmtH(ex)+' extra</span>':''))+' '+(!v.horasNormales&&(v.festivo||esFestivoOFinde(dia))?'<span class="badge b-bad">Festivo/Finde</span>':'')+' '+(!v.horasNormales&&v.nocturna?'<span class="badge b-info">Nocturna</span>':'')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hm(v.entrada)+(v.salida?' → '+hm(v.salida):'')+(v.obra?' · '+hh(v.obra):'')+(dt(v.dieta)?' · '+dietaTxt(v.dieta):'')+'</div></div><button class="del" onclick="borrarFichajeItem(\''+ha(dia)+'\',\''+ha(v.id||'')+'\')">✕</button></div>'}).join('');
-  const ausHtml=D.ausencias.map(x=>'<div class="list-item"><div><b>'+fdl(x.fecha)+' · '+hh(x.motivo)+'</b> '+(x.justificada?'<span class="badge b-ok">Justificada</span>':'<span class="badge b-bad">No justificada (−1d vacac.)</span>')+(x.nota?'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(x.nota)+'</div>':'')+'</div><div class="act-row"><button class="edit-btn" onclick="toggleJustificarAusencia(\''+ha(x.id)+'\')">'+(x.justificada?'Quitar justif.':'Justificar')+'</button><button class="del" onclick="delAusencia(\''+ha(x.id)+'\')">✕</button></div></div>').join('');
-  $('s-fichar').innerHTML='<h1>Fichar</h1><div class="sub">'+fdl(hoy)+(festInfo?' · <b style="color:#fda4af">Fiesta: '+hh(festInfo.nombre)+'</b>':(festAuto?' · <b style="color:#fda4af">Fin de semana</b>':''))+(nocAuto?' · <b style="color:#93c5fd">Nocturna</b>':'')+'</div><div class="card" style="text-align:center"><div class="ring-wrap"><div class="ring-spin" id="ringSpin"></div><div class="ring-inner"><div class="ring-fill" id="ringFill"></div><div class="ring-time" id="ringTime">--:--:--</div><div class="ring-pct" id="ringPct">0%</div><div class="ring-st" id="ringSt">Listo</div></div></div><div class="sub" id="fcExtraInfo" style="margin-bottom:8px"></div><div class="tot-box cols3" style="margin-top:6px"><div class="tot-cell"><small>⏱️ Tiempo trabajo</small><b id="fcTrabVivo" style="color:#86efac">'+fmtSecHms(st.trabajoSec)+'</b></div><div class="tot-cell"><small>⏸️ Tiempo descansos</small><b id="fcDescVivo" style="color:#fcd34d">'+fmtSecHms(st.descansoSec)+'</b></div><div class="tot-cell"><small>📅 Fecha jornada</small><b id="fcFechaCurso" style="color:#93c5fd">'+(a?(fdl(st.diaInicio)+' → '+fdl(st.hoy)):fdl(st.hoy))+'</b></div></div><div class="live-meta"><div><small>Obra asignada</small><b>'+hh(ctx.obra||'Sin obra')+'</b></div><div><small>Cliente</small><b>'+hh(ctx.cliente||'Sin cliente')+'</b></div></div>'+(!a?'<button class="btn ok" onclick="ficharEntrada()">▶ Fichar entrada</button>':'<button class="btn warn" onclick="ficharDescanso()">'+(a.descInicio?'▶ Terminar descanso':'⏸ Empezar descanso')+'</button><button class="btn bad" onclick="ficharSalida()">⏹ Fichar salida</button><button class="btn ghost" onclick="anularFichaje()">Anular fichaje</button>')+'<label>Obra o trabajo</label><select onchange="setObraFichaje(this.value)"><option value="">— Sin obra —</option>'+D.obras.map(o=>'<option value="'+ha(o.titulo)+'"'+(t.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+(o.cliente?' ('+hh(o.cliente)+')':'')+'</option>').join('')+'</select><div class="chips"><button class="'+(dt(t.dieta)===''?'on':'')+'" onclick="(D.activo||D.preFichaje).dieta=\'\';guardar();pintaFichar()">Sin dieta</button><button class="'+(dt(t.dieta)==='m'?'on':'')+'" onclick="(D.activo||D.preFichaje).dieta=\'m\';guardar();pintaFichar()">Media dieta</button><button class="'+(dt(t.dieta)==='c'?'on':'')+'" onclick="(D.activo||D.preFichaje).dieta=\'c\';guardar();pintaFichar()">Con dieta</button></div><div class="chips"><button class="'+(t.almuerzoActivo?'on':'')+'" onclick="const x=D.activo||D.preFichaje;x.almuerzoActivo=!x.almuerzoActivo;guardar();pintaFichar()">Almuerzo (-'+D.ajustes.almuerzoDescuentoHoras+'h)</button><button class="'+(t.horasNormales?'on':'')+'" onclick="const x=D.activo||D.preFichaje;x.horasNormales=!x.horasNormales;if(x.horasNormales){x.nocturna=false;x.festivo=false}guardar();pintaFichar()">Contar como horas normales</button></div></div><div class="card"><h2>Registro de fichajes ('+flatFichajes.length+')</h2>'+(histHtml||'<div class="sub">Sin días fichados.</div>')+'</div><div class="card"><h2>Días faltados ('+D.ausencias.length+')</h2><div class="grid3"><div><label>Fecha</label><input id="ausFec" type="date" value="'+ha(hoy)+'"></div><div><label>Motivo desplegable</label><select id="ausMotSel">'+MOTIVOS_FALTA.map(m=>'<option value="'+ha(m)+'">'+hh(m)+'</option>').join('')+'</select></div><div><label>Escribir otro motivo</label><input id="ausMotTxt" placeholder="Opcional..."></div></div><label style="margin-top:8px">Nota adicional</label><input id="ausNot" placeholder="Opcional"><label class="sw"><input id="ausJust" type="checkbox"> Falta justificada (no descuenta vacaciones)</label><button class="btn ghost" onclick="addAusencia()">＋ Registrar falta</button><div style="margin-top:8px">'+(ausHtml||'<div class="sub">Sin faltas.</div>')+'</div></div>';
-  tickReloj();
-}
-
-function toggleSalarioHub(){HUB_SALARIO_ABIERTO=!HUB_SALARIO_ABIERTO;pintaHub()}
-function cambiarMesHub(val){HUB_MES_SEL=val||'ALL';pintaHub()}
-function pintaHub(){
-  aplicarIconoDocumento();
-  const hoy=hoyStr(),mesActual=hoy.slice(0,7),res=calcResumenPeriodo(HUB_MES_SEL==='ALL'?'ALL':HUB_MES_SEL,false),ctx=getContextoFichaje(),stVivo=calcEstadoFichajeVivo(new Date()),vac=calcEstadoVacacionesAutomatico(),mesesDisp=obtenerListaMesesDisponibles();
-  const maxBar=Math.max(100,res.ingresoPersonal,res.facturacionPartes,res.gastosTotales),wPer=Math.min(100,Math.round((res.ingresoPersonal/maxBar)*100)),wFac=Math.min(100,Math.round((res.facturacionPartes/maxBar)*100)),wGas=Math.min(100,Math.round((res.gastosTotales/maxBar)*100));
-  const cuerpoSalarioAbierto=HUB_SALARIO_ABIERTO?('<div class="collapse-body"><label style="margin-top:0">Mes del resumen</label><select onchange="cambiarMesHub(this.value)"><option value="ALL"'+(HUB_MES_SEL==='ALL'?' selected':'')+'>📅 Todos los meses</option><option value="'+ha(mesActual)+'"'+(HUB_MES_SEL===mesActual?' selected':'')+'>Mes actual ('+hh(mesActual)+')</option>'+mesesDisp.filter(m=>m!==mesActual).map(m=>'<option value="'+ha(m)+'"'+(HUB_MES_SEL===m?' selected':'')+'>'+hh(m)+'</option>').join('')+'</select><div class="tot-box"><div class="tot-cell"><small>Tu salario total</small><b style="color:#86efac">'+fmtE(res.ingresoPersonal)+'</b></div><div class="tot-cell"><small>Comisión trab. ('+res.numTrabajadores+')</small><b style="color:#34d399">'+fmtE(res.comisionTrabajadoresMesEur)+'</b></div><div class="tot-cell"><small>Facturación partes</small><b style="color:#c4b5fd">'+fmtE(res.facturacionPartes)+'</b></div><div class="tot-cell"><small>Gastos + Facturas</small><b style="color:#fca5a5">'+fmtE(res.gastosTotales)+'</b></div></div>'+renderGraficaDesgloseSalario(res)+'<div class="chart-box"><div class="bar-row"><div class="bar-head"><span>Tu salario total</span><b>'+fmtE(res.ingresoPersonal)+' ('+wPer+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wPer+'%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div></div></div><div class="bar-row"><div class="bar-head"><span>Facturación partes</span><b>'+fmtE(res.facturacionPartes)+' ('+wFac+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wFac+'%;background:linear-gradient(90deg,#7c3aed,#c084fc)"></div></div></div><div class="bar-row"><div class="bar-head"><span>Gastos + Facturas</span><b>'+fmtE(res.gastosTotales)+' ('+wGas+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wGas+'%;background:linear-gradient(90deg,#e11d48,#fb7185)"></div></div></div></div></div>'):'';
-  $('s-hub').innerHTML=
-    renderNotificacionUnicaTop()+
-    renderRecordatorioMensualTrabajadores()+
-    '<div class="hub-header">'+
-      '<div class="hub-brand">'+logoSvg()+'<div class="hub-brand-info"><div class="hub-emp-title">'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</div><div class="hub-emp-tel">📞 '+hh(D.perfil.tel||'Sin número de empresa')+'</div><div class="hub-emp-sub">'+hh(D.perfil.nom||'')+' · '+fmtE(res.vHoraOrd)+'/h · '+fdl(hoy)+'</div></div></div>'+
-      perfilAvatarBtnHtml()+
-    '</div>'+
-    '<div class="card" style="background:linear-gradient(135deg,#1d4ed8,#6d28d9)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer" onclick="ir(\'fichar\')"><div style="min-width:0"><div style="font-size:11.5px;opacity:.92">⏱️ FICHAJE EN VIVO</div><div id="hubClock" style="font-size:28px;font-weight:800;margin-top:2px">--:--:--</div><div id="hubClockSub" style="font-size:12.5px;font-weight:700;opacity:.96;margin-top:2px">Estado fichaje</div></div><span class="badge b-ok">'+fmtH(res.totalHoras)+'</span></div><div class="tot-box" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.18)"><div class="tot-cell"><small>⏱️ Trabajo acumulado</small><b id="hubTrabVivo" style="color:#86efac">'+fmtSecHms(stVivo.trabajoSec)+'</b></div><div class="tot-cell"><small>⏸️ Descansos acumulados</small><b id="hubDescVivo" style="color:#fcd34d">'+fmtSecHms(stVivo.descansoSec)+'</b></div></div><div class="live-meta"><div><small>Obra</small><b id="hubLiveObra">'+hh(ctx.obra||'Sin obra asignada')+'</b></div><div><small>Cliente</small><b id="hubLiveCliente">'+hh(ctx.cliente||'Sin cliente asignado')+'</b></div></div>'+(!D.activo?'<button class="btn ok" onclick="ficharEntrada()">▶ Fichar entrada ahora</button>':'<div class="grid2"><button class="btn warn" onclick="ficharDescanso()">'+(D.activo.descInicio?'▶ Fin descanso':'⏸ Descanso')+'</button><button class="btn bad" onclick="ficharSalida()">⏹ Fichar salida</button></div>')+'</div>'+
-    '<div class="card"><button class="collapse-head" onclick="toggleSalarioHub()"><div style="min-width:0"><div style="font-size:16px;font-weight:800">💶 Tu salario y resumen</div><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(HUB_MES_SEL==='ALL'?'Todos los meses ('+res.mesesActivos+'m)':HUB_MES_SEL)+' · '+fmtE(res.ingresoPersonal)+' · Pulsa para '+(HUB_SALARIO_ABIERTO?'recoger':'ver')+'</div></div><span class="badge '+(HUB_SALARIO_ABIERTO?'b-ok':'b-info')+'">'+(HUB_SALARIO_ABIERTO?'▲ Recoger':'▼ Ver')+'</span></button>'+cuerpoSalarioAbierto+'</div>'+
-    '<div class="tg">'+
-      '<button class="tl" style="--a:#16a34a;--b:#0d9488" onclick="ir(\'fichar\')"><div class="ic">⏱️</div><span class="bd">'+fmtH(res.totalHoras)+'</span><b>Fichar jornada</b><small>Trabajo, descansos y fecha</small><i class="gl">⏱️</i></button>'+
-      '<button class="tl" style="--a:#dc2626;--b:#9333ea" onclick="ir(\'calendario\')"><div class="ic">🗓️</div><span class="bd">'+fmtD(vac.disponibles)+'</span><b>Vacaciones y permisos</b><small>30d/año · resta faltas</small><i class="gl">🗓️</i></button>'+
-      '<button class="tl" style="--a:#2563eb;--b:#7c3aed" onclick="ir(\'partes\')"><div class="ic">📋</div><span class="bd">'+D.partes.length+'</span><b>Partes</b><small>Mantenimiento, avería y más</small><i class="gl">📋</i></button>'+
-      '<button class="tl" style="--a:#4f46e5;--b:#8b5cf6" onclick="ir(\'partidas\')"><div class="ic">📊</div><span class="bd">'+D.partidas.length+'</span><b>Partidas</b><small>Desplegable, escribir y avisos</small><i class="gl">📊</i></button>'+
-      '<button class="tl" style="--a:#0284c7;--b:#38bdf8" onclick="ir(\'material\')"><div class="ic">📦</div><span class="bd">'+D.catalogo.length+'</span><b>Albaranes y catálogo</b><small>Secciones a medida y buscar</small><i class="gl">📦</i></button>'+
-      '<button class="tl" style="--a:#9333ea;--b:#c026d3" onclick="ir(\'facturas\')"><div class="ic">🧾</div><span class="bd">'+D.facturas.length+'</span><b>Facturas escáner</b><small>Ver, editar y escanear</small><i class="gl">🧾</i></button>'+
-      '<button class="tl" style="--a:#e11d48;--b:#f97316" onclick="ir(\'gastos\')"><div class="ic">💶</div><span class="bd">'+D.gastos.length+'</span><b>Km, parking y recibos</b><small>Ver, editar y escanear</small><i class="gl">💶</i></button>'+
-      '<button class="tl" style="--a:#0d9488;--b:#2563eb" onclick="ir(\'informes\')"><div class="ic">📈</div><span class="bd">PDF / CSV</span><b>Informes mes/año</b><small>Pintado al momento</small><i class="gl">📈</i></button>'+
-      '<button class="tl" style="--a:#d97706;--b:#ea580c" onclick="ir(\'obras\')"><div class="ic">📍</div><span class="bd">'+D.obras.length+'</span><b>Obras y ubicación</b><small>Apartados, buscar y mapa</small><i class="gl">📍</i></button>'+
-      '<button class="tl" style="--a:#0ea5e9;--b:#2563eb" onclick="ir(\'clientes\')"><div class="ic">🏢</div><span class="bd">'+D.clientes.length+'</span><b>Clientes</b><small>Apartados, ficha y editar</small><i class="gl">🏢</i></button>'+
-      '<button class="tl" style="--a:#059669;--b:#10b981" onclick="ir(\'trabajadores\')"><div class="ic">👷</div><span class="bd">'+getTrabajadoresConObraAsignada().length+'/'+D.trabajadores.length+'</span><b>Trabajadores</b><small>Asignar obras · 30€/mes</small><i class="gl">👷</i></button>'+
-      '<button class="tl" style="--a:#7c3aed;--b:#a855f7" onclick="ir(\'herramientas\')"><div class="ic">🛠️</div><span class="bd">'+D.herramientas.length+'</span><b>Herramientas</b><small>Apartados, obras y fotos</small><i class="gl">🛠️</i></button>'+
-    '</div>'+
-    '<div class="logout-big-box">'+
-      '<div class="sub" style="margin:0 0 8px">Sesión activa: <b>'+hh(D.acceso.usuario||'admin')+'</b></div>'+
-      '<button type="button" class="btn bad" style="margin-top:0;padding:14px;font-size:15px" onclick="cerrarSesion()">🚪 Cerrar sesión</button>'+
-    '</div>';
-  tickReloj();
-}
-
-/* ALBARANES, CATÁLOGO POR SECCIONES PERSONALIZABLES Y MATERIAL EN OBRA */
-let ALB_TEMP_FOTO='';
-function addSeccionCatalogoCustom(){
-  const inp=$('nuevaSecCatInp');
-  const val=inp?inp.value.trim():'';
-  if(!val)return toast('Escribe el nombre del apartado (ej: Régimen)');
-  asegurarSeccionPersonalizada(D.seccionesCatalogo,val);
-  MAT_SECCION_SEL=val;
-  if($('moSec'))$('moSec').value=val;
-  guardar();
-  pintaMaterial();
-  toast('Apartado "'+val+'" añadido ✓');
-}
-function escanearAlbaranInput(inp){
-  const f=inp.files[0];if(!f)return;
-  escanearYProcesar(f,(parsed,imgData)=>{
-    ALB_TEMP_FOTO=imgData||'';
-    if(parsed.cliente)$('moCli').value=parsed.cliente;
-    if(parsed.concepto)$('moCon').value=parsed.concepto;
-    if(parsed.descripcion)$('moDes').value=parsed.descripcion;
-    if(parsed.referencia)$('moRef').value=parsed.referencia;
-    if(parsed.unidades)$('moUni').value=parsed.unidades;
-    const secDet=inferirSeccionMaterial({concepto:parsed.concepto,descripcion:parsed.descripcion,referencia:parsed.referencia});
-    asegurarSeccionPersonalizada(D.seccionesCatalogo,secDet);
-    if($('moSec'))$('moSec').value=secDet;
-    if($('moFotoPrev'))$('moFotoPrev').innerHTML=ALB_TEMP_FOTO?'<img class="adj-thumb" src="'+ha(ALB_TEMP_FOTO)+'">':'';
-    toast('Albarán leído ✓');
-  });
-  inp.value='';
-}
-function adjuntarFotoProductoInput(inp){
-  const f=inp.files[0];if(!f)return;
-  leerArchivoComoImagen(f,imgData=>{
-    ALB_TEMP_FOTO=imgData;
-    if($('moFotoPrev'))$('moFotoPrev').innerHTML='<img class="adj-thumb" src="'+ha(ALB_TEMP_FOTO)+'">';
-    toast('Foto guardada ✓');
-  });
-  inp.value='';
-}
-function guardarMaterialObra(){
-  const concepto=$('moCon').value.trim();
-  if(!concepto)return toast('Indica qué material es');
-  const obId=$('moObra').value||'';
-  const ob=D.obras.find(o=>o.id===obId);
-  const cliente=($('moCli').value.trim())||(ob?ob.cliente:'');
-  const obraTitulo=ob?ob.titulo:'';
-  const descripcion=$('moDes').value.trim();
-  const referencia=$('moRef').value.trim();
-  const secExtra=($('moSecCustom')?$('moSecCustom').value.trim():'');
-  const seccion=secExtra || (($('moSec')?$('moSec').value:'')||inferirSeccionMaterial({concepto,descripcion,referencia}));
-  asegurarSeccionPersonalizada(D.seccionesCatalogo,seccion);
-
-  const unidades=Math.max(0,parseFloat(String($('moUni').value||'1').replace(',','.'))||0);
-  const unidad=($('moUds')?$('moUds').value.trim():'')||'ud';
-  const precio=Math.max(0,parseFloat(String(($('moPre')&&$('moPre').value)||'0').replace(',','.'))||0);
-  const foto=ALB_TEMP_FOTO||'';
-
-  if(EDIT_CAT_ID){
-    const c=D.catalogo.find(x=>x.id===EDIT_CAT_ID);
-    if(c){
-      c.seccion=seccion;c.referencia=referencia;c.concepto=concepto;c.descripcion=descripcion;
-      c.unidades=unidades;c.unidad=unidad;c.precio=precio;c.cliente=cliente;c.obraId=ob?ob.id:'';c.obra=obraTitulo;
-      if(foto)c.foto=foto;
-    }
-    EDIT_CAT_ID=null;ALB_TEMP_FOTO='';MAT_VISTA='catalogo';MAT_SECCION_SEL=seccion;
-    guardar();pintaMaterial();toast('Elemento guardado en "'+seccion+'" ✓');return;
-  }
-  if(EDIT_MO_ID){
-    const m=D.materialesObra.find(x=>x.id===EDIT_MO_ID);
-    if(m){
-      if(!obId){
-        D.materialesObra=D.materialesObra.filter(x=>x.id!==EDIT_MO_ID);
-        toast('Quitado de obras y dejado en catálogo (Sin asignar) ✓');
-      }else{
-        m.seccion=seccion;m.referencia=referencia;m.concepto=concepto;m.descripcion=descripcion;
-        m.unidades=unidades;m.unidad=unidad;m.precio=precio;m.cliente=cliente;m.obraId=ob.id;m.obra=obraTitulo;
-        if(foto)m.foto=foto;
-        toast('Material de obra actualizado ✓');
-      }
-    }
-    EDIT_MO_ID=null;ALB_TEMP_FOTO='';
-    guardar();pintaMaterial();return;
-  }
-
-  if(obId && ob){
-    D.materialesObra.unshift({id:'mo-'+uid(),seccion,referencia,concepto,descripcion,unidades,unidad,precio,cliente,obraId:ob.id,obra:ob.titulo,foto});
-  }
-
-  const ex=D.catalogo.find(c=>c.concepto.toLowerCase()===concepto.toLowerCase()||(referencia&&c.referencia===referencia));
-  if(ex){
-    ex.seccion=seccion;
-    if(referencia)ex.referencia=referencia;
-    if(descripcion)ex.descripcion=descripcion;
-    if(cliente)ex.cliente=cliente;
-    ex.obraId=ob?ob.id:'';
-    ex.obra=obraTitulo;
-    if(unidades)ex.unidades=unidades;
-    if(unidad)ex.unidad=unidad;
-    if(precio)ex.precio=precio;
-    if(foto)ex.foto=foto;
-  }else{
-    D.catalogo.unshift({id:'cat-'+uid(),seccion,referencia,concepto,descripcion,unidades,unidad,precio,cliente,obraId:ob?ob.id:'',obra:obraTitulo,foto});
-  }
-
-  ALB_TEMP_FOTO='';
-  guardar();pintaMaterial();
-  toast(obId && ob ? ('Guardado en "'+seccion+'" y asignado a '+ob.titulo+' ✓') : ('Guardado en "'+seccion+'" sin asignar ✓'));
-}
-function editarCatalogoItem(id){const c=D.catalogo.find(x=>x.id===id);if(!c)return;EDIT_CAT_ID=id;EDIT_MO_ID=null;ALB_TEMP_FOTO=c.foto||'';MAT_VISTA='anadir';pintaMaterial();scrollTo(0,0)}
-function verCatalogoItem(id){
-  const c=D.catalogo.find(x=>x.id===id);if(!c)return;
-  verDetalleFichaModal(c.concepto,[
-    {k:'Apartado / Sección',v:inferirSeccionMaterial(c)},
-    {k:'Estado de asignación',v:c.obra?'Asignado a: '+c.obra:'Sin asignar (solo catálogo)'},
-    {k:'Referencia',v:c.referencia},
-    {k:'Cliente',v:c.cliente},
-    {k:'Cantidad',v:(+c.unidades||1)+' '+(c.unidad||'ud')},
-    {k:'Precio',v:fmtE(c.precio||0)},
-    {k:'Descripción',v:c.descripcion}
-  ],c.foto,()=>editarCatalogoItem(id));
-}
-function delCatalogo(id){askConfirm('¿Eliminar del catálogo?',()=>{if(EDIT_CAT_ID===id){EDIT_CAT_ID=null;ALB_TEMP_FOTO=''}D.catalogo=D.catalogo.filter(x=>x.id!==id);guardar();renderListaCatalogo()})}
-function editarMaterialObraItem(id){const m=D.materialesObra.find(x=>x.id===id);if(!m)return;EDIT_MO_ID=id;EDIT_CAT_ID=null;ALB_TEMP_FOTO=m.foto||'';MAT_VISTA='anadir';pintaMaterial();scrollTo(0,0)}
-function verMaterialObraItem(id){
-  const m=D.materialesObra.find(x=>x.id===id);if(!m)return;
-  verDetalleFichaModal(m.concepto,[
-    {k:'Apartado / Sección',v:inferirSeccionMaterial(m)},
-    {k:'Obra asignada',v:m.obra||'Sin asignar'},
-    {k:'Referencia',v:m.referencia},
-    {k:'Cliente',v:m.cliente},
-    {k:'Cantidad',v:(+m.unidades||0)+' '+(m.unidad||'ud')},
-    {k:'Precio',v:fmtE(m.precio||0)},
-    {k:'Descripción',v:m.descripcion}
-  ],m.foto,()=>editarMaterialObraItem(id));
-}
-function delMaterialObra(id){askConfirm('¿Quitar material de la obra?',()=>{if(EDIT_MO_ID===id){EDIT_MO_ID=null;ALB_TEMP_FOTO=''}D.materialesObra=D.materialesObra.filter(x=>x.id!==id);guardar();pintaMaterial()})}
-
-function cambiarSeccionCatalogo(sec){
-  MAT_SECCION_SEL=sec||'Todas';
-  renderListaCatalogo();
-  if(CUR==='material'){
-    document.querySelectorAll('.cat-sec-chip').forEach(b=>b.classList.toggle('on',b.dataset.sec===MAT_SECCION_SEL));
-  }
-}
-
-function renderListaCatalogo(){
-  const cont=$('catResultados');if(!cont)return;
-  const q=MAT_BUSCAR.trim().toLowerCase();
-  const filtrados=D.catalogo.filter(c=>{
-    const sec=inferirSeccionMaterial(c);
-    const okSec=(MAT_SECCION_SEL==='Todas')||(sec.toLowerCase()===MAT_SECCION_SEL.toLowerCase());
-    const okQ=!q||[c.concepto,c.descripcion,c.referencia,c.cliente,c.obra,sec].filter(Boolean).join(' ').toLowerCase().includes(q);
-    return okSec&&okQ;
-  });
-
-  if(MAT_SECCION_SEL==='Todas' && !q){
-    const grupos=[...D.seccionesCatalogo];
-    D.catalogo.forEach(c=>{const s=inferirSeccionMaterial(c);asegurarSeccionPersonalizada(grupos,s)});
-    const bloquesHtml=grupos.map(sec=>{
-      const items=D.catalogo.filter(c=>inferirSeccionMaterial(c).toLowerCase()===sec.toLowerCase());
-      if(!items.length)return '';
-      return '<div class="sub-card" style="margin-top:10px">'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b>📁 '+hh(sec)+'</b><span class="badge b-info">'+items.length+'</span></div>'+
-        items.map(c=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verCatalogoItem(\''+ha(c.id)+'\')">'+(c.foto?'<img class="adj-thumb" src="'+ha(c.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">📦</div>')+'<div><b>'+hh(c.concepto)+'</b> '+(c.obra?'<span class="badge b-ok">'+hh(c.obra)+'</span>':'<span class="badge b-pen">Sin asignar</span>')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(c.referencia?'Ref: '+hh(c.referencia)+' · ':'')+(+c.unidades||1)+' '+hh(c.unidad||'ud')+(c.precio>0?' · '+fmtE(c.precio):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verCatalogoItem(\''+ha(c.id)+'\')">Ver</button><button class="edit-btn" onclick="editarCatalogoItem(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCatalogo(\''+ha(c.id)+'\')">✕</button></div></div>').join('')+
-      '</div>';
-    }).join('');
-    cont.innerHTML='<div class="sub" style="margin:6px 0 4px;text-align:left">Total catálogo: <b>'+D.catalogo.length+'</b> elementos agrupados por apartado</div>'+(bloquesHtml||'<div class="sub">Catálogo vacío.</div>');
-    return;
-  }
-
-  cont.innerHTML='<div class="sub" style="margin:6px 0 6px;text-align:left">Mostrando <b>'+filtrados.length+'</b> en <b>'+hh(MAT_SECCION_SEL)+'</b></div>'+
-    (filtrados.map(c=>{
-      const sec=inferirSeccionMaterial(c);
-      return '<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verCatalogoItem(\''+ha(c.id)+'\')">'+(c.foto?'<img class="adj-thumb" src="'+ha(c.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">📦</div>')+'<div><b>'+hh(c.concepto)+'</b> <span class="badge b-info">'+hh(sec)+'</span> '+(c.obra?'<span class="badge b-ok">'+hh(c.obra)+'</span>':'<span class="badge b-pen">Sin asignar</span>')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(c.referencia?'Ref: '+hh(c.referencia)+' · ':'')+(+c.unidades||1)+' '+hh(c.unidad||'ud')+(c.precio>0?' · '+fmtE(c.precio):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verCatalogoItem(\''+ha(c.id)+'\')">Ver</button><button class="edit-btn" onclick="editarCatalogoItem(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCatalogo(\''+ha(c.id)+'\')">✕</button></div></div>';
-    }).join('')||'<div class="sub">No hay elementos en este apartado o búsqueda.</div>');
-}
-
-function pintaMaterial(){
-  const edCat=D.catalogo.find(x=>x.id===EDIT_CAT_ID);
-  const edMo=D.materialesObra.find(x=>x.id===EDIT_MO_ID);
-  const ed=edCat||edMo||{seccion:D.seccionesCatalogo[0]||'Cable',referencia:'',concepto:'',descripcion:'',unidades:1,unidad:'ud',precio:0,cliente:'',obraId:'',obra:'',foto:''};
-  const secActual=inferirSeccionMaterial(ed);
-  asegurarSeccionPersonalizada(D.seccionesCatalogo,secActual);
-  const fotoActual=ALB_TEMP_FOTO||ed.foto||'';
-  const obraOpts='<option value="">— Sin asignar (solo catálogo) —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+((ed.obraId===o.id)||(ed.obra&&ed.obra===o.titulo)?' selected':'')+'>'+hh(o.titulo)+'</option>').join('');
-  const asignadosReales=D.materialesObra.filter(m=>!!(m.obraId||m.obra));
-
-  const navTabsHtml=
-    '<div class="chips" style="margin-bottom:12px">'+
-      '<button type="button" class="'+(MAT_VISTA==='catalogo'?'on':'')+'" onclick="MAT_VISTA=\'catalogo\';pintaMaterial()">📁 Catálogo ('+D.catalogo.length+')</button>'+
-      '<button type="button" class="'+(MAT_VISTA==='anadir'?'on':'')+'" onclick="MAT_VISTA=\'anadir\';pintaMaterial()">➕ Añadir y asignar</button>'+
-      '<button type="button" class="'+(MAT_VISTA==='obras'?'on':'')+'" onclick="MAT_VISTA=\'obras\';pintaMaterial()">🏗️ En obras ('+asignadosReales.length+')</button>'+
-    '</div>';
-
-  let cuerpoHtml='';
-  if(MAT_VISTA==='anadir'){
-    cuerpoHtml=
-      '<div class="card">'+
-        '<h2>'+(EDIT_CAT_ID?'Editar elemento de catálogo':(EDIT_MO_ID?'Editar material en obra':'Añadir material o albarán'))+'</h2>'+
-        '<div class="sub" style="margin-bottom:10px">Elige un apartado existente o escribe el nombre que quieras (por ejemplo: <b>Régimen</b>).</div>'+
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center">'+
-          '<button type="button" class="btn pri sm" onclick="$(\'fileAlbaran\').click()">📷 Escanear albarán</button>'+
-          '<button type="button" class="btn ghost sm" onclick="$(\'fileFotoMat\').click()">🖼️ Foto producto</button>'+
-          (fotoActual?'<button type="button" class="btn ghost sm" onclick="ALB_TEMP_FOTO=\'\';guardar();pintaMaterial()">Quitar foto</button>':'')+
-          '<div id="moFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Producto\')">':'')+'</div>'+
-        '</div>'+
-        '<input type="file" id="fileAlbaran" accept="image/*,.txt,.csv" style="display:none" onchange="escanearAlbaranInput(this)">'+
-        '<input type="file" id="fileFotoMat" accept="image/*" style="display:none" onchange="adjuntarFotoProductoInput(this)">'+
-        '<div class="grid3">'+
-          '<div><label>Apartado / Sección</label><select id="moSec">'+D.seccionesCatalogo.map(s=>'<option value="'+ha(s)+'"'+(secActual===s?' selected':'')+'>'+hh(s)+'</option>').join('')+'</select></div>'+
-          '<div><label>Nuevo apartado (opcional)</label><input id="moSecCustom" placeholder="Ej: Régimen..."></div>'+
-          '<div><label>Asignar a obra</label><select id="moObra">'+obraOpts+'</select></div>'+
-        '</div>'+
-        '<div class="grid2">'+
-          '<div><label>Qué es (concepto)</label><input id="moCon" value="'+ha(ed.concepto||'')+'" placeholder="Ej: Manguera 25mm, Cable 3x2,5..."></div>'+
-          '<div><label>Referencia</label><input id="moRef" value="'+ha(ed.referencia||'')+'"></div>'+
-        '</div>'+
-        '<div class="grid2">'+
-          '<div><label>Cliente</label><input id="moCli" value="'+ha(ed.cliente||'')+'"></div>'+
-          '<div><label>Descripción</label><input id="moDes" value="'+ha(ed.descripcion||'')+'"></div>'+
-        '</div>'+
-        '<div class="grid3">'+
-          '<div><label>Unidades</label><input id="moUni" type="number" step="0.01" value="'+ha(ed.unidades!=null?ed.unidades:1)+'"></div>'+
-          '<div><label>Unidad</label><input id="moUds" value="'+ha(ed.unidad||'ud')+'"></div>'+
-          '<div><label>Precio unit. (€)</label><input id="moPre" type="number" step="0.01" value="'+ha(ed.precio||0)+'"></div>'+
-        '</div>'+
-        '<button type="button" class="btn pri" onclick="guardarMaterialObra()">'+(EDIT_CAT_ID||EDIT_MO_ID?'💾 Guardar cambios':'＋ Guardar en catálogo')+'</button>'+
-        ((EDIT_CAT_ID||EDIT_MO_ID)?'<button type="button" class="btn ghost" onclick="EDIT_CAT_ID=null;EDIT_MO_ID=null;ALB_TEMP_FOTO=\'\';pintaMaterial()">Cancelar edición</button>':'')+
-      '</div>';
-  }else if(MAT_VISTA==='obras'){
-    const moHtml=asignadosReales.map(m=>
-      '<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verMaterialObraItem(\''+ha(m.id)+'\')">'+(m.foto?'<img class="adj-thumb" src="'+ha(m.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🧱</div>')+'<div><b>'+hh(m.concepto)+'</b> <span class="badge b-info">'+hh(inferirSeccionMaterial(m))+'</span> <span class="badge b-ok">'+(+m.unidades||0)+' '+hh(m.unidad||'ud')+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">🏗️ '+hh(m.obra)+(m.cliente?' · '+hh(m.cliente):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verMaterialObraItem(\''+ha(m.id)+'\')">Ver</button><button class="edit-btn" onclick="editarMaterialObraItem(\''+ha(m.id)+'\')">Editar</button><button class="del" onclick="delMaterialObra(\''+ha(m.id)+'\')">✕</button></div></div>'
-    ).join('');
-    cuerpoHtml=
-      '<div class="card"><h2>Material asignado a obras ('+asignadosReales.length+')</h2>'+
-      '<div class="sub" style="margin-bottom:8px">Solo aparecen los materiales asignados a una obra. Los creados sin asignar se quedan en Catálogo.</div>'+
-      (moHtml||'<div class="sub">No hay materiales asignados a ninguna obra.</div>')+'</div>';
-  }else{
-    const secsChips=['Todas',...D.seccionesCatalogo].map(sec=>
-      '<button type="button" class="cat-sec-chip'+(MAT_SECCION_SEL===sec?' on':'')+'" data-sec="'+ha(sec)+'" onclick="cambiarSeccionCatalogo(\''+ha(sec)+'\')">'+hh(sec)+'</button>'
-    ).join('');
-    cuerpoHtml=
-      '<div class="card">'+
-        '<h2>Catálogo por apartados</h2>'+
-        '<input id="catBuscar" value="'+ha(MAT_BUSCAR)+'" placeholder="🔍 Buscar mangueras, cable, régimen, obra..." oninput="MAT_BUSCAR=this.value;renderListaCatalogo()">'+
-        '<div class="chips">'+secsChips+'</div>'+
-        '<div class="grid2" style="margin-top:10px">'+
-          '<div><label>Crear nuevo apartado en catálogo</label><input id="nuevaSecCatInp" placeholder="Ej: Régimen, Fontanería..."></div>'+
-          '<div style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" style="margin-top:0" onclick="addSeccionCatalogoCustom()">＋ Añadir apartado</button></div>'+
-        '</div>'+
-        '<div id="catResultados" style="margin-top:8px"></div>'+
-      '</div>';
-  }
-
-  $('s-material').innerHTML=
-    '<h1>Albaranes, material y catálogo</h1>'+
-    '<div class="sub">Apartados a tu medida, búsqueda rápida y separación entre ver y añadir.</div>'+
-    navTabsHtml+
-    cuerpoHtml;
-
-  if(MAT_VISTA==='catalogo')renderListaCatalogo();
-}
-
-/* FACTURAS */
-let FAC_TEMP_FOTO='';
-function escanearFacturaInput(inp){const f=inp.files[0];if(!f)return;escanearYProcesar(f,(p,img)=>{FAC_TEMP_FOTO=img||'';if(p.codigo)$('facNum').value=p.codigo;if(p.fecha)$('facFec').value=p.fecha;if(p.proveedor)$('facProv').value=p.proveedor;if(p.cif)$('facCif').value=p.cif;if(p.cliente)$('facCli').value=p.cliente;if(p.concepto)$('facCon').value=p.concepto;if(p.total){$('facTot').value=p.total.toFixed(2);const b=p.total/1.21;$('facBase').value=b.toFixed(2);$('facIva').value=(p.total-b).toFixed(2)}if($('facFotoPrev'))$('facFotoPrev').innerHTML=FAC_TEMP_FOTO?'<img class="adj-thumb" src="'+ha(FAC_TEMP_FOTO)+'">':'';toast('Factura escaneada ✓')});inp.value=''}
-function guardarFactura(){
-  const prov=$('facProv').value.trim(),con=$('facCon').value.trim(),tot=parseFloat(String($('facTot').value||'0').replace(',','.'))||0;if(!prov&&!con&&!tot)return toast('Completa la factura');
-  const base=parseFloat(String($('facBase').value||'0').replace(',','.'))||+(tot/1.21).toFixed(2),iva=parseFloat(String($('facIva').value||'0').replace(',','.'))||+(tot-base).toFixed(2),finalTot=tot||(base+iva);
-  if(EDIT_FAC_ID){const f=D.facturas.find(x=>x.id===EDIT_FAC_ID);if(f){f.numero=$('facNum').value.trim()||f.numero;f.fecha=$('facFec').value||f.fecha;f.proveedor=prov||'Proveedor';f.cif=$('facCif').value.trim();f.cliente=$('facCli').value.trim();f.obra=$('facObr').value;f.concepto=con||prov;f.base=base;f.iva=iva;f.total=finalTot;if(FAC_TEMP_FOTO)f.foto=FAC_TEMP_FOTO}EDIT_FAC_ID=null;FAC_TEMP_FOTO='';guardar();pintaFacturas();toast('Factura actualizada ✓');return}
-  D.facturas.unshift({id:'fac-'+uid(),numero:$('facNum').value.trim()||('FAC-'+String(D.facturas.length+1).padStart(3,'0')),fecha:$('facFec').value||hoyStr(),proveedor:prov||'Proveedor',cif:$('facCif').value.trim(),cliente:$('facCli').value.trim(),obra:$('facObr').value,concepto:con||prov,base,iva,total:finalTot,foto:FAC_TEMP_FOTO||''});
-  FAC_TEMP_FOTO='';guardar();pintaFacturas();toast('Factura guardada ✓');
-}
-function editarFacturaItem(id){const f=D.facturas.find(x=>x.id===id);if(!f)return;EDIT_FAC_ID=id;FAC_TEMP_FOTO=f.foto||'';pintaFacturas();scrollTo(0,0)}
-function verFacturaItem(id){const f=D.facturas.find(x=>x.id===id);if(!f)return;verDetalleFichaModal('Factura '+f.numero,[{k:'Fecha',v:fdl(f.fecha)},{k:'Proveedor',v:f.proveedor},{k:'CIF',v:f.cif},{k:'Cliente',v:f.cliente},{k:'Obra',v:f.obra},{k:'Concepto',v:f.concepto},{k:'Base imponible',v:fmtE(f.base)},{k:'IVA',v:fmtE(f.iva)},{k:'Total',v:fmtE(f.total)}],f.foto,()=>editarFacturaItem(id))}
-function delFactura(id){askConfirm('¿Eliminar factura?',()=>{if(EDIT_FAC_ID===id){EDIT_FAC_ID=null;FAC_TEMP_FOTO=''}D.facturas=D.facturas.filter(x=>x.id!==id);guardar();pintaFacturas()})}
-function pintaFacturas(){
-  const ed=D.facturas.find(x=>x.id===EDIT_FAC_ID)||{numero:'',fecha:hoyStr(),proveedor:'',cif:'',cliente:'',obra:'',concepto:'',base:0,iva:0,total:0,foto:''},fotoActual=FAC_TEMP_FOTO||ed.foto||'';
-  $('s-facturas').innerHTML='<h1>Facturas escaneadas</h1><div class="sub">Total: <b>'+fmtE(D.facturas.reduce((s,f)=>s+(+f.total||0),0))+'</b> · Toca una factura para verla o editarla.</div><div class="card"><h2>'+(EDIT_FAC_ID?'Editar factura':'Escanear / guardar factura')+'</h2><div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap"><button type="button" class="btn pri sm" onclick="$(\'fileFactura\').click()">📷 Escanear factura</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="FAC_TEMP_FOTO=\'\';if(EDIT_FAC_ID){const f=D.facturas.find(x=>x.id===EDIT_FAC_ID);if(f)f.foto=\'\'}guardar();pintaFacturas()">Quitar foto</button>':'')+'<div id="facFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Factura\')">':'')+'</div></div><input type="file" id="fileFactura" accept="image/*,.txt,.csv" style="display:none" onchange="escanearFacturaInput(this)"><div class="grid3"><div><label>Nº factura</label><input id="facNum" value="'+ha(ed.numero)+'"></div><div><label>Fecha</label><input id="facFec" type="date" value="'+ha(ed.fecha)+'"></div><div><label>CIF</label><input id="facCif" value="'+ha(ed.cif)+'"></div></div><div class="grid2"><div><label>Proveedor</label><input id="facProv" value="'+ha(ed.proveedor)+'"></div><div><label>Cliente</label><input id="facCli" value="'+ha(ed.cliente)+'"></div></div><div class="grid2"><div><label>Concepto</label><input id="facCon" value="'+ha(ed.concepto)+'"></div><div><label>Obra</label><select id="facObr"><option value="">—</option>'+D.obras.map(o=>'<option value="'+ha(o.titulo)+'"'+(ed.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select></div></div><div class="grid3"><div><label>Base</label><input id="facBase" type="number" step="0.01" value="'+ha(ed.base)+'"></div><div><label>IVA</label><input id="facIva" type="number" step="0.01" value="'+ha(ed.iva)+'"></div><div><label>Total (€)</label><input id="facTot" type="number" step="0.01" value="'+ha(ed.total)+'"></div></div><button type="button" class="btn pri" onclick="guardarFactura()">'+(EDIT_FAC_ID?'💾 Guardar cambios':'＋ Guardar factura')+'</button>'+(EDIT_FAC_ID?'<button type="button" class="btn ghost" onclick="EDIT_FAC_ID=null;FAC_TEMP_FOTO=\'\';pintaFacturas()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Guardadas ('+D.facturas.length+')</h2>'+(D.facturas.map(f=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verFacturaItem(\''+ha(f.id)+'\')">'+(f.foto?'<img class="adj-thumb" src="'+ha(f.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🧾</div>')+'<div><b>'+hh(f.numero)+' · '+hh(f.proveedor)+'</b> · <span style="color:#86efac">'+fmtE(f.total)+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(f.fecha)+(f.obra?' · '+hh(f.obra):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verFacturaItem(\''+ha(f.id)+'\')">Ver</button><button class="edit-btn" onclick="editarFacturaItem(\''+ha(f.id)+'\')">Editar</button><button class="del" onclick="delFactura(\''+ha(f.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin facturas.</div>')+'</div>';
-}
-
-/* GASTOS */
-let GAS_TEMP_FOTO='';
-function escanearGastoInput(inp){const f=inp.files[0];if(!f)return;escanearYProcesar(f,(p,img)=>{GAS_TEMP_FOTO=img||'';if(p.fecha)$('gasFec').value=p.fecha;if(p.concepto)$('gasCon').value=p.concepto;if(p.km){$('gasTipo').value='km';$('gasKm').value=p.km}if(p.total)$('gasImp').value=p.total.toFixed(2);if($('gasFotoPrev'))$('gasFotoPrev').innerHTML=GAS_TEMP_FOTO?'<img class="adj-thumb" src="'+ha(GAS_TEMP_FOTO)+'">':'';toast('Ticket leído ✓')});inp.value=''}
-function autoCalcKm(){if($('gasTipo').value==='km')$('gasImp').value=((parseFloat(String($('gasKm').value||'0').replace(',','.'))||0)*(+D.ajustes.precioKm||0)).toFixed(2)}
-function guardarGasto(){
-  const c=$('gasCon').value.trim(),km=parseFloat(String($('gasKm').value||'0').replace(',','.'))||0,imp=parseFloat(String($('gasImp').value||'0').replace(',','.'))||0;if(!c&&!km&&!imp)return toast('Completa el gasto');
-  if(EDIT_GAS_ID){const g=D.gastos.find(x=>x.id===EDIT_GAS_ID);if(g){g.fecha=$('gasFec').value||g.fecha;g.concepto=c||'Gasto';g.tipo=$('gasTipo').value;g.km=km;g.importe=imp;g.obra=$('gasObr').value;g.nota=$('gasNot').value.trim();if(GAS_TEMP_FOTO)g.foto=GAS_TEMP_FOTO}EDIT_GAS_ID=null;GAS_TEMP_FOTO='';guardar();pintaGastos();toast('Gasto actualizado ✓');return}
-  D.gastos.unshift({id:'gas-'+uid(),fecha:$('gasFec').value||hoyStr(),concepto:c||'Gasto',tipo:$('gasTipo').value,km,importe:imp,obra:$('gasObr').value,nota:$('gasNot').value.trim(),foto:GAS_TEMP_FOTO||''});
-  GAS_TEMP_FOTO='';guardar();pintaGastos();toast('Gasto guardado ✓');
-}
-function editarGastoItem(id){const g=D.gastos.find(x=>x.id===id);if(!g)return;EDIT_GAS_ID=id;GAS_TEMP_FOTO=g.foto||'';pintaGastos();scrollTo(0,0)}
-function verGastoItem(id){const g=D.gastos.find(x=>x.id===id);if(!g)return;verDetalleFichaModal(g.concepto,[{k:'Fecha',v:fdl(g.fecha)},{k:'Tipo',v:g.tipo},{k:'Obra',v:g.obra},{k:'Kilómetros',v:(+g.km||0)+' km'},{k:'Importe',v:fmtE(g.importe)},{k:'Nota',v:g.nota}],g.foto,()=>editarGastoItem(id))}
-function delGasto(id){askConfirm('¿Eliminar gasto?',()=>{if(EDIT_GAS_ID===id){EDIT_GAS_ID=null;GAS_TEMP_FOTO=''}D.gastos=D.gastos.filter(x=>x.id!==id);guardar();pintaGastos()})}
-function pintaGastos(){
-  const ed=D.gastos.find(x=>x.id===EDIT_GAS_ID)||{fecha:hoyStr(),tipo:'parking',obra:'',concepto:'',km:0,importe:0,nota:'',foto:''},fotoActual=GAS_TEMP_FOTO||ed.foto||'';
-  $('s-gastos').innerHTML='<h1>Km, parking y recibos</h1><div class="sub">Total: <b>'+fmtE(D.gastos.reduce((s,g)=>s+(+g.importe||0),0))+'</b> · Toca un gasto para verlo o editarlo.</div><div class="card"><h2>'+(EDIT_GAS_ID?'Editar gasto':'Añadir / escanear gasto')+'</h2><div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap"><button type="button" class="btn pri sm" onclick="$(\'fileGasto\').click()">📷 Escanear recibo</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="GAS_TEMP_FOTO=\'\';if(EDIT_GAS_ID){const g=D.gastos.find(x=>x.id===EDIT_GAS_ID);if(g)g.foto=\'\'}guardar();pintaGastos()">Quitar foto</button>':'')+'<div id="gasFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Recibo\')">':'')+'</div></div><input type="file" id="fileGasto" accept="image/*,.txt,.csv" style="display:none" onchange="escanearGastoInput(this)"><div class="grid3"><div><label>Fecha</label><input id="gasFec" type="date" value="'+ha(ed.fecha)+'"></div><div><label>Tipo</label><select id="gasTipo" onchange="autoCalcKm()"><option value="parking"'+(ed.tipo==='parking'?' selected':'')+'>Parking</option><option value="recibo"'+(ed.tipo==='recibo'?' selected':'')+'>Recibo</option><option value="km"'+(ed.tipo==='km'?' selected':'')+'>Kilómetros</option></select></div><div><label>Obra</label><select id="gasObr"><option value="">—</option>'+D.obras.map(o=>'<option value="'+ha(o.titulo)+'"'+(ed.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select></div></div><label>Concepto</label><input id="gasCon" value="'+ha(ed.concepto)+'"><div class="grid2"><div><label>Km</label><input id="gasKm" type="number" step="0.5" value="'+ha(ed.km)+'" oninput="autoCalcKm()"></div><div><label>Importe (€)</label><input id="gasImp" type="number" step="0.01" value="'+ha(ed.importe)+'"></div></div><label>Nota</label><input id="gasNot" value="'+ha(ed.nota)+'"><button type="button" class="btn pri" onclick="guardarGasto()">'+(EDIT_GAS_ID?'💾 Guardar cambios':'＋ Guardar gasto')+'</button>'+(EDIT_GAS_ID?'<button type="button" class="btn ghost" onclick="EDIT_GAS_ID=null;GAS_TEMP_FOTO=\'\';pintaGastos()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Historial ('+D.gastos.length+')</h2>'+(D.gastos.map(g=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verGastoItem(\''+ha(g.id)+'\')">'+(g.foto?'<img class="adj-thumb" src="'+ha(g.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">💶</div>')+'<div><b>'+hh(g.concepto)+'</b> · '+fmtE(g.importe)+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(g.fecha)+' · '+hh(g.tipo)+(g.obra?' · '+hh(g.obra):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verGastoItem(\''+ha(g.id)+'\')">Ver</button><button class="edit-btn" onclick="editarGastoItem(\''+ha(g.id)+'\')">Editar</button><button class="del" onclick="delGasto(\''+ha(g.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin gastos.</div>')+'</div>';
-}
-
-/* PARTES DE TRABAJO CON CAMPOS ADAPTADOS A MANTENIMIENTO, AVERÍA Y APARTADOS PERSONALIZADOS */
-function calcTotalesParte(p){
-  const aj=D.ajustes,comTrab=+aj.comisionTrabajadorObra||0,totalMat=(p.materiales||[]).reduce((s,m)=>s+((+m.unidades||0)*(+m.precio||0)),0),miNombre=(D.perfil.nom||'').trim().toLowerCase();
-  let totalHoras=0,totalHorasExtra=0,horasPropias=0,horasExtraPropias=0,totalDietasCount=0,totalDietasEur=0,totalManoObraEur=0,comisionTrabajadoresEur=0,comisionPropiaEur=0;
-  (p.trabajadores||[]).forEach(t=>{
-    const h=aplicarReglaAlmuerzoHoras(+t.horas||0,!!(t.sinAlmuerzo||t.sumarAlmuerzo)),ex=calcHorasExtraFichaje(p.fecha,h,!!t.nocturna,!!t.festivo,0,false),ph=(+t.precioHora>0)?+t.precioHora:calcValorHoraOrdinaria();
-    totalHoras+=h;totalHorasExtra+=ex;totalManoObraEur+=h*ph;
-    if(dt(t.dieta)==='m'){totalDietasCount++;totalDietasEur+=(+aj.precioDietaMedia||0)}
-    if(dt(t.dieta)==='c'){totalDietasCount++;totalDietasEur+=(+aj.precioDietaCompleta||0)}
-    if(miNombre&&(t.nombre||'').trim().toLowerCase()===miNombre){horasPropias+=h;horasExtraPropias+=ex}
-  });
-  if(p.yoEnObra){comisionTrabajadoresEur+=comTrab;comisionPropiaEur+=comTrab;if(!horasPropias)horasPropias=totalHoras;if(!horasExtraPropias)horasExtraPropias=totalHorasExtra}
-  const km=+p.km||0,totalKmEur=km*(+aj.precioKm||0),baseImponible=totalMat+totalManoObraEur+totalDietasEur+comisionTrabajadoresEur+totalKmEur,ivaEur=baseImponible*0.21;
-  return {totalMat,totalHoras,totalHorasExtra,horasPropias,horasExtraPropias,totalDietasCount,totalDietasEur,totalManoObraEur,comisionTrabajadoresEur,comisionPropiaEur,km,totalKmEur,baseImponible,ivaEur,granTotal:baseImponible+ivaEur};
-}
-function siguienteCodigoParte(){let maxN=0;D.partes.forEach(p=>{const m=String(p.codigo||'').match(/(\d+)/);if(m)maxN=Math.max(maxN,parseInt(m[1],10)||0)});return 'PT-'+String(maxN+1).padStart(3,'0')}
-function addApartadoParteCustom(){
-  const inp=$('prtNuevoApInp');
-  const val=inp?inp.value.trim():'';
-  if(!val)return toast('Escribe el nombre del apartado');
-  asegurarSeccionPersonalizada(D.apartadosPartes,val);
-  const p=D.partes.find(x=>x.id===PRT_SEL);
-  if(p){capturarParte(p);p.apartado=val}
-  PRT_APARTADO_SEL=val;
-  guardar();pintaPartes();
-  toast('Apartado "'+val+'" añadido en Partes ✓');
-}
-function capturarParte(p){
-  if(!p||!$('prtCod'))return;
-  const apCustom=($('prtApCustom')?$('prtApCustom').value.trim():'');
-  const apSel=($('prtApSel')?$('prtApSel').value:'')||(p.apartado||'General');
-  const apFinal=apCustom||apSel;
-  asegurarSeccionPersonalizada(D.apartadosPartes,apFinal);
-  p.apartado=apFinal;
-  p.codigo=$('prtCod').value.trim()||p.codigo;p.modo=$('prtModo').value==='semanal'?'semanal':'diario';p.fecha=$('prtFec').value||hoyStr();p.fechaFin=p.modo==='semanal'?addDias(p.fecha,6):p.fecha;
-  p.cliente=$('prtCliNom').value.trim();p.contacto=$('prtCliCon')?$('prtCliCon').value.trim():(p.contacto||'');p.obra=$('prtObr').value.trim();p.ubicacion=$('prtUbi')?$('prtUbi').value.trim():p.ubicacion;
-  p.mostrarPrecios=!!($('prtVerPrecios')&&$('prtVerPrecios').checked);p.yoEnObra=!!($('prtYoEnObra')&&$('prtYoEnObra').checked);
-  p.descripcion=$('prtDesc').value.trim();p.km=Math.max(0,parseFloat(String($('prtKm').value||'0').replace(',','.'))||0);
-  if($('prtFechaMant'))p.fechaMantenimiento=$('prtFechaMant').value||p.fecha;
-  if($('prtTareasMant'))p.tareasMantenimiento=$('prtTareasMant').value.trim();
-  if($('prtProxMant'))p.proximoMantenimiento=$('prtProxMant').value||'';
-  if($('prtSintomaAv'))p.sintomaAveria=$('prtSintomaAv').value.trim();
-  if($('prtCausaAv'))p.causaAveria=$('prtCausaAv').value.trim();
-  if($('prtSolucionAv'))p.solucionAveria=$('prtSolucionAv').value.trim();
-  p.firmanteCliente=$('prtFirCliNom')?$('prtFirCliNom').value.trim():(p.firmanteCliente||'');p.firmanteTrabajador=$('prtFirTraNom')?$('prtFirTraNom').value.trim():(p.firmanteTrabajador||'');
-}
-function seleccionarClienteEnParte(cliId){
-  const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;
-  capturarParte(p);
-  const c=D.clientes.find(x=>x.id===cliId);
-  if(c){
-    p.clienteId=c.id;p.cliente=c.nombre||'';p.contacto=c.contacto||'';p.firmanteCliente=c.contacto||'';
-    const obrasCli=D.obras.filter(o=>o.clienteId===c.id||(o.cliente&&o.cliente.toLowerCase()===c.nombre.toLowerCase()));
-    if(obrasCli.length===1){p.agendaId=obrasCli[0].id;p.obra=obrasCli[0].titulo||'';p.ubicacion=obrasCli[0].ubicacion||obrasCli[0].dir||''}
-  }else p.clienteId='';
-  guardar();pintaPartes();
-}
-function seleccionarObraEnParte(obraId){
-  const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;
-  capturarParte(p);
-  const ob=D.obras.find(o=>o.id===obraId);
-  if(ob){
-    p.agendaId=ob.id;p.obra=ob.titulo||'';p.ubicacion=ob.ubicacion||ob.dir||'';
-    if(ob.clienteId)p.clienteId=ob.clienteId;
-    if(ob.cliente && !p.cliente)p.cliente=ob.cliente;
-    if(ob.contacto && !p.contacto){p.contacto=ob.contacto;p.firmanteCliente=ob.contacto}
-  }
-  guardar();pintaPartes();
-}
-function nuevoParte(){
-  const pPrev=D.partes.find(x=>x.id===PRT_SEL);if(pPrev&&$('prtCod'))capturarParte(pPrev);
-  const hoy=hoyStr(),tr0=D.trabajadores[0]||{id:'',nombre:D.perfil.nom||'Trabajador'};
-  const apDef=(PRT_APARTADO_SEL && PRT_APARTADO_SEL!=='Todos')?PRT_APARTADO_SEL:(D.apartadosPartes[0]||'General');
-  const np={
-    id:'prt-'+uid(),codigo:siguienteCodigoParte(),apartado:apDef,modo:'diario',fecha:hoy,fechaFin:hoy,
-    agendaId:'',clienteId:'',cliente:'',contacto:'',obra:'',ubicacion:'',
-    yoEnObra:true,mostrarPrecios:true,descripcion:'',
-    fechaMantenimiento:hoy,tareasMantenimiento:'',proximoMantenimiento:'',
-    sintomaAveria:'',causaAveria:'',solucionAveria:'',
-    km:0,
-    materiales:[{concepto:'',unidades:1,precio:0}],
-    trabajadores:[{trabId:tr0.id,nombre:tr0.nombre,horas:8,sinAlmuerzo:false,sumarAlmuerzo:false,dieta:'',nocturna:false,festivo:false,precioHora:calcValorHoraOrdinaria()}],
-    firmanteCliente:'',firmaCliente:'',firmanteTrabajador:tr0.nombre,firmaTrabajador:''
-  };
-  D.partes.unshift(np);PRT_SEL=np.id;guardar();pintaPartes();
-  toast('Parte '+np.codigo+' ('+apDef+') creado ✓');
-}
-function seleccionarParte(id){const pPrev=D.partes.find(x=>x.id===PRT_SEL);if(pPrev&&$('prtCod')){capturarParte(pPrev);guardar()}PRT_SEL=id;pintaPartes()}
-
-function renderBloqueEspecificoParte(p,apActual){
-  const apLower=String(apActual||'').toLowerCase();
-  if(apLower.includes('manten')){
-    return '<div class="sub-card" style="border-color:rgba(56,189,248,.4)">'+
-      '<div class="badge b-info" style="margin-bottom:6px">🔧 FICHA DE MANTENIMIENTO</div>'+
-      '<div class="grid2">'+
-        '<div><label>Fecha en que se hizo el mantenimiento</label><input id="prtFechaMant" type="date" value="'+ha(p.fechaMantenimiento||p.fecha||hoyStr())+'"></div>'+
-        '<div><label>Próximo mantenimiento previsto</label><input id="prtProxMant" type="date" value="'+ha(p.proximoMantenimiento||'')+'"></div>'+
-      '</div>'+
-      '<label>Qué mantenimiento se ha hecho / revisión pendiente</label>'+
-      '<textarea id="prtTareasMant" placeholder="Ej: Limpieza de filtros, apriete de bornes, revisión de presiones...">'+hh(p.tareasMantenimiento||'')+'</textarea>'+
-    '</div>';
-  }
-  if(apLower.includes('aver')){
-    return '<div class="sub-card" style="border-color:rgba(244,63,94,.45)">'+
-      '<div class="badge b-bad" style="margin-bottom:6px">🚨 FICHA DE AVERÍA</div>'+
-      '<label>Fallo / síntoma de la avería</label>'+
-      '<input id="prtSintomaAv" value="'+ha(p.sintomaAveria||'')+'" placeholder="Ej: No arranca, salta el diferencial, fuga...">'+
-      '<div class="grid2" style="margin-top:6px">'+
-        '<div><label>Causa detectada</label><input id="prtCausaAv" value="'+ha(p.causaAveria||'')+'" placeholder="Ej: Contactor quemado, derivación..."></div>'+
-        '<div><label>Solución / reparación aplicada</label><input id="prtSolucionAv" value="'+ha(p.solucionAveria||'')+'" placeholder="Ej: Sustitución de pieza y prueba..."></div>'+
-      '</div>'+
-    '</div>';
-  }
-  return '';
-}
-
-function abrirParteParaVer(id){
-  const p=D.partes.find(x=>x.id===id);if(!p)return;
-  if(PRT_SEL===id && $('prtCod'))capturarParte(p);
-  guardar();
-  const apActual=p.apartado||'General',apLower=apActual.toLowerCase();
-  const tot=calcTotalesParte(p),verPre=p.mostrarPrecios!==false;
-  const trabRows=(p.trabajadores||[]).map(t=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(t.nombre)+'</b> · '+fmtH(aplicarReglaAlmuerzoHoras(+t.horas||0,!!(t.sinAlmuerzo||t.sumarAlmuerzo)))+' · '+dietaTxt(t.dieta)+'</div>'+(verPre?'<b>'+fmtE((+t.precioHora||calcValorHoraOrdinaria())*aplicarReglaAlmuerzoHoras(+t.horas||0,!!(t.sinAlmuerzo||t.sumarAlmuerzo)))+'</b>':'')+'</div>').join('')||'<div class="sub">Sin trabajadores.</div>';
-  const matRows=(p.materiales||[]).map(m=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(m.concepto||'-')+'</b> · '+(+m.unidades||0)+' ud</div>'+(verPre?'<b>'+fmtE((+m.unidades||0)*(+m.precio||0))+'</b>':'')+'</div>').join('')||'<div class="sub">Sin materiales.</div>';
-  const detalleEspecialHtml=apLower.includes('manten')
-    ? '<h3>Datos de mantenimiento</h3><div class="sub-card" style="margin-top:4px;font-size:13px"><div><b>Fecha mantenimiento:</b> '+fdl(p.fechaMantenimiento||p.fecha)+'</div>'+(p.proximoMantenimiento?'<div style="margin-top:4px"><b>Próximo mantenimiento:</b> '+fdl(p.proximoMantenimiento)+'</div>':'')+(p.tareasMantenimiento?'<div style="margin-top:6px;white-space:pre-line"><b>Trabajos de mantenimiento:</b>\n'+hh(p.tareasMantenimiento)+'</div>':'')+'</div>'
-    : (apLower.includes('aver')
-      ? '<h3>Datos de avería</h3><div class="sub-card" style="margin-top:4px;font-size:13px">'+(p.sintomaAveria?'<div><b>Síntoma / fallo:</b> '+hh(p.sintomaAveria)+'</div>':'')+(p.causaAveria?'<div style="margin-top:4px"><b>Causa:</b> '+hh(p.causaAveria)+'</div>':'')+(p.solucionAveria?'<div style="margin-top:4px"><b>Solución:</b> '+hh(p.solucionAveria)+'</div>':'')+'</div>'
-      : '');
-  const sigsHtml='<div class="grid2" style="margin-top:10px">'+
-    '<div class="sub-card" style="text-align:center"><div class="badge b-info">FIRMA TRABAJADOR</div><div style="margin:6px 0">'+hh(p.firmanteTrabajador||'-')+'</div>'+(p.firmaTrabajador?'<img src="'+ha(p.firmaTrabajador)+'" style="max-height:70px;max-width:100%;background:#fff;border-radius:8px;padding:4px">':'<div class="sub" style="margin:0;font-size:11.5px">Sin firma</div>')+'</div>'+
-    '<div class="sub-card" style="text-align:center"><div class="badge b-ok">FIRMA CLIENTE</div><div style="margin:6px 0">'+hh(p.firmanteCliente||'-')+'</div>'+(p.firmaCliente?'<img src="'+ha(p.firmaCliente)+'" style="max-height:70px;max-width:100%;background:#fff;border-radius:8px;padding:4px">':'<div class="sub" style="margin:0;font-size:11.5px">Sin firma</div>')+'</div>'+
-  '</div>';
-
-  abrirModalConAtras('Parte '+p.codigo,
-    '<div class="card">'+
-      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+logoSvg()+'<div style="min-width:0"><b>'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</b><div class="sub" style="text-align:left;margin:0;font-size:12px">'+fdl(p.fecha)+(p.modo==='semanal'?' → '+fdl(p.fechaFin):'')+' · '+hh(p.codigo)+' · '+hh(apActual)+'</div></div></div>'+
-      '<div class="list-item" style="padding:6px 2px"><span style="color:var(--sub);font-size:12.5px">Cliente</span><b>'+hh(p.cliente||'-')+'</b></div>'+
-      '<div class="list-item" style="padding:6px 2px"><span style="color:var(--sub);font-size:12.5px">Obra</span><b>'+hh(p.obra||'-')+'</b></div>'+
-      (p.contacto?'<div class="list-item" style="padding:6px 2px"><span style="color:var(--sub);font-size:12.5px">Contacto</span><b>'+hh(p.contacto)+'</b></div>':'')+
-      (p.ubicacion?'<div class="list-item" style="padding:6px 2px"><span style="color:var(--sub);font-size:12.5px">Ubicación</span><b>'+hh(p.ubicacion)+'</b></div>':'')+
-      detalleEspecialHtml+
-      '<h3>Descripción</h3><div class="sub-card" style="margin-top:4px;white-space:pre-line;font-size:13px">'+hh(p.descripcion||'-')+'</div>'+
-      '<h3>Trabajadores</h3>'+trabRows+
-      '<h3>Materiales</h3>'+matRows+
-      (verPre?'<div class="tot-box"><div class="tot-cell"><small>Mano obra</small><b>'+fmtE(tot.totalManoObraEur)+'</b></div><div class="tot-cell"><small>Materiales</small><b>'+fmtE(tot.totalMat)+'</b></div><div class="tot-cell"><small>Km ('+(+p.km||0)+')</small><b>'+fmtE(tot.totalKmEur)+'</b></div><div class="tot-cell"><small>Total + IVA</small><b style="color:#86efac">'+fmtE(tot.granTotal)+'</b></div></div>':'')+
-      sigsHtml+
-      '<div class="grid2" style="margin-top:12px">'+
-        '<button type="button" class="btn pri" onclick="descargarArchivoParteHtml(D.partes.find(x=>x.id===\''+ha(p.id)+'\'))">⬇️ Descargar / Imprimir HTML</button>'+
-        '<button type="button" class="btn ok" onclick="compartirParte(\''+ha(p.id)+'\')">📤 Compartir</button>'+
-      '</div>'+
-    '</div>'
-  );
-}
-
-function borrarParte(id){askConfirm('¿Eliminar este parte?',()=>{D.partes=D.partes.filter(x=>x.id!==id);if(PRT_SEL===id)PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();pintaPartes()})}
-function guardarParte(){const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;capturarParte(p);guardar();pintaPartes();toast('Parte '+p.codigo+' guardado en "'+p.apartado+'" ✓')}
-function addTrabajadorAParte(){const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;capturarParte(p);const tr0=D.trabajadores[0]||{id:'',nombre:'Operario'};p.trabajadores.push({trabId:tr0.id,nombre:tr0.nombre,horas:8,sinAlmuerzo:false,sumarAlmuerzo:false,dieta:'',nocturna:false,festivo:false,precioHora:calcValorHoraOrdinaria()});guardar();pintaPartes()}
-function delTrabajadorDeParte(idx){const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;capturarParte(p);p.trabajadores.splice(idx,1);guardar();pintaPartes()}
-function updTrabajadorParte(idx,campo,val){const p=D.partes.find(x=>x.id===PRT_SEL);if(!p||!p.trabajadores[idx])return;const row=p.trabajadores[idx];if(campo==='trabId'){const found=D.trabajadores.find(t=>t.id===val);row.trabId=val;if(found){row.nombre=found.nombre}}else if(campo==='horas'||campo==='precioHora')row[campo]=Math.max(0,parseFloat(String(val||'0').replace(',','.'))||0);else if(campo==='sinAlmuerzo'||campo==='sumarAlmuerzo'||campo==='nocturna'||campo==='festivo')row[campo]=!!val;else row[campo]=val;guardar();pintaPartes()}
-function addMaterialAParte(){const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;capturarParte(p);p.materiales.push({concepto:'',unidades:1,precio:0});guardar();pintaPartes()}
-function delMaterialDeParte(idx){const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;capturarParte(p);p.materiales.splice(idx,1);guardar();pintaPartes()}
-function updMaterialParte(idx,campo,val){const p=D.partes.find(x=>x.id===PRT_SEL);if(!p||!p.materiales[idx])return;const m=p.materiales[idx];if(campo==='unidades'||campo==='precio')m[campo]=Math.max(0,parseFloat(String(val||'0').replace(',','.'))||0);else m[campo]=val;guardar();pintaPartes()}
-function initFirmaCanvas(canvasId,campoFirma){const cv=$(canvasId);if(!cv)return;const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);if(p[campoFirma]){const im=new Image();im.onload=()=>ctx.drawImage(im,0,0,cv.width,cv.height);im.src=p[campoFirma]}let drawing=false,lastX=0,lastY=0;const pos=ev=>{const rect=cv.getBoundingClientRect(),cx=ev.touches&&ev.touches[0]?ev.touches[0].clientX:ev.clientX,cy=ev.touches&&ev.touches[0]?ev.touches[0].clientY:ev.clientY;return {x:((cx-rect.left)/Math.max(1,rect.width))*cv.width,y:((cy-rect.top)/Math.max(1,rect.height))*cv.height}};const start=ev=>{ev.preventDefault();drawing=true;const pt=pos(ev);lastX=pt.x;lastY=pt.y};const move=ev=>{if(!drawing)return;ev.preventDefault();const pt=pos(ev);ctx.strokeStyle='#0f172a';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(lastX,lastY);ctx.lineTo(pt.x,pt.y);ctx.stroke();lastX=pt.x;lastY=pt.y};const end=()=>{if(!drawing)return;drawing=false;p[campoFirma]=cv.toDataURL('image/png');guardar()};cv.onmousedown=start;cv.onmousemove=move;window.addEventListener('mouseup',end);cv.ontouchstart=start;cv.ontouchmove=move;cv.ontouchend=end}
-function limpiarFirma(canvasId,campoFirma){const p=D.partes.find(x=>x.id===PRT_SEL);if(!p)return;p[campoFirma]='';const cv=$(canvasId);if(cv)cv.getContext('2d').clearRect(0,0,cv.width,cv.height);guardar();toast('Firma borrada')}
-
-function construirHtmlParteImprimible(p){
-  const tot=calcTotalesParte(p),verPre=p.mostrarPrecios!==false,apActual=p.apartado||'General',apLower=apActual.toLowerCase();
-  const logoImg=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Logo" style="width:100%;height:100%;object-fit:contain;display:block">':'<div style="width:100%;height:100%;background:#1b365d;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px">⚡</div>';
-  const extraDoc = apLower.includes('manten')
-    ? ('\nFecha mantenimiento: '+fdl(p.fechaMantenimiento||p.fecha)+(p.proximoMantenimiento?'\nPróximo mantenimiento: '+fdl(p.proximoMantenimiento):'')+(p.tareasMantenimiento?'\nTrabajos mantenimiento: '+p.tareasMantenimiento:''))
-    : (apLower.includes('aver')
-      ? ((p.sintomaAveria?'\nSíntoma avería: '+p.sintomaAveria:'')+(p.causaAveria?'\nCausa: '+p.causaAveria:'')+(p.solucionAveria?'\nSolución: '+p.solucionAveria:''))
-      : '');
-  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Parte '+hh(p.codigo)+'</title><style>'+
-    '*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#161d26;background:#eef2f6;font-size:11px;line-height:1.35}'+
-    '.sheet{width:210mm;min-height:297mm;margin:0 auto;padding:10mm 12mm;background:#fff;display:flex;flex-direction:column;justify-content:space-between}'+
-    '.top-part{display:flex;flex-direction:column;gap:9px}.hdr{display:grid;grid-template-columns:1.4fr 0.9fr;gap:12px;border-bottom:2px solid #283342;padding-bottom:9px;align-items:stretch}'+
-    '.my-data{display:flex;align-items:center;gap:14px}.logo-big{width:108px;height:108px;flex-shrink:0;border:1.5px solid #283342;background:#f8fafc;padding:4px;overflow:hidden}'+
-    '.my-info h1{font-size:15px;color:#1b365d;margin-bottom:3px}.my-info p{font-size:10.5px;margin-bottom:2px}'+
-    '.meta-box{border:1.5px solid #283342;background:#f3f6f9;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px}'+
-    '.meta-box .t{font-size:13px;font-weight:700;color:#1b365d;border-bottom:1px solid #cbd5e1;padding-bottom:3px;margin-bottom:2px;text-transform:uppercase}'+
-    '.meta-box .r{display:flex;justify-content:space-between;gap:8px;font-size:10.5px}.cli-box{border:1.5px solid #283342;padding:7px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:10.5px}'+
-    '.box{border:1.5px solid #283342}.box-h{background:#f3f6f9;border-bottom:1.5px solid #283342;padding:4px 10px;font-size:10.5px;font-weight:700;text-transform:uppercase;color:#1b365d}'+
-    '.box-b{padding:8px 10px;min-height:66px;white-space:pre-line;font-size:10.5px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #283342;padding:4px 7px;font-size:10.5px;text-align:left}'+
-    'th{background:#f3f6f9;font-weight:700}.num{text-align:right;white-space:nowrap}.fixed-bottom{margin-top:10px;padding-top:6px;display:flex;flex-direction:column;gap:9px;break-inside:avoid;page-break-inside:avoid}'+
-    '.tot-wrap{display:flex;justify-content:flex-end}.tot-tbl{width:265px;border:1.5px solid #283342}.tot-tbl tr.grand td{background:#f3f6f9;font-weight:700;font-size:12px;color:#1b365d;border-top:1.5px solid #283342}'+
-    '.sigs{display:grid;grid-template-columns:1fr 1fr;gap:14px}.sig-card{border:1.5px solid #283342;padding:7px 10px;height:96px;display:flex;flex-direction:column;justify-content:space-between}'+
-    '.sig-lbl{font-size:10px;font-weight:700;text-transform:uppercase;color:#475569}.sig-img{max-height:52px;max-width:160px;object-fit:contain}'+
-    '.sig-foot{border-top:1px solid #283342;padding-top:3px;font-size:10px;color:#475569;display:flex;justify-content:space-between}'+
-    '@page{size:A4 portrait;margin:10mm 12mm}@media print{body{background:#fff}.no-print{display:none!important}.sheet{width:100%;min-height:calc(297mm - 20mm);height:calc(297mm - 20mm);margin:0;padding:0}}'+
-    '</style></head><body>'+
-    '<div class="no-print" style="width:210mm;margin:10px auto;display:flex;justify-content:space-between"><button onclick="history.back()" style="padding:8px 14px;font-size:13px;font-weight:700;background:#334155;color:#fff;border:0;border-radius:5px;cursor:pointer">‹ Atrás</button><button onclick="window.print()" style="padding:8px 16px;font-size:13px;font-weight:700;background:#1b365d;color:#fff;border:0;border-radius:5px;cursor:pointer">🖨️ Imprimir / Guardar PDF</button></div>'+
-    '<div class="sheet"><div class="top-part"><header class="hdr"><div class="my-data"><div class="logo-big">'+logoImg+'</div><div class="my-info"><h1>'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</h1>'+(D.perfil.nom?'<p><b>Responsable:</b> '+hh(D.perfil.nom)+'</p>':'')+(D.perfil.cif?'<p><b>CIF/NIF:</b> '+hh(D.perfil.cif)+'</p>':'')+(D.perfil.tel?'<p><b>Tel.:</b> '+hh(D.perfil.tel)+'</p>':'')+(D.perfil.dir?'<p><b>Dirección:</b> '+hh(D.perfil.dir)+'</p>':'')+'</div></div><div class="meta-box"><div class="t">Parte · '+hh(apActual)+'</div><div class="r"><b>Código:</b><span>'+hh(p.codigo)+'</span></div><div class="r"><b>Apartado:</b><span>'+hh(apActual)+'</span></div><div class="r"><b>Fecha:</b><span>'+fdl(p.fecha)+(p.modo==='semanal'?' → '+fdl(p.fechaFin):'')+'</span></div><div class="r"><b>Obra:</b><span>'+hh(p.obra||'-')+'</span></div></div></header><section class="cli-box"><div><b>Cliente:</b> '+hh(p.cliente||'-')+'</div><div><b>Contacto:</b> '+hh(p.contacto||'-')+'</div><div style="grid-column:1 / -1"><b>Ubicación:</b> '+hh(p.ubicacion||'-')+'</div></section><section class="box"><div class="box-h">Descripción ('+hh(apActual)+')</div><div class="box-b">'+hh((p.descripcion||'-')+extraDoc)+'</div></section><section class="box"><div class="box-h">Trabajadores</div><table><thead><tr><th>Nombre</th><th>Horas</th><th>Dieta</th>'+(verPre?'<th class="num">Tarifa</th>':'')+'</tr></thead><tbody>'+(p.trabajadores||[]).map(t=>'<tr><td>'+hh(t.nombre)+'</td><td>'+fmtH(aplicarReglaAlmuerzoHoras(+t.horas||0,!!(t.sinAlmuerzo||t.sumarAlmuerzo)))+'</td><td>'+dietaTxt(t.dieta)+'</td>'+(verPre?'<td class="num">'+fmtE(t.precioHora||calcValorHoraOrdinaria())+'/h</td>':'')+'</tr>').join('')+'</tbody></table></section><section class="box"><div class="box-h">Materiales</div><table><thead><tr><th>Concepto</th><th>Unidades</th>'+(verPre?'<th class="num">Precio</th><th class="num">Subtotal</th>':'')+'</tr></thead><tbody>'+(p.materiales||[]).map(m=>'<tr><td>'+hh(m.concepto||'-')+'</td><td>'+(+m.unidades||0)+'</td>'+(verPre?'<td class="num">'+fmtE(m.precio||0)+'</td><td class="num">'+fmtE((+m.unidades||0)*(+m.precio||0))+'</td>':'')+'</tr>').join('')+'</tbody></table></section></div><footer class="fixed-bottom">'+(verPre?'<div class="tot-wrap"><table class="tot-tbl"><tbody><tr><td>Mano de obra</td><td class="num">'+fmtE(tot.totalManoObraEur)+'</td></tr><tr><td>Materiales</td><td class="num">'+fmtE(tot.totalMat)+'</td></tr><tr><td>Km ('+(+p.km||0)+' km)</td><td class="num">'+fmtE(tot.totalKmEur)+'</td></tr><tr><td>Dietas</td><td class="num">'+fmtE(tot.totalDietasEur)+'</td></tr><tr><td>Base imponible</td><td class="num">'+fmtE(tot.baseImponible)+'</td></tr><tr><td>IVA (21%)</td><td class="num">'+fmtE(tot.ivaEur)+'</td></tr><tr class="grand"><td>TOTAL</td><td class="num">'+fmtE(tot.granTotal)+'</td></tr></tbody></table></div>':'<div class="tot-wrap"><table class="tot-tbl"><tbody><tr><td>Km</td><td class="num">'+(+p.km||0)+' km</td></tr></tbody></table></div>')+'<div class="sigs"><div class="sig-card"><div class="sig-lbl">Firma trabajador</div><div>'+(p.firmaTrabajador?'<img class="sig-img" src="'+p.firmaTrabajador+'">':'')+'</div><div class="sig-foot"><span>'+hh(p.firmanteTrabajador||'')+'</span><span></span></div></div><div class="sig-card"><div class="sig-lbl">Firma cliente</div><div>'+(p.firmaCliente?'<img class="sig-img" src="'+p.firmaCliente+'">':'')+'</div><div class="sig-foot"><span>'+hh(p.firmanteCliente||'')+'</span><span></span></div></div></div></footer></div></body></html>';
-}
-function construirTextoParteCompartir(p){
-  const tot=calcTotalesParte(p),verPre=p.mostrarPrecios!==false,apActual=p.apartado||'General',apLower=apActual.toLowerCase();
-  const lineas=['PARTE '+p.codigo+' ('+apActual+')','Fecha: '+fdl(p.fecha)+(p.modo==='semanal'?' al '+fdl(p.fechaFin):''),'Empresa: '+(D.perfil.emp||D.perfil.nom||'-')+(D.perfil.tel?' ('+D.perfil.tel+')':''),'Cliente: '+(p.cliente||'-'),'Obra: '+(p.obra||'-')];
-  if(p.ubicacion)lineas.push('Ubicación: '+p.ubicacion);
-  if(apLower.includes('manten')){
-    lineas.push('Fecha mantenimiento: '+fdl(p.fechaMantenimiento||p.fecha));
-    if(p.tareasMantenimiento)lineas.push('Mantenimiento realizado: '+p.tareasMantenimiento);
-    if(p.proximoMantenimiento)lineas.push('Próximo mantenimiento: '+fdl(p.proximoMantenimiento));
-  }else if(apLower.includes('aver')){
-    if(p.sintomaAveria)lineas.push('Avería / síntoma: '+p.sintomaAveria);
-    if(p.causaAveria)lineas.push('Causa: '+p.causaAveria);
-    if(p.solucionAveria)lineas.push('Solución: '+p.solucionAveria);
-  }
-  if(p.descripcion)lineas.push('Trabajo: '+p.descripcion);
-  if(p.trabajadores&&p.trabajadores.length)lineas.push('Trabajadores: '+p.trabajadores.map(t=>t.nombre+' ('+fmtH(aplicarReglaAlmuerzoHoras(+t.horas||0,!!(t.sinAlmuerzo||t.sumarAlmuerzo)))+')').join(', '));
-  if(p.materiales&&p.materiales.length){const mats=p.materiales.filter(m=>m.concepto).map(m=>m.concepto+' x'+(+m.unidades||0));if(mats.length)lineas.push('Materiales: '+mats.join(', '))}
-  lineas.push('Horas totales: '+fmtH(tot.totalHoras)+' · Km: '+(+p.km||0)+' km');
-  if(verPre)lineas.push('Importe total: '+fmtE(tot.granTotal));
-  return lineas.join('\n');
-}
-function descargarArchivoParteHtml(p){if(!p)return;const blob=new Blob([construirHtmlParteImprimible(p)],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Parte-'+(p.codigo||'trabajo')+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-async function compartirParte(id){
-  const p=D.partes.find(x=>x.id===(id||PRT_SEL));if(!p)return;capturarParte(p);guardar();
-  const txt=construirTextoParteCompartir(p),archivo=new File([construirHtmlParteImprimible(p)],'Parte-'+(p.codigo||'trabajo')+'.html',{type:'text/html'});
-  if(navigator.share){try{if(navigator.canShare&&navigator.canShare({files:[archivo]})){await navigator.share({title:'Parte '+p.codigo,text:txt,files:[archivo]});toast('Parte compartido ✓');return}await navigator.share({title:'Parte '+p.codigo,text:txt});descargarArchivoParteHtml(p);toast('Compartido y descargado ✓');return}catch(e){if(e&&e.name==='AbortError')return}}
-  descargarArchivoParteHtml(p);toast('Archivo descargado ✓');
-}
-function renderListaPartesFiltrada(){
-  const box=$('prtListaResultados');if(!box)return;const q=PRT_BUSCAR.trim().toLowerCase();
-  const filtrados=D.partes.filter(x=>{
-    const ap=x.apartado||'General';
-    const okAp=(PRT_APARTADO_SEL==='Todos')||(ap.toLowerCase()===PRT_APARTADO_SEL.toLowerCase());
-    const okQ=!q||[x.codigo,x.apartado,x.cliente,x.obra,x.descripcion,x.contacto,x.tareasMantenimiento,x.sintomaAveria].filter(Boolean).join(' ').toLowerCase().includes(q);
-    return okAp&&okQ;
-  });
-  box.innerHTML='<div class="sub" style="margin:6px 0 8px;text-align:left">Mostrando <b>'+filtrados.length+'</b> de '+D.partes.length+' partes</div>'+(filtrados.map(x=>{const tot=calcTotalesParte(x),isSel=x.id===PRT_SEL;return '<div class="list-item'+(isSel?' selected-row':'')+'"><div onclick="seleccionarParte(\''+ha(x.id)+'\')"><b>'+hh(x.codigo)+' · '+hh(x.cliente||'Sin cliente')+'</b> <span class="badge b-info">'+hh(x.apartado||'General')+'</span> '+(isSel?'<span class="badge b-ok">Editando</span>':'')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(x.fecha)+' · '+hh(x.obra||'Sin obra')+' · '+fmtH(tot.totalHoras)+'</div></div><div class="act-row"><button class="view-btn" onclick="abrirParteParaVer(\''+ha(x.id)+'\')">Ver</button><button class="edit-btn" onclick="seleccionarParte(\''+ha(x.id)+'\')">Editar</button><button class="del" onclick="borrarParte(\''+ha(x.id)+'\')">✕</button></div></div>'}).join('')||'<div class="sub">No hay partes que coincidan con el filtro o búsqueda.</div>');
-}
-function pintaPartes(){
-  if(!PRT_SEL&&D.partes.length)PRT_SEL=D.partes[0].id;
-  const p=D.partes.find(x=>x.id===PRT_SEL)||null;let ed='';
-  if(p){
-    const apActual=p.apartado||D.apartadosPartes[0]||'General';
-    asegurarSeccionPersonalizada(D.apartadosPartes,apActual);
-    const tot=calcTotalesParte(p);
-    const cliOpts='<option value="">— Elegir cliente de tu lista —</option>'+D.clientes.map(c=>'<option value="'+ha(c.id)+'"'+(p.clienteId===c.id?' selected':'')+'>'+hh(c.nombre)+'</option>').join('');
-    const obrOpts='<option value="">— Elegir obra de tu lista —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+((p.agendaId===o.id)||(p.obra&&p.obra===o.titulo)?' selected':'')+'>'+hh(o.titulo)+(o.cliente?' ('+hh(o.cliente)+')':'')+'</option>').join('');
-    const trOpts='<option value="">— Operario —</option>'+D.trabajadores.map(tr=>'<option value="'+ha(tr.id)+'">'+hh(tr.nombre)+'</option>').join('');
-    const trabRowsHtml=(p.trabajadores||[]).map((tr,idx)=>'<div class="sub-card"><div class="grid3"><div><label>Trabajador</label><select onchange="updTrabajadorParte('+idx+',\'trabId\',this.value)">'+trOpts+'</select></div><div><label>Nombre</label><input value="'+ha(tr.nombre||'')+'" onchange="updTrabajadorParte('+idx+',\'nombre\',this.value)"></div><div><label>Horas</label><input type="number" step="0.5" value="'+ha(tr.horas||0)+'" onchange="updTrabajadorParte('+idx+',\'horas\',this.value)"></div></div><div class="grid2" style="margin-top:6px"><div><label>Dieta</label><select onchange="updTrabajadorParte('+idx+',\'dieta\',this.value)"><option value=""'+(dt(tr.dieta)===''?' selected':'')+'>Sin dieta</option><option value="m"'+(dt(tr.dieta)==='m'?' selected':'')+'>Media dieta</option><option value="c"'+(dt(tr.dieta)==='c'?' selected':'')+'>Con dieta</option></select></div><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="sw" style="margin:0"><input type="checkbox"'+(tr.sinAlmuerzo?' checked':'')+' onchange="updTrabajadorParte('+idx+',\'sinAlmuerzo\',this.checked)"> Almuerzo</label><button class="del" onclick="delTrabajadorDeParte('+idx+')">Quitar</button></div></div></div>').join('');
-    const matRowsHtml=(p.materiales||[]).map((m,idx)=>'<div class="sub-card"><div class="grid3"><div><label>Material</label><input value="'+ha(m.concepto||'')+'" onchange="updMaterialParte('+idx+',\'concepto\',this.value)"></div><div><label>Unidades</label><input type="number" step="0.01" value="'+ha(m.unidades||0)+'" onchange="updMaterialParte('+idx+',\'unidades\',this.value)"></div><div><label>Precio (€)</label><input type="number" step="0.01" value="'+ha(m.precio||0)+'" onchange="updMaterialParte('+idx+',\'precio\',this.value)"></div></div><div style="margin-top:6px;text-align:right"><button class="del" onclick="delMaterialDeParte('+idx+')">Quitar material</button></div></div>').join('');
-    ed='<div class="card"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px">'+logoSvg()+'<h2 style="margin:0">Editor · '+hh(p.codigo)+'</h2></div>'+
-      '<div class="parte-cabecera-box"><div class="parte-col-izq"><div class="badge b-info">MIS DATOS (IZQUIERDA)</div><div style="margin-top:6px"><b>'+hh(D.perfil.emp||D.perfil.nom||'')+'</b></div>'+(D.perfil.nom?'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(D.perfil.nom)+'</div>':'')+(D.perfil.tel?'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">📞 '+hh(D.perfil.tel)+'</div>':'')+(D.perfil.dir?'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">📍 '+hh(D.perfil.dir)+'</div>':'')+'</div><div class="parte-col-der"><div class="badge b-ok">DATOS DEL CLIENTE (DERECHA)</div><div style="margin-top:6px"><b>'+hh(p.cliente||'Sin cliente seleccionado')+'</b></div><div class="sub" style="text-align:right;margin:2px 0 0;font-size:12px">Obra: '+hh(p.obra||'-')+' · Apartado: '+hh(apActual)+'</div>'+(p.contacto?'<div class="sub" style="text-align:right;margin:2px 0 0;font-size:12px">Contacto: '+hh(p.contacto)+'</div>':'')+(p.ubicacion?'<div class="sub" style="text-align:right;margin:2px 0 0;font-size:12px">Ubicación: '+hh(p.ubicacion)+'</div>':'')+'</div></div>'+
-      '<div class="grid3"><div><label>Apartado</label><select id="prtApSel" onchange="capturarParte(D.partes.find(x=>x.id===PRT_SEL));guardar();pintaPartes()">'+D.apartadosPartes.map(a=>'<option value="'+ha(a)+'"'+(apActual===a?' selected':'')+'>'+hh(a)+'</option>').join('')+'</select></div><div><label>Nuevo apartado (opcional)</label><input id="prtApCustom" placeholder="Ej: Régimen..."></div><div><label>Código</label><input id="prtCod" value="'+ha(p.codigo)+'"></div></div>'+
-      '<div class="grid2" style="margin-top:6px"><div><label>Tipo</label><select id="prtModo" onchange="capturarParte(D.partes.find(x=>x.id===PRT_SEL));guardar();pintaPartes()"><option value="diario"'+(p.modo==='diario'?' selected':'')+'>Diario</option><option value="semanal"'+(p.modo==='semanal'?' selected':'')+'>Semanal (7 días)</option></select></div><div><label>Fecha inicio</label><input id="prtFec" type="date" value="'+ha(p.fecha)+'" onchange="capturarParte(D.partes.find(x=>x.id===PRT_SEL));guardar();pintaPartes()"></div></div>'+
-      '<div class="grid2" style="margin-top:6px"><div><label>Elegir cliente guardado</label><select onchange="seleccionarClienteEnParte(this.value)">'+cliOpts+'</select></div><div><label>Elegir obra guardada</label><select onchange="seleccionarObraEnParte(this.value)">'+obrOpts+'</select></div></div>'+
-      '<div class="grid3"><div><label>Cliente (texto)</label><input id="prtCliNom" value="'+ha(p.cliente||'')+'" placeholder="Escribe o elige arriba"></div><div><label>Contacto cliente</label><input id="prtCliCon" value="'+ha(p.contacto||'')+'"></div><div><label>Obra (texto)</label><input id="prtObr" value="'+ha(p.obra||'')+'" placeholder="Escribe o elige arriba"></div></div>'+
-      '<label>Ubicación de la obra</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="prtUbi" value="'+ha(p.ubicacion||'')+'" placeholder="Dirección o enlace de Maps">'+(p.ubicacion?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+ha(/^https?:/i.test(p.ubicacion)?p.ubicacion:'https://maps.google.com/?q='+encodeURIComponent(p.ubicacion))+'">📍 Mapa</a>':'')+'</div>'+
-      renderBloqueEspecificoParte(p,apActual)+
-      '<div class="grid2"><div><label class="sw"><input id="prtVerPrecios" type="checkbox"'+(p.mostrarPrecios!==false?' checked':'')+'> Mostrar precios</label></div><div><label class="sw"><input id="prtYoEnObra" type="checkbox"'+(p.yoEnObra?' checked':'')+'> Yo en esta obra</label></div></div>'+
-      '<label>Descripción</label><textarea id="prtDesc">'+hh(p.descripcion||'')+'</textarea><label>Kilómetros</label><input id="prtKm" type="number" step="0.5" value="'+ha(p.km||0)+'">'+
-      '<h3>Trabajadores ('+(p.trabajadores||[]).length+')</h3>'+trabRowsHtml+'<button class="btn ghost sm" style="margin-top:8px" onclick="addTrabajadorAParte()">＋ Añadir trabajador</button>'+
-      '<h3>Materiales ('+(p.materiales||[]).length+')</h3>'+matRowsHtml+'<button class="btn ghost sm" style="margin-top:8px" onclick="addMaterialAParte()">＋ Añadir material</button>'+
-      '<h3>Firmas</h3><div class="grid2"><div class="sub-card"><label style="margin-top:0">Firmante cliente</label><input id="prtFirCliNom" value="'+ha(p.firmanteCliente||'')+'"><div class="sig-wrap"><canvas id="sigCli" width="320" height="110"></canvas></div><button class="btn ghost sm" style="margin-top:6px" onclick="limpiarFirma(\'sigCli\',\'firmaCliente\')">Borrar firma cliente</button></div><div class="sub-card"><label style="margin-top:0">Firmante trabajador</label><input id="prtFirTraNom" value="'+ha(p.firmanteTrabajador||'')+'"><div class="sig-wrap"><canvas id="sigTra" width="320" height="110"></canvas></div><button class="btn ghost sm" style="margin-top:6px" onclick="limpiarFirma(\'sigTra\',\'firmaTrabajador\')">Borrar firma trabajador</button></div></div>'+
-      '<div class="tot-box"><div class="tot-cell"><small>Horas</small><b>'+fmtH(tot.totalHoras)+'</b></div><div class="tot-cell"><small>Materiales</small><b>'+fmtE(tot.totalMat)+'</b></div><div class="tot-cell"><small>Km ('+(+p.km||0)+')</small><b>'+fmtE(tot.totalKmEur)+'</b></div><div class="tot-cell"><small>Total + IVA</small><b style="color:#86efac">'+fmtE(tot.granTotal)+'</b></div></div>'+
-      '<button class="btn ok" onclick="guardarParte()">💾 Guardar parte</button><button class="btn ghost" onclick="abrirParteParaVer(\''+ha(p.id)+'\')">👁️ Ver parte</button><button class="btn pri" onclick="compartirParte(\''+ha(p.id)+'\')">📤 Compartir / Descargar</button></div>';
-  }
-  const apChips=['Todos',...D.apartadosPartes].map(ap=>'<button type="button" class="'+(PRT_APARTADO_SEL===ap?' on':'')+'" onclick="PRT_APARTADO_SEL=\''+ha(ap)+'\';renderListaPartesFiltrada();pintaPartes()">'+hh(ap)+'</button>').join('');
-  $('s-partes').innerHTML='<h1>Partes de trabajo</h1><div class="sub">Mantenimiento, avería, instalación o apartados creados por ti.</div><button class="btn pri" onclick="nuevoParte()">＋ Nuevo parte</button><div class="card"><h2>Mis partes ('+D.partes.length+')</h2><input id="prtBuscar" value="'+ha(PRT_BUSCAR)+'" placeholder="🔍 Buscar código, mantenimiento, avería, cliente, obra..." oninput="PRT_BUSCAR=this.value;renderListaPartesFiltrada()"><div class="chips">'+apChips+'</div><div class="grid2" style="margin-top:8px"><div><label>Nuevo apartado en partes</label><input id="prtNuevoApInp" placeholder="Ej: Régimen, Revisión..."></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" style="margin-top:0" onclick="addApartadoParteCustom()">＋ Añadir apartado</button></div></div><div id="prtListaResultados" style="margin-top:8px"></div></div>'+ed;
-  renderListaPartesFiltrada();
-  if(p){initFirmaCanvas('sigCli','firmaCliente');initFirmaCanvas('sigTra','firmaTrabajador')}
-}
-
-/* CLIENTES CON APARTADOS Y EDICIÓN */
-function addApartadoClienteCustom(){
-  const inp=$('cliNuevoApInp');
-  const val=inp?inp.value.trim():'';
-  if(!val)return toast('Escribe el nombre del apartado');
-  asegurarSeccionPersonalizada(D.apartadosClientes,val);
-  CLI_APARTADO_SEL=val;
-  if($('cliAp'))$('cliAp').value=val;
-  guardar();pintaClientes();
-  toast('Apartado "'+val+'" añadido en Clientes ✓');
-}
-function guardarCliente(){
-  const nombre=$('cliNom').value.trim();if(!nombre)return toast('Escribe el nombre');
-  const apCustom=($('cliApCustom')?$('cliApCustom').value.trim():'');
-  const apartado=apCustom || (($('cliAp')?$('cliAp').value:'') || 'General');
-  asegurarSeccionPersonalizada(D.apartadosClientes,apartado);
-  const cif=$('cliCif').value.trim(),contacto=$('cliCon').value.trim(),tel=$('cliTel').value.trim(),dir=$('cliDir').value.trim();
-  if(EDIT_CLIENT_ID){const c=D.clientes.find(x=>x.id===EDIT_CLIENT_ID);if(c){c.apartado=apartado;c.nombre=nombre;c.cif=cif;c.contacto=contacto;c.tel=tel;c.dir=dir}EDIT_CLIENT_ID=null;guardar();pintaClientes();toast('Cliente actualizado ✓');return}
-  D.clientes.unshift({id:'cli-'+uid(),apartado,nombre,cif,contacto,tel,dir});guardar();pintaClientes();toast('Cliente añadido ✓');
-}
-function editarCliente(id){const c=D.clientes.find(x=>x.id===id);if(!c)return;EDIT_CLIENT_ID=id;pintaClientes();scrollTo(0,0)}
-function delCliente(id){askConfirm('¿Eliminar cliente?',()=>{if(EDIT_CLIENT_ID===id)EDIT_CLIENT_ID=null;D.clientes=D.clientes.filter(x=>x.id!==id);guardar();pintaClientes()})}
-function renderListaClientesFiltrada(){
-  const box=$('cliListaResultados');if(!box)return;const q=CLI_BUSCAR.trim().toLowerCase();
-  const filtrados=D.clientes.filter(c=>{
-    const ap=c.apartado||'General';
-    const okAp=(CLI_APARTADO_SEL==='Todos')||(ap.toLowerCase()===CLI_APARTADO_SEL.toLowerCase());
-    const okQ=!q||[c.nombre,c.apartado,c.cif,c.contacto,c.tel,c.dir].filter(Boolean).join(' ').toLowerCase().includes(q);
-    return okAp&&okQ;
-  });
-  box.innerHTML='<div class="sub" style="margin:6px 0 6px;text-align:left">Mostrando <b>'+filtrados.length+'</b> de '+D.clientes.length+' clientes</div>'+(filtrados.map(c=>'<div class="list-item"><div onclick="verClienteFicha(\''+ha(c.id)+'\')"><b>'+hh(c.nombre)+'</b> <span class="badge b-info">'+hh(c.apartado||'General')+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(c.contacto?hh(c.contacto)+' · ':'')+(c.tel?hh(c.tel)+' · ':'')+(c.dir?hh(c.dir):'')+'</div></div><div class="act-row"><button class="view-btn" onclick="verClienteFicha(\''+ha(c.id)+'\')">Ficha</button><button class="edit-btn" onclick="editarCliente(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCliente(\''+ha(c.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin clientes que coincidan.</div>');
-}
-function pintaClientes(){
-  const ed=D.clientes.find(x=>x.id===EDIT_CLIENT_ID)||{apartado:D.apartadosClientes[0]||'General',nombre:'',cif:'',contacto:'',tel:'',dir:''};
-  const apActual=ed.apartado||'General';
-  asegurarSeccionPersonalizada(D.apartadosClientes,apActual);
-  const apChips=['Todos',...D.apartadosClientes].map(ap=>'<button type="button" class="'+(CLI_APARTADO_SEL===ap?' on':'')+'" onclick="CLI_APARTADO_SEL=\''+ha(ap)+'\';renderListaClientesFiltrada();pintaClientes()">'+hh(ap)+'</button>').join('');
-  $('s-clientes').innerHTML='<h1>Clientes</h1><div class="sub">Toca un cliente para abrir su ficha completa o pulsa Editar.</div><div class="card"><h2>'+(EDIT_CLIENT_ID?'Editar cliente':'Nuevo cliente')+'</h2><div class="grid2"><div><label>Apartado</label><select id="cliAp">'+D.apartadosClientes.map(a=>'<option value="'+ha(a)+'"'+(apActual===a?' selected':'')+'>'+hh(a)+'</option>').join('')+'</select></div><div><label>Nuevo apartado (opcional)</label><input id="cliApCustom" placeholder="Ej: Régimen..."></div></div><div class="grid2"><div><label>Nombre</label><input id="cliNom" value="'+ha(ed.nombre)+'"></div><div><label>CIF / NIF</label><input id="cliCif" value="'+ha(ed.cif)+'"></div></div><div class="grid2"><div><label>Contacto</label><input id="cliCon" value="'+ha(ed.contacto)+'"></div><div><label>Teléfono</label><input id="cliTel" value="'+ha(ed.tel)+'"></div></div><label>Dirección</label><input id="cliDir" value="'+ha(ed.dir)+'"><button class="btn pri" onclick="guardarCliente()">'+(EDIT_CLIENT_ID?'💾 Guardar cambios':'＋ Añadir cliente')+'</button>'+(EDIT_CLIENT_ID?'<button class="btn ghost" onclick="EDIT_CLIENT_ID=null;pintaClientes()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Cartera ('+D.clientes.length+')</h2><input id="cliBuscar" value="'+ha(CLI_BUSCAR)+'" placeholder="🔍 Buscar cliente, contacto, teléfono o dirección..." oninput="CLI_BUSCAR=this.value;renderListaClientesFiltrada()"><div class="chips">'+apChips+'</div><div class="grid2" style="margin-top:8px"><div><label>Nuevo apartado en clientes</label><input id="cliNuevoApInp" placeholder="Ej: Régimen..."></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" style="margin-top:0" onclick="addApartadoClienteCustom()">＋ Añadir apartado</button></div></div><div id="cliListaResultados" style="margin-top:8px"></div></div>';
-  renderListaClientesFiltrada();
-}
-
-/* OBRAS Y UBICACIÓN CON APARTADOS */
-function addApartadoObraCustom(){
-  const inp=$('obrNuevoApInp');
-  const val=inp?inp.value.trim():'';
-  if(!val)return toast('Escribe el nombre del apartado');
-  asegurarSeccionPersonalizada(D.apartadosObras,val);
-  OBR_APARTADO_SEL=val;
-  if($('obrAp'))$('obrAp').value=val;
-  guardar();pintaObras();
-  toast('Apartado "'+val+'" añadido en Obras ✓');
-}
-function guardarObra(){
-  const titulo=$('obrTit').value.trim();if(!titulo)return toast('Indica el título');
-  const apCustom=($('obrApCustom')?$('obrApCustom').value.trim():'');
-  const apartado=apCustom || (($('obrAp')?$('obrAp').value:'') || 'Obra');
-  asegurarSeccionPersonalizada(D.apartadosObras,apartado);
-  const cliId=$('obrCli').value,cli=D.clientes.find(c=>c.id===cliId),contacto=$('obrCon').value.trim()||(cli?cli.contacto:''),dir=$('obrDir').value.trim(),ubi=$('obrUbi').value.trim()||(dir?'https://maps.google.com/?q='+encodeURIComponent(dir):'');
-  if(EDIT_OBRA_ID){const o=D.obras.find(x=>x.id===EDIT_OBRA_ID);if(o){o.apartado=apartado;o.tipo=apartado.toLowerCase().includes('aviso')?'aviso':'obra';o.titulo=titulo;o.clienteId=cli?cli.id:'';o.cliente=cli?cli.nombre:$('obrCliTxt').value.trim();o.contacto=contacto;o.dir=dir;o.ubicacion=ubi;o.fecha=$('obrFec').value||o.fecha;o.hora=$('obrHor').value||o.hora;o.estado=$('obrEst').value;o.yoEnObra=!!$('obrYo').checked}EDIT_OBRA_ID=null;guardar();pintaObras();toast('Obra actualizada ✓');return}
-  D.obras.unshift({id:'obr-'+uid(),apartado,tipo:apartado.toLowerCase().includes('aviso')?'aviso':'obra',titulo,clienteId:cli?cli.id:'',cliente:cli?cli.nombre:$('obrCliTxt').value.trim(),contacto,dir,ubicacion:ubi,fecha:$('obrFec').value||hoyStr(),hora:$('obrHor').value||'08:00',estado:$('obrEst').value,yoEnObra:!!$('obrYo').checked});guardar();pintaObras();toast('Obra guardada ✓');
-}
-function editarObra(id){const o=D.obras.find(x=>x.id===id);if(!o)return;EDIT_OBRA_ID=id;pintaObras();scrollTo(0,0)}
-function verObraItem(id){
-  const o=D.obras.find(x=>x.id===id);if(!o)return;
-  verDetalleFichaModal(o.titulo,[
-    {k:'Apartado',v:o.apartado||'Obra'},
-    {k:'Cliente',v:o.cliente},
-    {k:'Contacto',v:o.contacto},
-    {k:'Estado',v:o.estado},
-    {k:'Fecha / Hora',v:fdl(o.fecha)+' '+(o.hora||'')},
-    {k:'Dirección',v:o.dir},
-    {k:'Ubicación',v:o.ubicacion}
-  ],'',()=>editarObra(id));
-}
-function delObra(id){askConfirm('¿Eliminar obra?',()=>{if(EDIT_OBRA_ID===id)EDIT_OBRA_ID=null;D.obras=D.obras.filter(x=>x.id!==id);guardar();pintaObras()})}
-function renderListaObrasFiltrada(){
-  const box=$('obrListaResultados');if(!box)return;const q=OBR_BUSCAR.trim().toLowerCase();
-  const filtradas=D.obras.filter(o=>{
-    const ap=o.apartado||'Obra';
-    const okAp=(OBR_APARTADO_SEL==='Todos')||(ap.toLowerCase()===OBR_APARTADO_SEL.toLowerCase());
-    const okQ=!q||[o.titulo,o.apartado,o.cliente,o.contacto,o.dir,o.estado].filter(Boolean).join(' ').toLowerCase().includes(q);
-    return okAp&&okQ;
-  });
-  box.innerHTML='<div class="sub" style="margin:6px 0 6px;text-align:left">Mostrando <b>'+filtradas.length+'</b> de '+D.obras.length+' obras</div>'+(filtradas.map(o=>{const mapHref=o.ubicacion?(/^https?:/i.test(o.ubicacion)?o.ubicacion:'https://maps.google.com/?q='+encodeURIComponent(o.ubicacion)):(o.dir?'https://maps.google.com/?q='+encodeURIComponent(o.dir):'');return '<div class="list-item"><div onclick="verObraItem(\''+ha(o.id)+'\')"><b>'+hh(o.titulo)+'</b> <span class="badge b-info">'+hh(o.apartado||'Obra')+'</span> <span class="badge '+(o.estado==='En curso'?'b-ok':'b-pen')+'">'+hh(o.estado)+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(o.cliente?hh(o.cliente)+' · ':'')+fdl(o.fecha)+(o.hora?' '+hh(o.hora):'')+(o.dir?' · '+hh(o.dir):'')+'</div>'+renderGraficaPartidasObra(o)+'</div><div class="act-row">'+(mapHref?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+ha(mapHref)+'">📍 Mapa</a>':'')+'<button class="edit-btn" onclick="editarObra(\''+ha(o.id)+'\')">Editar</button><button class="del" onclick="delObra(\''+ha(o.id)+'\')">✕</button></div></div>'}).join('')||'<div class="sub">Sin obras que coincidan.</div>');
-}
-function pintaObras(){
-  const ed=D.obras.find(x=>x.id===EDIT_OBRA_ID)||{apartado:D.apartadosObras[0]||'Obra',titulo:'',clienteId:'',cliente:'',contacto:'',dir:'',ubicacion:'',fecha:hoyStr(),hora:'08:00',estado:'En curso',yoEnObra:true};
-  const apActual=ed.apartado||'Obra';
-  asegurarSeccionPersonalizada(D.apartadosObras,apActual);
-  const apChips=['Todos',...D.apartadosObras].map(ap=>'<button type="button" class="'+(OBR_APARTADO_SEL===ap?' on':'')+'" onclick="OBR_APARTADO_SEL=\''+ha(ap)+'\';renderListaObrasFiltrada();pintaObras()">'+hh(ap)+'</button>').join('');
-  $('s-obras').innerHTML='<h1>Obras y ubicación</h1><div class="sub">Busca por obra, cliente, dirección o apartado, abre el mapa y revisa partidas.</div><div class="card"><h2>'+(EDIT_OBRA_ID?'Editar obra':'Nueva obra')+'</h2><div class="grid2"><div><label>Apartado</label><select id="obrAp">'+D.apartadosObras.map(a=>'<option value="'+ha(a)+'"'+(apActual===a?' selected':'')+'>'+hh(a)+'</option>').join('')+'</select></div><div><label>Nuevo apartado (opcional)</label><input id="obrApCustom" placeholder="Ej: Régimen..."></div></div><div class="grid2"><div><label>Título</label><input id="obrTit" value="'+ha(ed.titulo)+'"></div><div><label>Estado</label><select id="obrEst"><option'+(ed.estado==='En curso'?' selected':'')+'>En curso</option><option'+(ed.estado==='Pendiente'?' selected':'')+'>Pendiente</option><option'+(ed.estado==='Terminada'?' selected':'')+'>Terminada</option></select></div></div><div class="grid2"><div><label>Cliente guardado</label><select id="obrCli"><option value="">—</option>'+D.clientes.map(c=>'<option value="'+ha(c.id)+'"'+(ed.clienteId===c.id?' selected':'')+'>'+hh(c.nombre)+'</option>').join('')+'</select></div><div><label>Cliente (texto)</label><input id="obrCliTxt" value="'+ha(ed.cliente)+'"></div></div><div class="grid2"><div><label>Contacto</label><input id="obrCon" value="'+ha(ed.contacto)+'"></div><div><label>Dirección</label><input id="obrDir" value="'+ha(ed.dir)+'"></div></div><label>Enlace ubicación / Google Maps</label><input id="obrUbi" value="'+ha(ed.ubicacion)+'"><div class="grid2"><div><label>Fecha</label><input id="obrFec" type="date" value="'+ha(ed.fecha)+'"></div><div><label>Hora</label><input id="obrHor" type="time" value="'+ha(ed.hora||'08:00')+'"></div></div><label class="sw"><input id="obrYo" type="checkbox"'+(ed.yoEnObra?' checked':'')+'> Yo en esta obra</label><button class="btn pri" onclick="guardarObra()">'+(EDIT_OBRA_ID?'💾 Guardar cambios':'＋ Guardar obra')+'</button>'+(EDIT_OBRA_ID?'<button class="btn ghost" onclick="EDIT_OBRA_ID=null;pintaObras()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Listado ('+D.obras.length+')</h2><input id="obrBuscar" value="'+ha(OBR_BUSCAR)+'" placeholder="🔍 Buscar obra, cliente, dirección o estado..." oninput="OBR_BUSCAR=this.value;renderListaObrasFiltrada()"><div class="chips">'+apChips+'</div><div class="grid2" style="margin-top:8px"><div><label>Nuevo apartado en obras</label><input id="obrNuevoApInp" placeholder="Ej: Régimen..."></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" style="margin-top:0" onclick="addApartadoObraCustom()">＋ Añadir apartado</button></div></div><div id="obrListaResultados" style="margin-top:8px"></div></div>';
-  renderListaObrasFiltrada();
-}
-
-/* TRABAJADORES */
-function getObrasIdsSeleccionadasEnForm(){return [...document.querySelectorAll('.chk-tra-obra:checked')].map(el=>el.value).filter(Boolean)}
-function guardarTrabajador(){
-  const nombre=$('traNom').value.trim();if(!nombre)return toast('Escribe el nombre');
-  const rol=$('traRol').value.trim()||'Oficial',obrasIds=getObrasIdsSeleccionadasEnForm();
-  if(EDIT_TRAB_ID){const t=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID);if(t){t.nombre=nombre;t.rol=rol;t.obrasIds=obrasIds}EDIT_TRAB_ID=null;D.trabajadoresConfirmacionMes=hoyStr().slice(0,7);guardar();pintaTrabajadores();toast('Trabajador actualizado ✓');return}
-  D.trabajadores.unshift({id:'tr-'+uid(),nombre,rol,obrasIds});D.trabajadoresConfirmacionMes=hoyStr().slice(0,7);guardar();pintaTrabajadores();toast('Trabajador añadido ✓');
-}
-function editarTrabajador(id){const t=D.trabajadores.find(x=>x.id===id);if(!t)return;EDIT_TRAB_ID=id;pintaTrabajadores();scrollTo(0,0)}
-function toggleObraEnTrabajador(trabId,obraId,checked){const t=D.trabajadores.find(x=>x.id===trabId);if(!t)return;if(!Array.isArray(t.obrasIds))t.obrasIds=[];if(checked){if(!t.obrasIds.includes(obraId))t.obrasIds.push(obraId)}else{t.obrasIds=t.obrasIds.filter(x=>x!==obraId)}D.trabajadoresConfirmacionMes=hoyStr().slice(0,7);guardar();pintaTrabajadores();toast('Obras actualizadas ✓')}
-function delTrabajador(id){askConfirm('¿Eliminar trabajador?',()=>{if(EDIT_TRAB_ID===id)EDIT_TRAB_ID=null;D.trabajadores=D.trabajadores.filter(x=>x.id!==id);guardar();pintaTrabajadores()})}
-function pintaTrabajadores(){
-  const ed=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID)||{nombre:'',rol:'',obrasIds:[]},selIds=Array.isArray(ed.obrasIds)?ed.obrasIds:[],comMes=+D.ajustes.comisionTrabajadorMes||30,conObra=getTrabajadoresConObraAsignada();
-  const checksHtml=D.obras.length
-    ? '<div class="trab-check-box">'+D.obras.map(o=>'<label class="trab-check-pill"><input type="checkbox" class="chk-tra-obra" value="'+ha(o.id)+'"'+(selIds.includes(o.id)?' checked':'')+'> <span>'+hh(o.titulo)+'</span></label>').join('')+'</div>'
-    : '<div class="sub" style="margin:4px 0">Sin obras creadas todavía.</div>';
-  $('s-trabajadores').innerHTML='<h1>Trabajadores</h1><div class="sub">Asigna una o varias obras · Cobras <b>'+fmtE(comMes)+'/mes</b> por cada trabajador con obra ('+conObra.length+' activos = <b>'+fmtE(conObra.length*comMes)+'/mes</b>).</div>'+renderRecordatorioMensualTrabajadores()+'<div class="card"><h2>'+(EDIT_TRAB_ID?'Editar trabajador':'Nuevo trabajador')+'</h2><div class="grid2"><div><label>Nombre</label><input id="traNom" value="'+ha(ed.nombre)+'"></div><div><label>Puesto / Rol</label><input id="traRol" value="'+ha(ed.rol)+'"></div></div><label>Obras asignadas (marca una o varias)</label>'+checksHtml+'<button class="btn pri" onclick="guardarTrabajador()">'+(EDIT_TRAB_ID?'💾 Guardar cambios':'＋ Añadir trabajador')+'</button>'+(EDIT_TRAB_ID?'<button class="btn ghost" onclick="EDIT_TRAB_ID=null;pintaTrabajadores()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Equipo ('+D.trabajadores.length+')</h2>'+(D.trabajadores.map(t=>{const tIds=Array.isArray(t.obrasIds)?t.obrasIds:[],tienenObra=tIds.length>0,nombresObras=tIds.map(id=>{const ob=D.obras.find(o=>o.id===id);return ob?ob.titulo:''}).filter(Boolean),checksRow=D.obras.map(o=>'<label class="trab-check-pill" style="padding:4px 8px;font-size:11px"><input type="checkbox"'+(tIds.includes(o.id)?' checked':'')+' onchange="toggleObraEnTrabajador(\''+ha(t.id)+'\',\''+ha(o.id)+'\',this.checked)"> <span>'+hh(o.titulo)+'</span></label>').join('');return '<div class="list-item" style="flex-wrap:wrap"><div style="min-width:190px;flex:1"><b>'+hh(t.nombre)+'</b> · '+hh(t.rol||'')+' '+(tienenObra?'<span class="badge b-ok">+'+fmtE(comMes)+'/mes</span>':'<span class="badge b-pen">Sin obra (0€)</span>')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(nombresObras.length?'Obras: '+hh(nombresObras.join(', ')):'Sin obra asignada')+'</div><div class="trab-check-box" style="margin-top:6px;justify-content:flex-start">'+checksRow+'</div></div><div class="act-row"><button class="edit-btn" onclick="editarTrabajador(\''+ha(t.id)+'\')">Editar</button><button class="del" onclick="delTrabajador(\''+ha(t.id)+'\')">✕</button></div></div>'}).join('')||'<div class="sub">Sin trabajadores.</div>')+'</div>';
-}
-
-/* HERRAMIENTAS RESTAURADAS Y COMPLETAS */
-let HER_TEMP_FOTO='';
-function addApartadoHerramientaCustom(){
-  const inp=$('herNuevoApInp');
-  const val=inp?inp.value.trim():'';
-  if(!val)return toast('Escribe el nombre del apartado');
-  asegurarSeccionPersonalizada(D.apartadosHerramientas,val);
-  HER_APARTADO_SEL=val;
-  if($('herAp'))$('herAp').value=val;
-  guardar();pintaHerramientas();
-  toast('Apartado "'+val+'" añadido en Herramientas ✓');
-}
-function adjuntarFotoHerramientaInput(inp){
-  const f=inp.files[0];if(!f)return;
-  leerArchivoComoImagen(f,imgData=>{
-    HER_TEMP_FOTO=imgData;
-    if($('herFotoPrev'))$('herFotoPrev').innerHTML='<img class="adj-thumb" src="'+ha(HER_TEMP_FOTO)+'">';
-    toast('Foto de herramienta cargada ✓');
-  });
-  inp.value='';
-}
-function guardarHerramienta(){
-  const nombre=$('herNom').value.trim();
-  if(!nombre)return toast('Escribe el nombre de la herramienta');
-  const apCustom=($('herApCustom')?$('herApCustom').value.trim():'');
-  const apartado=apCustom || (($('herAp')?$('herAp').value:'') || 'General');
-  asegurarSeccionPersonalizada(D.apartadosHerramientas,apartado);
-
-  const obraId=$('herObra').value||'';
-  const ob=D.obras.find(o=>o.id===obraId);
-  const obraTitulo=ob?ob.titulo:'';
-  const estado=obraTitulo?'En obra':'Disponible';
-  const cantidad=Math.max(1,parseInt(String($('herCant')&&$('herCant').value||'1'),10)||1);
-  const nota=($('herNota')&&$('herNota').value||'').trim();
-  const foto=HER_TEMP_FOTO||'';
-
-  if(EDIT_HERR_ID){
-    const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);
-    if(h){
-      h.apartado=apartado;h.nombre=nombre;h.cantidad=cantidad;
-      h.estado=estado;h.obraId=ob?ob.id:'';h.obra=obraTitulo;h.nota=nota;
-      if(foto)h.foto=foto;
-    }
-    EDIT_HERR_ID=null;HER_TEMP_FOTO='';
-    guardar();pintaHerramientas();
-    toast('Herramienta actualizada ✓');return;
-  }
-
-  D.herramientas.unshift({
-    id:'her-'+uid(),apartado,nombre,cantidad,estado,
-    obraId:ob?ob.id:'',obra:obraTitulo,nota,foto
-  });
-  HER_TEMP_FOTO='';
-  guardar();pintaHerramientas();
-  toast(obraTitulo?('Herramienta añadida y asignada a '+obraTitulo+' ✓'):('Herramienta añadida a "'+apartado+'" ✓'));
-}
-function asignarObraHerramientaRapida(id,obraId){
-  const h=D.herramientas.find(x=>x.id===id);if(!h)return;
-  const ob=D.obras.find(o=>o.id===obraId);
-  h.obraId=ob?ob.id:'';
-  h.obra=ob?ob.titulo:'';
-  h.estado=ob?'En obra':'Disponible';
-  guardar();pintaHerramientas();
-  toast(ob?('Asignada a '+ob.titulo+' ✓'):'Devuelta a disponible ✓');
-}
-function editarHerramienta(id){
-  const h=D.herramientas.find(x=>x.id===id);if(!h)return;
-  EDIT_HERR_ID=id;HER_TEMP_FOTO=h.foto||'';HER_VISTA='anadir';
-  pintaHerramientas();scrollTo(0,0);
-}
-function verHerramientaItem(id){
-  const h=D.herramientas.find(x=>x.id===id);if(!h)return;
-  verDetalleFichaModal(h.nombre,[
-    {k:'Apartado',v:h.apartado||'General'},
-    {k:'Unidades',v:String(h.cantidad||1)},
-    {k:'Estado',v:h.estado||'Disponible'},
-    {k:'Obra asignada',v:h.obra||'Sin asignar'},
-    {k:'Nota',v:h.nota||'-'}
-  ],h.foto,()=>editarHerramienta(id));
-}
-function delHerramienta(id){
-  askConfirm('¿Eliminar herramienta?',()=>{
-    if(EDIT_HERR_ID===id){EDIT_HERR_ID=null;HER_TEMP_FOTO=''}
-    D.herramientas=D.herramientas.filter(x=>x.id!==id);
-    guardar();pintaHerramientas();
-  });
-}
-function renderListaHerramientasFiltrada(){
-  const box=$('herListaResultados');if(!box)return;
-  const q=HER_BUSCAR.trim().toLowerCase();
-  const filtradas=D.herramientas.filter(h=>{
-    const ap=h.apartado||'General';
-    const okAp=(HER_APARTADO_SEL==='Todos')||(ap.toLowerCase()===HER_APARTADO_SEL.toLowerCase());
-    const okQ=!q||[h.nombre,h.apartado,h.estado,h.obra,h.nota].filter(Boolean).join(' ').toLowerCase().includes(q);
-    return okAp&&okQ;
-  });
-
-  box.innerHTML='<div class="sub" style="margin:6px 0 8px;text-align:left">Mostrando <b>'+filtradas.length+'</b> de '+D.herramientas.length+' herramientas</div>'+
-    (filtradas.map(h=>{
-      const obraSelOpts='<option value="">— Sin obra (Disponible) —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+((h.obraId===o.id)||(h.obra&&h.obra===o.titulo)?' selected':'')+'>'+hh(o.titulo)+'</option>').join('');
-      return '<div class="list-item" style="flex-wrap:wrap">'+
-        '<div style="display:flex;gap:10px;align-items:center;min-width:190px;flex:1" onclick="verHerramientaItem(\''+ha(h.id)+'\')">'+
-          (h.foto?'<img class="adj-thumb" src="'+ha(h.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🛠️</div>')+
-          '<div>'+
-            '<b>'+hh(h.nombre)+'</b> <span class="badge b-info">'+hh(h.apartado||'General')+'</span> <span class="badge '+(h.obra?'b-pen':'b-ok')+'">'+(h.obra?'En obra':'Disponible')+'</span>'+
-            '<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">Cant.: <b>'+(h.cantidad||1)+'</b>'+(h.obra?' · 🏗️ '+hh(h.obra):' · Disponible')+(h.nota?' · '+hh(h.nota):'')+'</div>'+
-          '</div>'+
-        '</div>'+
-        '<div style="width:100%;margin-top:6px"><select style="padding:6px 8px;font-size:12px" onchange="asignarObraHerramientaRapida(\''+ha(h.id)+'\',this.value)">'+obraSelOpts+'</select></div>'+
-        '<div class="act-row" style="margin-top:6px">'+
-          '<button class="view-btn" onclick="verHerramientaItem(\''+ha(h.id)+'\')">Ver</button>'+
-          '<button class="edit-btn" onclick="editarHerramienta(\''+ha(h.id)+'\')">Editar</button>'+
-          '<button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button>'+
-        '</div>'+
-      '</div>';
-    }).join('')||'<div class="sub">No hay herramientas en este apartado o búsqueda.</div>');
-}
-function pintaHerramientas(){
-  if(!Array.isArray(D.herramientas)||!D.herramientas.length){
-    D.herramientas=datosIniciales().herramientas;
-    guardar();
-  }
-  const ed=D.herramientas.find(x=>x.id===EDIT_HERR_ID)||{apartado:D.apartadosHerramientas[0]||'General',nombre:'',cantidad:1,estado:'Disponible',obraId:'',obra:'',nota:'',foto:''};
-  const apActual=ed.apartado||'General';
-  asegurarSeccionPersonalizada(D.apartadosHerramientas,apActual);
-  const fotoActual=HER_TEMP_FOTO||ed.foto||'';
-  const obraOpts='<option value="">— Sin asignar (Disponible) —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+((ed.obraId===o.id)||(ed.obra&&ed.obra===o.titulo)?' selected':'')+'>'+hh(o.titulo)+'</option>').join('');
-
-  const navTabsHtml=
-    '<div class="chips" style="margin-bottom:12px">'+
-      '<button type="button" class="'+(HER_VISTA==='lista'?'on':'')+'" onclick="HER_VISTA=\'lista\';pintaHerramientas()">🛠️ Herramientas ('+D.herramientas.length+')</button>'+
-      '<button type="button" class="'+(HER_VISTA==='anadir'?'on':'')+'" onclick="HER_VISTA=\'anadir\';pintaHerramientas()">➕ Añadir y asignar</button>'+
-    '</div>';
-
-  let cuerpoHtml='';
-  if(HER_VISTA==='anadir'){
-    cuerpoHtml=
-      '<div class="card">'+
-        '<h2>'+(EDIT_HERR_ID?'Editar herramienta':'Añadir herramienta')+'</h2>'+
-        '<div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:6px">'+
-          '<button type="button" class="btn ghost sm" onclick="$(\'fileFotoHerr\').click()">📷 Foto herramienta</button>'+
-          (fotoActual?'<button type="button" class="btn ghost sm" onclick="HER_TEMP_FOTO=\'\';guardar();pintaHerramientas()">Quitar foto</button>':'')+
-          '<div id="herFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Herramienta\')">':'')+'</div>'+
-        '</div>'+
-        '<input type="file" id="fileFotoHerr" accept="image/*" style="display:none" onchange="adjuntarFotoHerramientaInput(this)">'+
-        '<div class="grid3">'+
-          '<div><label>Apartado</label><select id="herAp">'+D.apartadosHerramientas.map(a=>'<option value="'+ha(a)+'"'+(apActual===a?' selected':'')+'>'+hh(a)+'</option>').join('')+'</select></div>'+
-          '<div><label>Nuevo apartado (opcional)</label><input id="herApCustom" placeholder="Ej: Régimen..."></div>'+
-          '<div><label>Cantidad</label><input id="herCant" type="number" min="1" value="'+ha(ed.cantidad||1)+'"></div>'+
-        '</div>'+
-        '<div class="grid2">'+
-          '<div><label>Nombre herramienta</label><input id="herNom" value="'+ha(ed.nombre||'')+'" placeholder="Ej: Taladro, multímetro..."></div>'+
-          '<div><label>Asignar a obra</label><select id="herObra">'+obraOpts+'</select></div>'+
-        '</div>'+
-        '<label>Nota / estado</label>'+
-        '<input id="herNota" value="'+ha(ed.nota||'')+'" placeholder="Ej: Batería cargada, revisada...">'+
-        '<button type="button" class="btn pri" onclick="guardarHerramienta()">'+(EDIT_HERR_ID?'💾 Guardar cambios':'＋ Guardar herramienta')+'</button>'+
-        (EDIT_HERR_ID?'<button type="button" class="btn ghost" onclick="EDIT_HERR_ID=null;HER_TEMP_FOTO=\'\';pintaHerramientas()">Cancelar edición</button>':'')+
-      '</div>';
-  }else{
-    const apChips=['Todos',...D.apartadosHerramientas].map(ap=>'<button type="button" class="'+(HER_APARTADO_SEL===ap?' on':'')+'" onclick="HER_APARTADO_SEL=\''+ha(ap)+'\';renderListaHerramientasFiltrada();pintaHerramientas()">'+hh(ap)+'</button>').join('');
-    cuerpoHtml=
-      '<div class="card">'+
-        '<h2>Inventario y asignación a obras ('+D.herramientas.length+')</h2>'+
-        '<input id="herBuscar" value="'+ha(HER_BUSCAR)+'" placeholder="🔍 Buscar herramienta, obra o apartado..." oninput="HER_BUSCAR=this.value;renderListaHerramientasFiltrada()">'+
-        '<div class="chips">'+apChips+'</div>'+
-        '<div class="grid2" style="margin-top:8px">'+
-          '<div><label>Nuevo apartado en herramientas</label><input id="herNuevoApInp" placeholder="Ej: Régimen..."></div>'+
-          '<div style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" style="margin-top:0" onclick="addApartadoHerramientaCustom()">＋ Añadir apartado</button></div>'+
-        '</div>'+
-        '<div id="herListaResultados" style="margin-top:8px"></div>'+
-      '</div>';
-  }
-
-  $('s-herramientas').innerHTML=
-    '<h1>Herramientas</h1>'+
-    '<div class="sub">Añade herramientas, asígnalas a obras al momento o cámbialas desde el selector.</div>'+
-    navTabsHtml+
-    cuerpoHtml;
-
-  if(HER_VISTA==='lista')renderListaHerramientasFiltrada();
-}
-
-/* INFORMES PINTADOS AL MOMENTO */
-function generarCsvPeriodo(res){const sep=';',filas=[['Concepto','Valor'],['Periodo',res.esTodosMeses?'Todos los meses':res.prefijo],['Tu salario total',res.ingresoPersonal.toFixed(2)],['Salario base',res.baseSalario.toFixed(2)],['Comision trabajadores con obra',res.comisionTrabajadoresMesEur.toFixed(2)],['Horas extra',res.extrasEur.toFixed(2)],['Dietas',res.dietasEur.toFixed(2)],['Plus nocturnas',res.plusNocEur.toFixed(2)],['Plus festivos/findes',res.plusFesEur.toFixed(2)],['Horas totales',res.totalHoras.toFixed(2)],['Facturacion partes',res.facturacionPartes.toFixed(2)],['Gastos y facturas',res.gastosTotales.toFixed(2)]];return filas.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(sep)).join('\n')}
-function descargarCsvInforme(){const res=calcResumenPeriodo(INF_ANUAL?INF_MES.slice(0,4):INF_MES,INF_ANUAL),blob=new Blob([generarCsvPeriodo(res)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Informe-'+(INF_ANUAL?INF_MES.slice(0,4):INF_MES)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-function construirHtmlInformeImprimible(res){
-  const titulo=INF_ANUAL?('Informe anual '+INF_MES.slice(0,4)):('Informe mensual '+INF_MES);
-  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>'+hh(titulo)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{margin:0 0 8px;color:#1d4ed8}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left}th{background:#f1f5f9}.num{text-align:right}@media print{.no-print{display:none}}</style></head><body><div class="no-print" style="margin-bottom:14px"><button onclick="window.print()" style="padding:8px 14px;font-weight:700;cursor:pointer">🖨️ Imprimir / Guardar PDF</button></div><h1>'+hh(titulo)+'</h1><div><b>Empresa:</b> '+hh(D.perfil.emp||D.perfil.nom||'')+'</div><table><thead><tr><th>Concepto</th><th class="num">Importe / Dato</th></tr></thead><tbody><tr><td>Tu salario total</td><td class="num"><b>'+fmtE(res.ingresoPersonal)+'</b></td></tr><tr><td>Salario base</td><td class="num">'+fmtE(res.baseSalario)+'</td></tr><tr><td>Comisión trabajadores con obra ('+res.numTrabajadores+')</td><td class="num">'+fmtE(res.comisionTrabajadoresMesEur)+'</td></tr><tr><td>Horas extra ('+fmtH(res.totalHorasExtra)+')</td><td class="num">'+fmtE(res.extrasEur)+'</td></tr><tr><td>Dietas ('+res.dietasCount+')</td><td class="num">'+fmtE(res.dietasEur)+'</td></tr><tr><td>Plus nocturnas ('+fmtH(res.horasNocturnasTotal)+')</td><td class="num">'+fmtE(res.plusNocEur)+'</td></tr><tr><td>Plus festivos / findes ('+fmtH(res.horasFestFindeTotal)+')</td><td class="num">'+fmtE(res.plusFesEur)+'</td></tr><tr><td>Horas totales</td><td class="num">'+fmtH(res.totalHoras)+'</td></tr><tr><td>Facturación partes</td><td class="num">'+fmtE(res.facturacionPartes)+'</td></tr><tr><td>Gastos y facturas</td><td class="num">'+fmtE(res.gastosTotales)+'</td></tr></tbody></table></body></html>';
-}
-function exportarInformePdf(){const res=calcResumenPeriodo(INF_ANUAL?INF_MES.slice(0,4):INF_MES,INF_ANUAL),w=window.open('','_blank');if(w){w.document.open();w.document.write(construirHtmlInformeImprimible(res));w.document.close();setTimeout(()=>{try{w.print()}catch(e){}},250)}else toast('Permite ventanas emergentes para imprimir/PDF')}
-function pintaInformes(){
-  const res=calcResumenPeriodo(INF_ANUAL?INF_MES.slice(0,4):INF_MES,INF_ANUAL),vac=calcEstadoVacacionesAutomatico();
-  const fichRows=res.fichajesList.map(([dia,arr])=>{const lista=Array.isArray(arr)?arr:(arr?[arr]:[]),hDia=lista.reduce((s,x)=>s+(+x.horas||0),0);return '<div class="list-item"><div><b>'+fdl(dia)+'</b> · '+fmtH(hDia)+' ('+lista.length+' tramo'+(lista.length===1?'':'s')+')</div><span class="badge b-ok">Fichado</span></div>'}).join('');
-  const faltRows=res.ausenciasList.map(a=>'<div class="list-item"><div><b>'+fdl(a.fecha)+' · '+hh(a.motivo)+'</b></div><span class="badge '+(a.justificada?'b-info':'b-bad')+'">'+(a.justificada?'Justificada':'No justificada')+'</span></div>').join('');
-  $('s-informes').innerHTML='<h1>Informes mes y año</h1><div class="sub">Datos recalculados en tiempo real.</div><div class="card"><div class="chips"><button class="'+(!INF_ANUAL?'on':'')+'" onclick="INF_ANUAL=false;pintaInformes()">Mensual</button><button class="'+(INF_ANUAL?'on':'')+'" onclick="INF_ANUAL=true;pintaInformes()">Anual</button></div><label>'+(INF_ANUAL?'Año':'Mes')+'</label>'+(INF_ANUAL?'<input id="infMes" type="number" min="2020" max="2035" value="'+ha(INF_MES.slice(0,4))+'" onchange="INF_MES=pad(this.value||hoyStr().slice(0,4))+INF_MES.slice(4);pintaInformes()">':'<input id="infMes" type="month" value="'+ha(INF_MES)+'" onchange="INF_MES=this.value||hoyStr().slice(0,7);pintaInformes()">')+'<div class="tot-box"><div class="tot-cell"><small>Tu salario</small><b style="color:#86efac">'+fmtE(res.ingresoPersonal)+'</b></div><div class="tot-cell"><small>Comisión trab. ('+res.numTrabajadores+')</small><b style="color:#34d399">'+fmtE(res.comisionTrabajadoresMesEur)+'</b></div><div class="tot-cell"><small>Horas totales</small><b>'+fmtH(res.totalHoras)+'</b></div><div class="tot-cell"><small>Dietas</small><b>'+fmtE(res.dietasEur)+'</b></div></div>'+renderGraficaDesgloseSalario(res)+'<div class="sub-card"><div><b>Días fichados:</b> '+res.diasFichados+' · <b>Tramos:</b> '+res.totalRegFichajes+'</div><div><b>Días faltados:</b> '+res.diasFaltados+' · <b>Vacaciones disp.:</b> '+fmtD(vac.disponibles)+'</div><div><b>Horas extra:</b> '+fmtH(res.totalHorasExtra)+' ('+fmtE(res.extrasEur)+')</div><div><b>Facturación partes:</b> '+fmtE(res.facturacionPartes)+' · <b>Gastos/Facturas:</b> '+fmtE(res.gastosTotales)+'</div></div><button class="btn pri" onclick="exportarInformePdf()">📄 Exportar / Imprimir PDF</button><button class="btn ghost" onclick="descargarCsvInforme()">📊 Descargar CSV</button></div><div class="card"><h2>Días fichados ('+res.fichajesList.length+')</h2>'+(fichRows||'<div class="sub">Sin días fichados en este periodo.</div>')+'<h3>Días faltados ('+res.ausenciasList.length+')</h3>'+(faltRows||'<div class="sub">Sin faltas en este periodo.</div>')+'</div>';
-}
-
-/* PERFIL Y AJUSTES */
-function cambiarFotoPerfilInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{if(!imgData)return toast('No se pudo cargar la foto');D.perfil.fotoPerfil=imgData;guardar();pintaPerfil();toast('Foto de perfil actualizada ✓')});inp.value=''}
-function guardarPerfilAjustes(){
-  D.perfil.nom=$('pNom').value.trim();D.perfil.emp=$('pEmp').value.trim();D.perfil.cif=$('pCif').value.trim();D.perfil.tel=$('pTel').value.trim();D.perfil.mail=$('pMail').value.trim();D.perfil.dir=$('pDir').value.trim();
-  const newUser=($('pUser')?$('pUser').value.trim():'');const newPass=($('pPass')?$('pPass').value:'');
-  if(newUser)D.acceso.usuario=newUser;
-  if(newPass.trim())D.acceso.passHash=hashPassSync(newPass.trim());
-  delete D.acceso.password;
-  const aj=D.ajustes;
-  aj.salarioBaseMes=Math.max(0,parseFloat(String($('aSal').value||'0').replace(',','.'))||0);
-  aj.horasMesReferencia=Math.max(1,parseFloat(String($('aHMes').value||'160').replace(',','.'))||160);
-  aj.jornadaBaseHoras=Math.max(1,parseFloat(String($('aJor').value||'8').replace(',','.'))||8);
-  aj.precioHoraExtra=Math.max(0,parseFloat(String($('aPEx').value||'0').replace(',','.'))||0);
-  aj.plusHoraNocturna=Math.max(0,parseFloat(String($('aPNoc').value||'0').replace(',','.'))||0);
-  aj.plusFestivoFinde=Math.max(0,parseFloat(String($('aPFes').value||'0').replace(',','.'))||0);
-  aj.precioDietaMedia=Math.max(0,parseFloat(String($('aPDm').value||'0').replace(',','.'))||0);
-  aj.precioDietaCompleta=Math.max(0,parseFloat(String($('aPDc').value||'0').replace(',','.'))||0);
-  aj.precioKm=Math.max(0,parseFloat(String($('aPKm').value||'0').replace(',','.'))||0);
-  aj.comisionTrabajadorMes=Math.max(0,parseFloat(String($('aComMes').value||'30').replace(',','.'))||0);
-  aj.almuerzoDescuentoHoras=Math.max(0,parseFloat(String($('aAlmH').value||'0.5').replace(',','.'))||0);
-  aj.vacacionesBaseAnio=Math.max(0,parseFloat(String($('aVacAnio').value||'30').replace(',','.'))||30);
-  aj.descuentoFaltaNoJustificada=Math.max(0,parseFloat(String($('aDescFalta').value||'1').replace(',','.'))||0);
-  aj.avisos={partidas:!!$('avPar').checked,fiestas:!!$('avFie').checked,partesPendientes:!!$('avPrt').checked};
-  guardar();aplicarIconoDocumento();pintaPerfil();toast('Perfil y ajustes guardados ✓');
-}
-function exportarCopia(){const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='copia-partes-'+hoyStr()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Copia descargada ✓')}
-function importarCopia(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const obj=JSON.parse(r.result);if(!obj||typeof obj!=='object')return toast('Archivo no válido');askConfirm('¿Restaurar esta copia y reemplazar los datos actuales?',()=>{D=normalizarDatosCargados(obj);D.acceso.autenticado=true;PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();aplicarIconoDocumento();pintaPerfil();toast('Copia restaurada ✓')})}catch(e){toast('Error al leer JSON')}};r.readAsText(f);inp.value=''}
-function borrarTodoDatos(){askConfirm('¿Borrar todos los datos y empezar de cero?',()=>{try{localStorage.removeItem(K)}catch(e){}D=datosIniciales();D.acceso.autenticado=true;PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();aplicarIconoDocumento();pintaPerfil();toast('Datos reiniciados')})}
-function pintaPerfil(){
-  const p=D.perfil,a=D.ajustes,av=a.avisos||{partidas:true,fiestas:true,partesPendientes:true};
-  $('s-perfil').innerHTML=
-    '<h1>Perfil y ajustes</h1><div class="sub">Datos de empresa, acceso, icono, tarifas, vacaciones y copia de seguridad.</div>'+
-    '<div class="card"><div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px">'+perfilAvatarBoxHtml()+'<div><button type="button" class="btn pri sm" onclick="$(\'fileFotoPerfil\').click()">📷 Cambiar foto perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar</button>':'')+'</div></div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="cambiarFotoPerfilInput(this)"><h2>Datos de empresa</h2><div class="grid2"><div><label>Tu nombre</label><input id="pNom" value="'+ha(p.nom)+'"></div><div><label>Empresa</label><input id="pEmp" value="'+ha(p.emp)+'"></div></div><div class="grid3"><div><label>CIF / NIF</label><input id="pCif" value="'+ha(p.cif)+'"></div><div><label>Teléfono</label><input id="pTel" value="'+ha(p.tel)+'"></div><div><label>Email</label><input id="pMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pDir" value="'+ha(p.dir)+'"></div>'+
-    renderBloqueIconoApp('perfilAppIconInput')+
-    '<div class="card"><h2>Acceso (usuario y contraseña)</h2><div class="grid2"><div><label>Usuario</label><input id="pUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña (vacío = mantener)</label><input id="pPass" type="password" placeholder="••••••••"></div></div></div>'+
-    '<div class="card"><h2>Salario, tarifas, comisiones y vacaciones</h2><div class="grid3"><div><label>Salario base / mes (€)</label><input id="aSal" type="number" step="10" value="'+ha(a.salarioBaseMes)+'"></div><div><label>Horas mes ref.</label><input id="aHMes" type="number" step="1" value="'+ha(a.horasMesReferencia)+'"></div><div><label>Jornada base (h)</label><input id="aJor" type="number" step="0.5" value="'+ha(a.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Precio hora extra (€)</label><input id="aPEx" type="number" step="0.5" value="'+ha(a.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="aPNoc" type="number" step="0.5" value="'+ha(a.plusHoraNocturna)+'"></div><div><label>Plus festivo/finde (€/h)</label><input id="aPFes" type="number" step="0.5" value="'+ha(a.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Media dieta (€)</label><input id="aPDm" type="number" step="0.5" value="'+ha(a.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="aPDc" type="number" step="0.5" value="'+ha(a.precioDietaCompleta)+'"></div><div><label>Precio km (€)</label><input id="aPKm" type="number" step="0.01" value="'+ha(a.precioKm)+'"></div></div><div class="grid3"><div><label>Comisión trab. obra (€/mes)</label><input id="aComMes" type="number" step="1" value="'+ha(a.comisionTrabajadorMes!=null?a.comisionTrabajadorMes:30)+'"></div><div><label>Desc. almuerzo (h)</label><input id="aAlmH" type="number" step="0.25" value="'+ha(a.almuerzoDescuentoHoras)+'"></div><div><label>Vacaciones / año (días)</label><input id="aVacAnio" type="number" step="1" value="'+ha(a.vacacionesBaseAnio!=null?a.vacacionesBaseAnio:30)+'"></div></div><label>Descuento falta sin justificar (días vacac.)</label><input id="aDescFalta" type="number" step="0.5" value="'+ha(a.descuentoFaltaNoJustificada!=null?a.descuentoFaltaNoJustificada:1)+'"><h3>Avisos</h3><label class="sw"><input id="avPar" type="checkbox"'+(av.partidas?' checked':'')+'> Partidas pendientes o casi terminadas</label><label class="sw"><input id="avFie" type="checkbox"'+(av.fiestas?' checked':'')+'> Fiestas y fines de semana próximos</label><label class="sw"><input id="avPrt" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Partes pendientes de firma</label><button class="btn ok" onclick="guardarPerfilAjustes()">💾 Guardar todo</button></div>'+
-    '<div class="card"><h2>Copia de seguridad y sesión</h2><button class="btn pri" onclick="exportarCopia()">⬇️ Exportar copia JSON</button><button class="btn ghost" onclick="$(\'fileImp\').click()">⬆️ Importar copia JSON</button><input type="file" id="fileImp" accept="application/json,.json" style="display:none" onchange="importarCopia(this)"><button class="btn bad" onclick="cerrarSesion()">🚪 Cerrar sesión</button><button class="btn ghost" onclick="borrarTodoDatos()">🗑️ Borrar todos los datos</button></div>';
-}
-
-if($('btnLoginEntrar'))$('btnLoginEntrar').onclick=iniciarSesion;
-if($('btnLoginReset'))$('btnLoginReset').onclick=resetearAccesoOlvidado;
-
-aplicarIconoDocumento();
-if(D.acceso && D.acceso.autenticado){pintaHub();tickReloj();syncLoginOverlay()}
-else{syncLoginOverlay()}
-</script>
-</body>
-</html>
+    
