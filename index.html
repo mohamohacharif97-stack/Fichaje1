@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M22 6 10 22h9l-2 12 13-16h-9z' fill='%23fff'/%3E%3C/svg%3E">
+<link id="dynamicAppleIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M22 6 10 22h9l-2 12 13-16h-9z' fill='%23fff'/%3E%3C/svg%3E">
 <title>Fichaje y Partes Pro</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
 <style>
@@ -317,7 +319,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 <div id="loginOverlay">
   <div class="login-card">
     <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px">
-      <div class="logo-box"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg></div>
+      <div class="logo-box" id="loginLogoBox"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg></div>
       <div style="min-width:0;text-align:left">
         <h1 style="font-size:19px;margin:0;text-align:left">Iniciar sesión</h1>
         <div class="sub" style="margin:0;font-size:12px;text-align:left">Fichaje y Partes Pro</div>
@@ -357,7 +359,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 
 <script>
 const $=id=>document.getElementById(id);
-const K='partes_pro_v21';
+const K='partes_pro_v22';
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
 const pad=n=>String(n).padStart(2,'0');
 const hoyStr=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -614,7 +616,7 @@ function normalizarDatosCargados(raw){
 
 let D=null;
 try{
-  const prevRaw=JSON.parse(localStorage.getItem('partes_pro_v20')||localStorage.getItem('partes_pro_v19')||localStorage.getItem('partes_pro_v18')||localStorage.getItem(K)||'null');
+  const prevRaw=JSON.parse(localStorage.getItem('partes_pro_v21')||localStorage.getItem('partes_pro_v20')||localStorage.getItem('partes_pro_v19')||localStorage.getItem(K)||'null');
   D=prevRaw;
 }catch(e){D=null}
 if(!D||typeof D!=='object'){D=datosIniciales();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
@@ -625,7 +627,7 @@ let CAL_MES=hoyStr().slice(0,7),CAL_DIA_SEL=hoyStr();
 let INF_MES=hoyStr().slice(0,7),INF_ANUAL=false;
 let HUB_SALARIO_ABIERTO=false,HUB_MES_SEL='ALL';
 let EDIT_CLIENT_ID=null,EDIT_OBRA_ID=null,EDIT_TRAB_ID=null,EDIT_HERR_ID=null,EDIT_CAT_ID=null,EDIT_MO_ID=null,EDIT_FAC_ID=null,EDIT_GAS_ID=null;
-let PAR_BUSCAR='',PAR_FILTRO_OBRA='';
+let PAR_BUSCAR='',PAR_FILTRO_OBRA='',PRT_BUSCAR='';
 
 const TIPOS_PERMISO=[
   'Paternidad','Maternidad','Enfermedad','Baja médica','Baja laboral',
@@ -790,6 +792,9 @@ function syncLoginOverlay(){
     ov.classList.remove('hidden');
     if($('lgUser')&&!$('lgUser').value)$('lgUser').value=D.acceso.usuario||'';
     if($('lgPass'))$('lgPass').value='';
+    if($('loginLogoBox'))$('loginLogoBox').innerHTML=D.perfil.logo
+      ?'<img src="'+ha(D.perfil.logo)+'" alt="Logo" style="width:100%;height:100%;object-fit:cover;border-radius:10px">'
+      :'<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg>';
   }
 }
 async function iniciarSesion(){
@@ -800,7 +805,7 @@ async function iniciarSesion(){
   const okPass=(D.acceso.passHash&&(D.acceso.passHash===hSync||D.acceso.passHash===hSha))||(D.acceso.password&&p===D.acceso.password);
   if(okUser&&okPass){
     D.acceso.passHash=hSha;delete D.acceso.password;D.acceso.autenticado=true;
-    guardar();syncLoginOverlay();pintaHub();toast('Sesión iniciada ✓');
+    guardar();syncLoginOverlay();aplicarIconoDocumento();pintaHub();toast('Sesión iniciada ✓');
   }else toast('Usuario o contraseña incorrectos');
 }
 function cerrarSesion(){D.acceso.autenticado=false;guardar();syncLoginOverlay();toast('Sesión cerrada')}
@@ -823,10 +828,36 @@ function verDetalleFichaModal(titulo,lineas,foto,onEditFn){
   const m=$('modal');
   const filas=(lineas||[]).map(l=>'<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">'+hh(l.k)+'</span><b style="font-size:13px;text-align:right">'+hh(l.v||'-')+'</b></div>').join('');
   const fotoHtml=foto?'<div style="margin-top:10px;text-align:center"><img src="'+ha(foto)+'" onclick="verImagenModal(\''+ha(foto)+'\',\''+ha(titulo)+'\')" style="width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#fff;cursor:pointer"><div class="sub" style="margin:4px 0 0;font-size:11px">Toca la imagen para ampliar</div></div>':'';
-  m.innerHTML='<div class="card" style="max-width:480px;width:100%"><h2>'+hh(titulo||'Detalle')+'</h2><div>'+filas+'</div>'+fotoHtml+'<div class="grid2" style="margin-top:10px">'+(onEditFn?'<button class="btn pri" id="mEdit">✏️ Editar</button>':'')+'<button class="btn ghost" id="mClose">Cerrar</button></div></div>';
+  m.innerHTML='<div class="card" style="max-width:520px;width:100%"><h2>'+hh(titulo||'Detalle')+'</h2><div>'+filas+'</div>'+fotoHtml+'<div class="grid2" style="margin-top:10px">'+(onEditFn?'<button class="btn pri" id="mEdit">✏️ Editar</button>':'')+'<button class="btn ghost" id="mClose">Cerrar</button></div></div>';
   m.style.display='flex';
   $('mClose').onclick=()=>{m.style.display='none'};
   if(onEditFn&&$('mEdit'))$('mEdit').onclick=()=>{m.style.display='none';onEditFn()};
+}
+function verClienteFicha(id){
+  const c=D.clientes.find(x=>x.id===id);if(!c)return;
+  const obrasCli=D.obras.filter(o=>o.clienteId===c.id||(o.cliente&&o.cliente.toLowerCase()===c.nombre.toLowerCase()));
+  const partesCli=D.partes.filter(p=>p.clienteId===c.id||(p.cliente&&p.cliente.toLowerCase()===c.nombre.toLowerCase()));
+  const m=$('modal');
+  const obrasHtml=obrasCli.length
+    ? obrasCli.map(o=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(o.titulo)+'</b><div class="sub" style="text-align:left;margin:0;font-size:11.5px">'+fdl(o.fecha)+(o.dir?' · '+hh(o.dir):'')+'</div></div><span class="badge b-info">'+hh(o.estado||'Obra')+'</span></div>').join('')
+    : '<div class="sub" style="margin:4px 0">Sin obras registradas.</div>';
+  const partesHtml=partesCli.length
+    ? partesCli.map(p=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(p.codigo)+'</b> · '+hh(p.obra||'-')+'<div class="sub" style="text-align:left;margin:0;font-size:11.5px">'+fdl(p.fecha)+'</div></div><button class="view-btn" onclick="document.getElementById(\'modal\').style.display=\'none\';seleccionarParte(\''+ha(p.id)+'\');ir(\'partes\')">Abrir</button></div>').join('')
+    : '<div class="sub" style="margin:4px 0">Sin partes registrados.</div>';
+
+  m.innerHTML='<div class="card" style="max-width:540px;width:100%">'+
+    '<h2>Ficha de cliente · '+hh(c.nombre)+'</h2>'+
+    '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">CIF / NIF</span><b>'+hh(c.cif||'-')+'</b></div>'+
+    '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">Persona contacto</span><b>'+hh(c.contacto||'-')+'</b></div>'+
+    '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">Teléfono</span><b>'+(c.tel?'<a href="tel:'+ha(c.tel.replace(/\s+/g,''))+'" style="color:#93c5fd;text-decoration:none">📞 '+hh(c.tel)+'</a>':'-')+'</b></div>'+
+    '<div class="list-item" style="padding:7px 2px"><span style="color:var(--sub);font-size:12.5px">Dirección</span><b>'+hh(c.dir||'-')+'</b></div>'+
+    '<h3>Obras ('+obrasCli.length+')</h3>'+obrasHtml+
+    '<h3>Partes ('+partesCli.length+')</h3>'+partesHtml+
+    '<div class="grid2" style="margin-top:12px"><button class="btn pri" id="mEditCli">✏️ Editar cliente</button><button class="btn ghost" id="mCloseCli">Cerrar</button></div>'+
+  '</div>';
+  m.style.display='flex';
+  $('mCloseCli').onclick=()=>{m.style.display='none'};
+  $('mEditCli').onclick=()=>{m.style.display='none';editarCliente(c.id)};
 }
 function verDocFestivosModal(){
   const doc=D.festivosDoc;if(!doc||!doc.dataUrl)return;
@@ -856,9 +887,22 @@ function ir(n,skipHis){
 }
 function atras(){const prev=HIS.pop();if(!prev)return ir('hub');ir(prev,true)}
 
+function defaultIconSvgHtml(){
+  return '<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg>';
+}
+function defaultIconDataUrl(){
+  return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M22 6 10 22h9l-2 12 13-16h-9z' fill='%23fff'/%3E%3C/svg%3E";
+}
+function aplicarIconoDocumento(){
+  const href=(D && D.perfil && D.perfil.logo) ? D.perfil.logo : defaultIconDataUrl();
+  const fav=$('dynamicFavicon');
+  const appIc=$('dynamicAppleIcon');
+  if(fav)fav.setAttribute('href',href);
+  if(appIc)appIc.setAttribute('href',href);
+}
 function logoSvg(){
   if(D.perfil.logo)return '<div class="logo-box"><img src="'+ha(D.perfil.logo)+'" alt="Logo"></div>';
-  return '<div class="logo-box"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg></div>';
+  return '<div class="logo-box">'+defaultIconSvgHtml()+'</div>';
 }
 function perfilAvatarBtnHtml(){
   if(D.perfil.fotoPerfil)return '<button class="avatar-btn" title="Perfil y ajustes" onclick="ir(\'perfil\')"><img src="'+ha(D.perfil.fotoPerfil)+'" alt="Foto de perfil"></button>';
@@ -871,8 +915,8 @@ function perfilAvatarBoxHtml(){
 
 /* BLOQUE ICONO DE LA APP EN INICIO Y AJUSTES */
 function refrescarPantallaIcono(){
-  if(CUR==='hub')pintaHub();
-  else if(CUR==='perfil')pintaPerfil();
+  aplicarIconoDocumento();
+  if(CUR==='perfil')pintaPerfil();
   else pintaHub();
 }
 function cambiarIconoAppInput(inp){
@@ -900,7 +944,7 @@ function renderBloqueIconoApp(inputId){
     '<h2>Icono de la app</h2>'+
     '<div class="sub" style="margin-bottom:10px">Cambia o restaura la imagen del icono de la aplicación.</div>'+
     '<div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap">'+
-      '<div class="logo-box" style="width:64px;height:64px;border-radius:16px">'+(D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Icono">':'<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg>')+'</div>'+
+      '<div class="logo-box" style="width:64px;height:64px;border-radius:16px">'+(D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Icono">':defaultIconSvgHtml())+'</div>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'+
         '<button type="button" class="btn pri sm" onclick="document.getElementById(\''+ha(fid)+'\').click()">🖼️ Cambiar icono</button>'+
         (D.perfil.logo?'<button type="button" class="btn ghost sm" onclick="restaurarIconoApp()">Restaurar</button>':'')+
@@ -1508,6 +1552,7 @@ function cambiarMesHub(val){
   pintaHub();
 }
 function pintaHub(){
+  aplicarIconoDocumento();
   const hoy=hoyStr(),mesActual=hoy.slice(0,7);
   const periodoHub=HUB_MES_SEL==='ALL'?'ALL':HUB_MES_SEL;
   const res=calcResumenPeriodo(periodoHub,false);
@@ -1586,7 +1631,7 @@ function pintaHub(){
       '<button class="tl" style="--a:#e11d48;--b:#f97316" onclick="ir(\'gastos\')"><div class="ic">💶</div><span class="bd">'+D.gastos.length+'</span><b>Km, parking y recibos</b><small>Ver, editar y escanear</small><i class="gl">💶</i></button>'+
       '<button class="tl" style="--a:#0d9488;--b:#2563eb" onclick="ir(\'informes\')"><div class="ic">📈</div><span class="bd">PDF / CSV</span><b>Informes mes/año</b><small>Pintado al momento</small><i class="gl">📈</i></button>'+
       '<button class="tl" style="--a:#d97706;--b:#ea580c" onclick="ir(\'obras\')"><div class="ic">📍</div><span class="bd">'+D.obras.length+'</span><b>Obras y ubicación</b><small>Editar, mapa y partidas</small><i class="gl">📍</i></button>'+
-      '<button class="tl" style="--a:#0ea5e9;--b:#2563eb" onclick="ir(\'clientes\')"><div class="ic">🏢</div><span class="bd">'+D.clientes.length+'</span><b>Clientes</b><small>Crear, editar y borrar</small><i class="gl">🏢</i></button>'+
+      '<button class="tl" style="--a:#0ea5e9;--b:#2563eb" onclick="ir(\'clientes\')"><div class="ic">🏢</div><span class="bd">'+D.clientes.length+'</span><b>Clientes</b><small>Ficha, crear y editar</small><i class="gl">🏢</i></button>'+
       '<button class="tl" style="--a:#059669;--b:#10b981" onclick="ir(\'trabajadores\')"><div class="ic">👷</div><span class="bd">'+D.trabajadores.length+'</span><b>Trabajadores</b><small>30€/mes por cada uno</small><i class="gl">👷</i></button>'+
       '<button class="tl" style="--a:#7c3aed;--b:#a855f7" onclick="ir(\'herramientas\')"><div class="ic">🛠️</div><span class="bd">'+D.herramientas.length+'</span><b>Herramientas</b><small>Ver, editar y fotos</small><i class="gl">🛠️</i></button>'+
     '</div>'+
@@ -2065,14 +2110,23 @@ async function compartirParte(id){
   toast('Archivo del parte descargado ✓');
 }
 
+function renderListaPartesFiltrada(){
+  const box=$('prtListaResultados');if(!box)return;
+  const q=PRT_BUSCAR.trim().toLowerCase();
+  const filtrados=D.partes.filter(x=>{
+    if(!q)return true;
+    return [x.codigo,x.cliente,x.obra,x.descripcion,x.contacto].filter(Boolean).join(' ').toLowerCase().includes(q);
+  });
+  box.innerHTML='<div class="sub" style="margin:6px 0 8px;text-align:left">Mostrando <b>'+filtrados.length+'</b> de '+D.partes.length+' partes</div>'+
+    (filtrados.map(x=>{
+      const tot=calcTotalesParte(x);
+      const isSel=x.id===PRT_SEL;
+      return '<div class="list-item'+(isSel?' selected-row':'')+'"><div onclick="seleccionarParte(\''+ha(x.id)+'\')"><b>'+hh(x.codigo)+' · '+hh(x.cliente||'Sin cliente')+'</b> '+(isSel?'<span class="badge b-ok">Editando</span>':'<span class="badge b-info">'+(x.modo==='semanal'?'Semanal':'Diario')+'</span>')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(x.fecha)+' · '+hh(x.obra||'Sin obra')+' · '+fmtH(tot.totalHoras)+'</div></div><div class="act-row"><button class="view-btn" onclick="abrirParteParaVer(\''+ha(x.id)+'\')">Ver</button><button class="edit-btn" onclick="seleccionarParte(\''+ha(x.id)+'\')">Editar</button><button class="del" onclick="borrarParte(\''+ha(x.id)+'\')">✕</button></div></div>';
+    }).join('')||'<div class="sub">No hay partes que coincidan con la búsqueda.</div>');
+}
 function pintaPartes(){
   if(!PRT_SEL&&D.partes.length)PRT_SEL=D.partes[0].id;
   const p=D.partes.find(x=>x.id===PRT_SEL)||null;
-  const listHtml=D.partes.map(x=>{
-    const tot=calcTotalesParte(x);
-    const isSel=x.id===PRT_SEL;
-    return '<div class="list-item'+(isSel?' selected-row':'')+'"><div onclick="seleccionarParte(\''+ha(x.id)+'\')"><b>'+hh(x.codigo)+' · '+hh(x.cliente||'Sin cliente')+'</b> '+(isSel?'<span class="badge b-ok">Editando</span>':'<span class="badge b-info">'+(x.modo==='semanal'?'Semanal':'Diario')+'</span>')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(x.fecha)+' · '+hh(x.obra||'Sin obra')+' · '+fmtH(tot.totalHoras)+'</div></div><div class="act-row"><button class="view-btn" onclick="abrirParteParaVer(\''+ha(x.id)+'\')">Ver</button><button class="edit-btn" onclick="seleccionarParte(\''+ha(x.id)+'\')">Editar</button><button class="del" onclick="borrarParte(\''+ha(x.id)+'\')">✕</button></div></div>';
-  }).join('');
   let ed='';
   if(p){
     const tot=calcTotalesParte(p);
@@ -2111,7 +2165,12 @@ function pintaPartes(){
       '<div class="grid3"><button class="btn pri" onclick="guardarParte()">💾 Guardar</button><button class="btn ghost" onclick="abrirParteParaVer(\''+ha(p.id)+'\')">👁️ Ver / PDF</button><button class="btn ok" onclick="compartirParte(\''+ha(p.id)+'\')">📤 Compartir</button></div>'+
     '</div>';
   }
-  $('s-partes').innerHTML='<h1>Partes de trabajo</h1><div class="sub">Toca un parte para cargarlo y editarlo, pulsa Ver para abrirlo completo o Compartir para guardarlo.</div><button class="btn pri" onclick="nuevoParte()">＋ Nuevo parte</button><div class="card" style="margin-top:12px"><h2>Guardados ('+D.partes.length+')</h2>'+(listHtml||'<div class="sub">Sin partes.</div>')+'</div>'+ed;
+  $('s-partes').innerHTML=
+    '<h1>Partes de trabajo</h1><div class="sub">Busca por código, cliente u obra, toca un parte para cargarlo y editarlo, o pulsa Ver para abrirlo completo.</div>'+
+    '<button class="btn pri" onclick="nuevoParte()">＋ Nuevo parte</button>'+
+    '<div class="card" style="margin-top:12px"><h2>Guardados ('+D.partes.length+')</h2><input id="prtBuscarInp" value="'+ha(PRT_BUSCAR)+'" placeholder="🔍 Buscar parte por código, cliente, obra o texto..." oninput="PRT_BUSCAR=this.value;renderListaPartesFiltrada()"><div id="prtListaResultados"></div></div>'+
+    ed;
+  renderListaPartesFiltrada();
   if(p){initFirmaCanvas('sigCli','firmaCliente');initFirmaCanvas('sigTra','firmaTrabajador')}
 }
 
@@ -2124,12 +2183,18 @@ function exportarInformeCsv(){const [yCur]=INF_MES.split('-').map(Number);const 
 function exportarInformePdf(){const [yCur]=INF_MES.split('-').map(Number);const prefijo=INF_ANUAL?String(yCur):INF_MES;const res=calcResumenPeriodo(prefijo,INF_ANUAL);const w=window.open('','_blank');if(!w)return toast('Permite ventanas emergentes para PDF');w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Informe '+hh(prefijo)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;text-align:left;font-size:13px}@media print{.no-print{display:none}}</style></head><body><div class="no-print" style="margin-bottom:12px"><button onclick="window.print()" style="padding:10px 16px;font-size:14px">🖨️ Guardar PDF / Imprimir</button></div><h1>Informe '+hh(prefijo)+'</h1><p><b>Salario base:</b> '+fmtE(res.baseSalario)+' · <b>Comisión trabajadores:</b> '+fmtE(res.comisionTrabajadoresMesEur)+' · <b>Extras:</b> '+fmtE(res.extrasEur)+' · <b>Dietas:</b> '+fmtE(res.dietasEur)+' · <b>Nocturnas:</b> '+fmtE(res.plusNocEur)+' · <b>Festivos/Findes:</b> '+fmtE(res.plusFesEur)+'</p><p><b>Total salario personal:</b> '+fmtE(res.ingresoPersonal)+' · <b>Facturación partes:</b> '+fmtE(res.facturacionPartes)+' · <b>Gastos+Facturas:</b> '+fmtE(res.gastosTotales)+'</p><table><thead><tr><th>Fecha</th><th>Obra</th><th>Horas</th><th>Extra</th></tr></thead><tbody>'+res.fichajesList.flatMap(([dia,arr])=>(Array.isArray(arr)?arr:[arr]).filter(Boolean).map(v=>'<tr><td>'+fdl(dia)+'</td><td>'+hh(v.obra||'-')+'</td><td>'+fmtH(v.horas)+'</td><td>'+fmtH(calcHorasExtraFichaje(dia,+v.horas||0,!!v.nocturna,!!v.festivo,+v.horasNocturnas||0,!!v.horasNormales))+'</td></tr>')).join('')+'</tbody></table></body></html>');w.document.close()}
 
 function guardarCliente(){const nombre=$('cliNom').value.trim();if(!nombre)return toast('Escribe el nombre');if(EDIT_CLIENT_ID){const c=D.clientes.find(x=>x.id===EDIT_CLIENT_ID);if(c){c.nombre=nombre;c.cif=$('cliCif').value.trim();c.contacto=$('cliCon').value.trim();c.tel=$('cliTel').value.trim();c.dir=$('cliDir').value.trim()}EDIT_CLIENT_ID=null;toast('Cliente actualizado ✓')}else{D.clientes.push({id:'cli-'+uid(),nombre,cif:$('cliCif').value.trim(),contacto:$('cliCon').value.trim(),tel:$('cliTel').value.trim(),dir:$('cliDir').value.trim()});toast('Cliente añadido ✓')}guardar();pintaClientes()}
-function editarCliente(id){EDIT_CLIENT_ID=id;pintaClientes()}
+function editarCliente(id){EDIT_CLIENT_ID=id;pintaClientes();scrollTo(0,0)}
 function delCliente(id){askConfirm('¿Eliminar cliente?',()=>{if(EDIT_CLIENT_ID===id)EDIT_CLIENT_ID=null;D.clientes=D.clientes.filter(x=>x.id!==id);guardar();pintaClientes()})}
-function pintaClientes(){const ed=D.clientes.find(x=>x.id===EDIT_CLIENT_ID)||{nombre:'',cif:'',contacto:'',tel:'',dir:''};$('s-clientes').innerHTML='<h1>Clientes</h1><div class="card"><h2>'+(EDIT_CLIENT_ID?'Editar cliente':'Nuevo cliente')+'</h2><label>Nombre</label><input id="cliNom" value="'+ha(ed.nombre)+'"><div class="grid2"><div><label>CIF</label><input id="cliCif" value="'+ha(ed.cif)+'"></div><div><label>Contacto</label><input id="cliCon" value="'+ha(ed.contacto)+'"></div></div><div class="grid2"><div><label>Teléfono</label><input id="cliTel" value="'+ha(ed.tel)+'"></div><div><label>Dirección</label><input id="cliDir" value="'+ha(ed.dir)+'"></div></div><button class="btn pri" onclick="guardarCliente()">'+(EDIT_CLIENT_ID?'💾 Guardar cambios':'＋ Guardar cliente')+'</button>'+(EDIT_CLIENT_ID?'<button class="btn ghost" onclick="EDIT_CLIENT_ID=null;pintaClientes()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Clientes ('+D.clientes.length+')</h2>'+(D.clientes.map(c=>'<div class="list-item"><div onclick="editarCliente(\''+ha(c.id)+'\')"><b>'+hh(c.nombre)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+[c.tel,c.dir].filter(Boolean).map(hh).join(' · ')+'</div></div><div class="act-row"><button class="edit-btn" onclick="editarCliente(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCliente(\''+ha(c.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin clientes.</div>')+'</div>'}
+function pintaClientes(){
+  const ed=D.clientes.find(x=>x.id===EDIT_CLIENT_ID)||{nombre:'',cif:'',contacto:'',tel:'',dir:''};
+  $('s-clientes').innerHTML=
+    '<h1>Clientes</h1><div class="sub">Toca un cliente o pulsa Ver para abrir su ficha completa, o pulsa Editar para modificar sus datos.</div>'+
+    '<div class="card"><h2>'+(EDIT_CLIENT_ID?'Editar cliente':'Nuevo cliente')+'</h2><label>Nombre</label><input id="cliNom" value="'+ha(ed.nombre)+'"><div class="grid2"><div><label>CIF</label><input id="cliCif" value="'+ha(ed.cif)+'"></div><div><label>Contacto</label><input id="cliCon" value="'+ha(ed.contacto)+'"></div></div><div class="grid2"><div><label>Teléfono</label><input id="cliTel" value="'+ha(ed.tel)+'"></div><div><label>Dirección</label><input id="cliDir" value="'+ha(ed.dir)+'"></div></div><button class="btn pri" onclick="guardarCliente()">'+(EDIT_CLIENT_ID?'💾 Guardar cambios':'＋ Guardar cliente')+'</button>'+(EDIT_CLIENT_ID?'<button class="btn ghost" onclick="EDIT_CLIENT_ID=null;pintaClientes()">Cancelar edición</button>':'')+'</div>'+
+    '<div class="card"><h2>Clientes ('+D.clientes.length+')</h2>'+(D.clientes.map(c=>'<div class="list-item"><div onclick="verClienteFicha(\''+ha(c.id)+'\')"><b>'+hh(c.nombre)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+[c.tel,c.dir].filter(Boolean).map(hh).join(' · ')+'</div></div><div class="act-row"><button class="view-btn" onclick="verClienteFicha(\''+ha(c.id)+'\')">Ver ficha</button><button class="edit-btn" onclick="editarCliente(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCliente(\''+ha(c.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin clientes.</div>')+'</div>';
+}
 
 function guardarObra(){const titulo=$('obrTit').value.trim();if(!titulo)return toast('Escribe el título');const cliObj=D.clientes.find(c=>c.id===$('obrCli').value);const data={tipo:$('obrTipo').value,titulo,clienteId:cliObj?cliObj.id:'',cliente:cliObj?cliObj.nombre:'',contacto:cliObj?cliObj.contacto:'',dir:$('obrDir').value.trim()||(cliObj?cliObj.dir:''),ubicacion:$('obrUbi').value.trim(),fecha:$('obrFec').value||hoyStr(),hora:$('obrHor').value||'08:00',yoEnObra:!!$('obrYo').checked};if(EDIT_OBRA_ID){const ob=D.obras.find(x=>x.id===EDIT_OBRA_ID);if(ob)Object.assign(ob,data);EDIT_OBRA_ID=null;toast('Obra actualizada ✓')}else{D.obras.unshift(Object.assign({id:'obr-'+uid(),estado:'Pendiente'},data));toast('Obra guardada ✓')}guardar();pintaObras()}
-function editarObra(id){EDIT_OBRA_ID=id;pintaObras()}
+function editarObra(id){EDIT_OBRA_ID=id;pintaObras();scrollTo(0,0)}
 function delObra(id){askConfirm('¿Eliminar obra?',()=>{if(EDIT_OBRA_ID===id)EDIT_OBRA_ID=null;D.obras=D.obras.filter(x=>x.id!==id);guardar();pintaObras()})}
 function pintaObras(){const ed=D.obras.find(x=>x.id===EDIT_OBRA_ID)||{tipo:'obra',titulo:'',clienteId:'',dir:'',ubicacion:'',fecha:hoyStr(),hora:'08:30',yoEnObra:false};$('s-obras').innerHTML='<h1>Obras y ubicación</h1><div class="sub">Crea o edita obras, su ubicación en mapa y revisa el avance de partidas.</div><div class="card"><h2>'+(EDIT_OBRA_ID?'Editar obra o aviso':'Nueva obra o aviso')+'</h2><div class="grid2"><div><label>Tipo</label><select id="obrTipo"><option value="obra"'+(ed.tipo==='obra'?' selected':'')+'>🏗️ Obra</option><option value="aviso"'+(ed.tipo==='aviso'?' selected':'')+'>🔔 Aviso / Agenda</option></select></div><div><label>Cliente</label><select id="obrCli"><option value="">— Sin cliente —</option>'+D.clientes.map(c=>'<option value="'+ha(c.id)+'"'+(ed.clienteId===c.id?' selected':'')+'>'+hh(c.nombre)+'</option>').join('')+'</select></div></div><label>Título</label><input id="obrTit" value="'+ha(ed.titulo)+'"><div class="grid3"><div><label>Fecha</label><input id="obrFec" type="date" value="'+ha(ed.fecha)+'"></div><div><label>Hora</label><input id="obrHor" type="time" value="'+ha(ed.hora)+'"></div><div><label>Dirección</label><input id="obrDir" value="'+ha(ed.dir)+'"></div></div><label>Ubicación (enlace Maps o coordenadas)</label><input id="obrUbi" value="'+ha(ed.ubicacion)+'" placeholder="https://maps.google.com/?q=..."><label class="sw"><input id="obrYo" type="checkbox"'+(ed.yoEnObra?' checked':'')+'> Estoy yo en esta obra</label><button class="btn pri" onclick="guardarObra()">'+(EDIT_OBRA_ID?'💾 Guardar cambios':'＋ Guardar obra')+'</button>'+(EDIT_OBRA_ID?'<button class="btn ghost" onclick="EDIT_OBRA_ID=null;pintaObras()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Obras ('+D.obras.length+')</h2>'+(D.obras.map(o=>{const mapHref=o.ubicacion||o.dir?(/^https?:/i.test(o.ubicacion||'')?o.ubicacion:'https://maps.google.com/?q='+encodeURIComponent(o.ubicacion||o.dir)):'';return '<div class="sub-card"><div class="list-item" style="padding-top:0"><div onclick="editarObra(\''+ha(o.id)+'\')"><b>'+(o.tipo==='aviso'?'🔔 ':'🏗️ ')+hh(o.titulo)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(o.fecha)+(o.cliente?' · '+hh(o.cliente):'')+(o.dir?' · '+hh(o.dir):'')+'</div>'+(mapHref?'<a class="btn ghost sm" style="margin-top:6px" target="_blank" rel="noopener" href="'+ha(mapHref)+'">📍 Abrir ubicación en mapa</a>':'')+'</div><div class="act-row"><button class="edit-btn" onclick="editarObra(\''+ha(o.id)+'\')">Editar</button><button class="del" onclick="delObra(\''+ha(o.id)+'\')">✕</button></div></div>'+renderGraficaPartidasObra(o)+'</div>'}).join('')||'<div class="sub">Sin obras.</div>')+'</div>'}
 
@@ -2199,7 +2264,7 @@ function pintaHerramientas(){
     '<div class="card"><h2>Inventario ('+D.herramientas.length+')</h2>'+(D.herramientas.map(h=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verHerramientaItem(\''+ha(h.id)+'\')">'+(h.foto?'<img class="adj-thumb" src="'+ha(h.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🛠️</div>')+'<div><b>'+hh(h.nombre)+'</b> · '+h.cantidad+' ud · '+hh(h.estado)+(h.obra?' · '+hh(h.obra):'')+'</div></div><div class="act-row"><button class="view-btn" onclick="verHerramientaItem(\''+ha(h.id)+'\')">Ver</button><button class="edit-btn" onclick="editarHerramienta(\''+ha(h.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin herramientas.</div>')+'</div>';
 }
 
-function subirImagenPerfil(inp,campo){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,dataUrl=>{D.perfil[campo]=dataUrl;guardar();pintaPerfil();toast('Imagen guardada ✓')});inp.value=''}
+function subirImagenPerfil(inp,campo){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,dataUrl=>{D.perfil[campo]=dataUrl;guardar();aplicarIconoDocumento();pintaPerfil();toast('Imagen guardada ✓')});inp.value=''}
 async function guardarPerfilYAjustes(){
   const num=(id,def)=>Math.max(0,parseFloat(String($(id).value||def).replace(',','.'))||0);
   D.perfil.nom=$('pfNom').value.trim();D.perfil.emp=$('pfEmp').value.trim();D.perfil.tel=$('pfTel').value.trim();D.perfil.cif=$('pfCif').value.trim();D.perfil.dir=$('pfDir').value.trim();D.perfil.mail=$('pfMail').value.trim();
@@ -2212,27 +2277,28 @@ async function guardarPerfilYAjustes(){
     comisionTrabajadorObra:num('ajComObra',0),descDefaultMin:num('ajDescMin',60),
     almuerzoDescuentoHoras:num('ajAlmHoras',0.5),vacacionesBaseAnio:num('ajVacBase',30),
     vacacionesPorMesTrabajado:0,descuentoFaltaNoJustificada:num('ajDescFalta',1),
-    avisos:{partidas:!!($('avPartidas')&&$('avPartidas').checked),fiestas:!!($('avFiestas')&&$('avFiestas').checked),partesPendientes:!!($('avPartesPend')&&$('avPartesPend').checked)}
+    avisos:{partidas:!!$('avPartidas').checked,fiestas:!!$('avFiestas').checked,partesPendientes:!!$('avPartes').checked}
   };
-  if($('pfUser').value.trim())D.acceso.usuario=$('pfUser').value.trim();
-  if($('pfPass').value){D.acceso.passHash=await hashPassSecure($('pfPass').value);delete D.acceso.password}
-  guardar();pintaPerfil();toast('Perfil y ajustes guardados ✓');
+  const nuevoUsuario=$('pfUser').value.trim(),nuevaClave=$('pfPass').value;
+  if(nuevoUsuario)D.acceso.usuario=nuevoUsuario;
+  if(nuevaClave)D.acceso.passHash=await hashPassSecure(nuevaClave);
+  guardar();aplicarIconoDocumento();pintaPerfil();toast('Perfil y tarifas guardados ✓');
 }
-function exportarCopiaSeguridad(){const json=JSON.stringify(D,null,2);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='copia-partes-'+hoyStr()+'.json';a.click();toast('Copia descargada ✓')}
-function importarCopiaSeguridadInput(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(String(r.result||''));if(!parsed||typeof parsed!=='object')return toast('Archivo no válido');D=normalizarDatosCargados(parsed);D.acceso.autenticado=true;PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();pintaPerfil();toast('Copia restaurada ✓')}catch(e){toast('Error al leer JSON')}};r.readAsText(f);inp.value=''}
-function limpiarAdjuntosPesados(){askConfirm('¿Quitar fotos adjuntas y PDF de fiestas para liberar espacio?',()=>{D.festivosDoc=null;D.facturas.forEach(x=>x.foto='');D.gastos.forEach(x=>x.foto='');D.catalogo.forEach(x=>x.foto='');D.materialesObra.forEach(x=>x.foto='');D.herramientas.forEach(x=>x.foto='');guardar();pintaPerfil();toast('Espacio liberado ✓')})}
+function exportarCopiaSeguridad(){const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='copia-partes-pro-'+hoyStr()+'.json';a.click();toast('Copia exportada ✓')}
+function importarCopiaSeguridadInput(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(String(r.result||''));if(!parsed||typeof parsed!=='object')return toast('Archivo no válido');askConfirm('¿Restaurar esta copia y reemplazar los datos actuales?',()=>{D=normalizarDatosCargados(parsed);D.acceso.autenticado=true;guardar();aplicarIconoDocumento();pintaPerfil();toast('Copia restaurada ✓')})}catch(e){toast('No se pudo leer el archivo JSON')}};r.readAsText(f);inp.value=''}
+function restablecerDatosDemo(){askConfirm('¿Restablecer los datos iniciales de ejemplo?',()=>{D=datosIniciales();D.acceso.autenticado=true;guardar();aplicarIconoDocumento();pintaPerfil();toast('Datos restablecidos ✓')})}
 function pintaPerfil(){
   const p=D.perfil,a=D.ajustes,av=a.avisos||{partidas:true,fiestas:true,partesPendientes:true};
-  const kbUsados=Math.round((new Blob([JSON.stringify(D)]).size)/1024);
   $('s-perfil').innerHTML=
-    '<h1>Perfil y ajustes</h1><div class="sub">Espacio usado: <b>'+kbUsados+' KB</b> · Vacaciones año: <b>'+fmtD(a.vacacionesBaseAnio!=null?a.vacacionesBaseAnio:30)+'</b> · Comisión trab./mes: <b>'+fmtE(a.comisionTrabajadorMes)+'</b>.</div>'+
-    renderBloqueIconoApp('perfilIconFileInput')+
-    '<div class="card"><div class="grid2"><div class="sub-card" style="text-align:center"><div style="display:flex;justify-content:center">'+perfilAvatarBoxHtml()+'</div><b style="display:block;font-size:13px;margin-top:8px">Foto de perfil</b><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="btn ghost sm" onclick="$(\'fileFotoPerfil\').click()">Subir</button><button class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar</button></div></div><div class="sub-card" style="text-align:center"><div style="display:flex;justify-content:center">'+logoSvg()+'</div><b style="display:block;font-size:13px;margin-top:8px">Logo empresa</b><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="btn ghost sm" onclick="$(\'fileLogo\').click()">Subir</button><button class="btn ghost sm" onclick="D.perfil.logo=\'\';guardar();pintaPerfil()">Quitar</button></div></div></div><input type="file" id="fileLogo" accept="image/*" style="display:none" onchange="subirImagenPerfil(this,\'logo\')"><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="subirImagenPerfil(this,\'fotoPerfil\')"><label>Nombre de la empresa</label><input id="pfEmp" value="'+ha(p.emp||'')+'"><div class="grid2"><div><label>Teléfono empresa</label><input id="pfTel" value="'+ha(p.tel||'')+'"></div><div><label>Tu nombre</label><input id="pfNom" value="'+ha(p.nom||'')+'"></div></div><div class="grid2"><div><label>CIF/NIF</label><input id="pfCif" value="'+ha(p.cif||'')+'"></div><div><label>Correo</label><input id="pfMail" value="'+ha(p.mail||'')+'"></div></div><label>Dirección</label><input id="pfDir" value="'+ha(p.dir||'')+'"></div>'+
-    '<div class="card"><h2>Ajustes, comisiones y avisos</h2><div class="grid3"><div><label>Salario base (€)</label><input id="ajSalBase" type="number" step="0.01" value="'+ha(a.salarioBaseMes)+'"></div><div><label>Horas mes</label><input id="ajHorasMes" type="number" value="'+ha(a.horasMesReferencia)+'"></div><div><label>Jornada (h)</label><input id="ajJorBase" type="number" step="0.5" value="'+ha(a.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Hora extra (€)</label><input id="ajPreExt" type="number" step="0.01" value="'+ha(a.precioHoraExtra)+'"></div><div><label>Plus noche (€/h)</label><input id="ajPlusNoc" type="number" step="0.01" value="'+ha(a.plusHoraNocturna)+'"></div><div><label>Plus festivo (€/h)</label><input id="ajPlusFes" type="number" step="0.01" value="'+ha(a.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Almuerzo (h)</label><input id="ajAlmHoras" type="number" step="0.25" value="'+ha(a.almuerzoDescuentoHoras)+'"></div><div><label>Media dieta (€)</label><input id="ajDieM" type="number" step="0.01" value="'+ha(a.precioDietaMedia)+'"></div><div><label>Dieta comp. (€)</label><input id="ajDieC" type="number" step="0.01" value="'+ha(a.precioDietaCompleta)+'"></div></div><div class="grid3"><div><label>Precio km (€)</label><input id="ajKm" type="number" step="0.01" value="'+ha(a.precioKm)+'"></div><div><label>Comisión / trab. mes (€)</label><input id="ajComMes" type="number" step="0.01" value="'+ha(a.comisionTrabajadorMes)+'"></div><div><label>Días vacac. al año</label><input id="ajVacBase" type="number" step="0.5" value="'+ha(a.vacacionesBaseAnio!=null?a.vacacionesBaseAnio:30)+'"></div></div><div class="grid2"><div><label>Dto. falta no justif. (días)</label><input id="ajDescFalta" type="number" step="0.5" value="'+ha(a.descuentoFaltaNoJustificada!=null?a.descuentoFaltaNoJustificada:1)+'"></div><div><label>Comisión / obra (€)</label><input id="ajComObra" type="number" step="0.01" value="'+ha(a.comisionTrabajadorObra||0)+'"></div></div><input id="ajDescMin" type="hidden" value="'+ha(a.descDefaultMin)+'">'+
-    '<h3>Activar o desactivar avisos</h3><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Aviso partidas pendientes o a punto de terminar</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Aviso por fiestas locales, nacionales o fines de semana</label><label class="sw"><input id="avPartesPend" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Aviso por partes de trabajo pendientes de firma</label>'+
-    '<h3>Acceso</h3><div class="grid2"><div><label>Usuario</label><input id="pfUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña</label><input id="pfPass" type="password" placeholder="Opcional"></div></div><button class="btn pri" onclick="guardarPerfilYAjustes()">💾 Guardar todo</button><div class="grid2"><button class="btn ghost" onclick="exportarCopiaSeguridad()">⬇️ Exportar copia</button><button class="btn ghost" onclick="$(\'fileRestaurar\').click()">⬆️ Restaurar copia</button></div><input type="file" id="fileRestaurar" accept="application/json" style="display:none" onchange="importarCopiaSeguridadInput(this)"><button class="btn warn" onclick="limpiarAdjuntosPesados()">🧹 Liberar espacio (fotos y PDF)</button><button class="btn bad" onclick="cerrarSesion()">🔒 Cerrar sesión</button></div>';
+    '<h1>Perfil y ajustes</h1><div class="sub">Valor hora ordinaria actual: <b>'+fmtE(calcValorHoraOrdinaria())+'/h</b></div>'+
+    renderBloqueIconoApp('pfIconFileInput')+
+    '<div class="card"><h2>Foto de perfil y empresa</h2><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center">'+perfilAvatarBoxHtml()+'<button type="button" class="btn ghost sm" onclick="$(\'pfFotoFile\').click()">📷 Foto de perfil</button><input type="file" id="pfFotoFile" accept="image/*" style="display:none" onchange="subirImagenPerfil(this,\'fotoPerfil\')"></div><label>Nombre completo</label><input id="pfNom" value="'+ha(p.nom)+'"><div class="grid2"><div><label>Empresa</label><input id="pfEmp" value="'+ha(p.emp)+'"></div><div><label>Teléfono empresa</label><input id="pfTel" value="'+ha(p.tel)+'"></div></div><div class="grid2"><div><label>CIF</label><input id="pfCif" value="'+ha(p.cif)+'"></div><div><label>Email</label><input id="pfMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pfDir" value="'+ha(p.dir)+'"></div>'+
+    '<div class="card"><h2>Salario, horas, dietas y vacaciones</h2><div class="grid3"><div><label>Salario base (€/mes)</label><input id="ajSalBase" type="number" step="10" value="'+ha(a.salarioBaseMes)+'"></div><div><label>Horas ref. mes</label><input id="ajHorasMes" type="number" step="1" value="'+ha(a.horasMesReferencia)+'"></div><div><label>Jornada base (h)</label><input id="ajJorBase" type="number" step="0.5" value="'+ha(a.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Hora extra (€/h)</label><input id="ajPreExt" type="number" step="0.5" value="'+ha(a.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="ajPlusNoc" type="number" step="0.5" value="'+ha(a.plusHoraNocturna)+'"></div><div><label>Plus festivo/finde (€/h)</label><input id="ajPlusFes" type="number" step="0.5" value="'+ha(a.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Media dieta (€)</label><input id="ajDieM" type="number" step="0.5" value="'+ha(a.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="ajDieC" type="number" step="0.5" value="'+ha(a.precioDietaCompleta)+'"></div><div><label>Precio km (€)</label><input id="ajKm" type="number" step="0.01" value="'+ha(a.precioKm)+'"></div></div><div class="grid3"><div><label>Comisión / trab. (€/mes)</label><input id="ajComMes" type="number" step="1" value="'+ha(a.comisionTrabajadorMes)+'"></div><div><label>Comisión / obra (€)</label><input id="ajComObra" type="number" step="1" value="'+ha(a.comisionTrabajadorObra)+'"></div><div><label>Almuerzo (h)</label><input id="ajAlmHoras" type="number" step="0.25" value="'+ha(a.almuerzoDescuentoHoras)+'"></div></div><div class="grid2"><div><label>Vacaciones base (días/año)</label><input id="ajVacBase" type="number" step="1" value="'+ha(a.vacacionesBaseAnio)+'"></div><div><label>Descuento falta sin justif. (días)</label><input id="ajDescFalta" type="number" step="0.5" value="'+ha(a.descuentoFaltaNoJustificada)+'"></div></div><input id="ajDescMin" type="hidden" value="'+ha(a.descDefaultMin||60)+'"></div>'+
+    '<div class="card"><h2>Avisos y acceso</h2><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Avisos de partidas</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Avisos de fiestas</label><label class="sw"><input id="avPartes" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Avisos de partes pendientes</label><div class="grid2"><div><label>Usuario</label><input id="pfUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña</label><input id="pfPass" type="password" placeholder="Dejar vacía si no cambia"></div></div><button type="button" class="btn pri" onclick="guardarPerfilYAjustes()">💾 Guardar cambios</button><button type="button" class="btn ghost" onclick="cerrarSesion()">🔒 Cerrar sesión</button></div>'+
+    '<div class="card"><h2>Copia de seguridad</h2><div class="grid2"><button type="button" class="btn ok" onclick="exportarCopiaSeguridad()">⬇️ Exportar copia</button><button type="button" class="btn ghost" onclick="$(\'fileImportBackup\').click()">⬆️ Importar copia</button></div><input type="file" id="fileImportBackup" accept="application/json,.json" style="display:none" onchange="importarCopiaSeguridadInput(this)"><button type="button" class="btn bad" onclick="restablecerDatosDemo()">↺ Restablecer ejemplo</button></div>';
 }
 
+aplicarIconoDocumento();
 syncLoginOverlay();
 pintaHub();
 </script>
