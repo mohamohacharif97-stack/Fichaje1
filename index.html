@@ -261,7 +261,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 @media(max-width:599px){.parte-col-der{text-align:left}}
 
 .hub-header{
-  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
   background:linear-gradient(165deg,rgba(31,39,79,.94),rgba(20,25,54,.96));
   border:1px solid var(--line);border-radius:20px;padding:12px 12px;margin:0 auto 14px;
   box-shadow:0 10px 28px rgba(0,0,0,.32);width:100%;max-width:100%;overflow:hidden
@@ -271,6 +271,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 .hub-emp-title{font-size:16px;font-weight:800;margin:0;line-height:1.25;overflow-wrap:anywhere;word-break:break-word}
 .hub-emp-tel{font-size:12px;font-weight:700;color:#93c5fd;margin-top:2px;overflow-wrap:anywhere;word-break:break-word}
 .hub-emp-sub{font-size:11px;color:var(--sub);margin-top:2px;overflow-wrap:anywhere;word-break:break-word}
+.hub-right-actions{display:flex;align-items:center;gap:6px;flex:none}
 
 .logo-box{
   display:inline-flex;align-items:center;justify-content:center;
@@ -281,9 +282,9 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 
 .avatar-btn{
   display:inline-flex;align-items:center;justify-content:center;
-  width:52px;height:52px;border-radius:999px;background:var(--c2);
+  width:48px;height:48px;border-radius:999px;background:var(--c2);
   border:2px solid rgba(108,140,255,.55);overflow:hidden;flex:none;
-  font-size:23px;cursor:pointer;padding:0;color:#fff;transition:transform .12s;
+  font-size:21px;cursor:pointer;padding:0;color:#fff;transition:transform .12s;
   box-shadow:0 6px 16px rgba(0,0,0,.3)
 }
 .avatar-btn:active{transform:scale(.96)}
@@ -407,15 +408,7 @@ function hashPassSync(str){
   return 'h1_'+(h1>>>0).toString(16)+'_'+(h2>>>0).toString(16);
 }
 async function hashPassSecure(str){
-  const fallback=hashPassSync(str);
-  try{
-    if(window.crypto&&window.crypto.subtle){
-      const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(str||'')));
-      const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-      return 'sha256_'+hex;
-    }
-  }catch(e){}
-  return fallback;
+  return hashPassSync(str);
 }
 
 function esHoraNocturna(dateObj){const h=dateObj.getHours();return h>=22||h<6}
@@ -517,7 +510,10 @@ function datosIniciales(){
 function normalizarDatosCargados(raw){
   const def=datosIniciales(),obj=Object.assign(def,raw||{});
   obj.acceso=Object.assign(def.acceso,obj.acceso||{});
-  if(!obj.acceso.passHash && obj.acceso.password)obj.acceso.passHash=hashPassSync(obj.acceso.password);
+  if(!obj.acceso.usuario)obj.acceso.usuario='admin';
+  if(!obj.acceso.passHash){
+    obj.acceso.passHash=obj.acceso.password ? hashPassSync(obj.acceso.password) : hashPassSync('1234');
+  }
   obj.perfil=Object.assign(def.perfil,obj.perfil||{});
   obj.ajustes=Object.assign(def.ajustes,obj.ajustes||{});
   obj.ajustes.avisos=Object.assign(def.ajustes.avisos,(obj.ajustes&&obj.ajustes.avisos)||{});
@@ -540,7 +536,6 @@ function normalizarDatosCargados(raw){
   }
   obj.fichajes=fNorm;
   ['festivos','vacaciones','permisos','ausencias','clientes','obras','partidas','trabajadores','herramientas','materialesObra','catalogo','gastos','facturas','partes'].forEach(k=>{if(!Array.isArray(obj[k]))obj[k]=[]});
-  // Asegurar que trabajadores existentes tengan obrasIds[] sin borrar nada
   obj.trabajadores=obj.trabajadores.map(tr=>{
     if(!Array.isArray(tr.obrasIds)) tr.obrasIds = tr.obraId ? [tr.obraId] : [];
     return tr;
@@ -570,6 +565,11 @@ function mostrarAvisoAlmacenamiento(msg){const b=$('storageBanner');if(b){b.text
 function ocultarAvisoAlmacenamiento(){const b=$('storageBanner');if(b)b.classList.remove('on')}
 function guardar(){try{localStorage.setItem(K,JSON.stringify(D));ocultarAvisoAlmacenamiento()}catch(e){mostrarAvisoAlmacenamiento('Espacio de almacenamiento lleno. Exporta copia o libera fotos/PDF en Perfil.');toast('⚠️ Espacio lleno')}}
 function toast(msg){const t=$('toast');if(!t)return;t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
+
+/* Trabajadores que cuentan para la comisión mensual: al menos 1 obra asignada */
+function getTrabajadoresConObraAsignada(){
+  return (D.trabajadores||[]).filter(tr=>Array.isArray(tr.obrasIds)&&tr.obrasIds.filter(Boolean).length>0);
+}
 
 function calcValorHoraOrdinaria(){const base=+D.ajustes.salarioBaseMes||1600;const hMes=Math.max(1,+D.ajustes.horasMesReferencia||160);return base/hMes}
 function aplicarReglaAlmuerzoHoras(horasBase,almuerzoActivo){const ajuste=Math.max(0,+D.ajustes.almuerzoDescuentoHoras||0.5);let h=+horasBase||0;if(almuerzoActivo)h=Math.max(0,h-ajuste);return h}
@@ -608,7 +608,7 @@ function calcEstadoFichajeVivo(nowObj){
 
 function necesitaConfirmacionMensualTrabajadores(){
   const mesActual=hoyStr().slice(0,7);
-  return D.trabajadores.length>0 && D.trabajadoresConfirmacionMes!==mesActual;
+  return getTrabajadoresConObraAsignada().length>0 && D.trabajadoresConfirmacionMes!==mesActual;
 }
 function confirmarEquipoMesActual(){
   D.trabajadoresConfirmacionMes=hoyStr().slice(0,7);
@@ -624,7 +624,7 @@ function renderRecordatorioMensualTrabajadores(){
   const [yy,mm]=mesActual.split('-').map(Number);
   return '<div class="card" style="border-color:rgba(245,158,11,.55);background:linear-gradient(165deg,rgba(217,119,6,.18),rgba(20,25,54,.96))">'+
     '<div style="font-size:14px;font-weight:800;text-align:center">👷 Revisión mensual de trabajadores ('+nombresMes[mm-1]+' '+yy+')</div>'+
-    '<div class="sub" style="margin:6px 0 8px">¿Han seguido todos en tus obras este mes para cobrar los <b>'+fmtE(+D.ajustes.comisionTrabajadorMes||30)+'/mes</b> cada uno, o alguno se ha ido / cambiado de obra?</div>'+
+    '<div class="sub" style="margin:6px 0 8px">¿Han seguido todos en tus obras este mes para cobrar los <b>'+fmtE(+D.ajustes.comisionTrabajadorMes||30)+'/mes</b> por cada uno con obra, o alguno se ha ido / cambiado de obra?</div>'+
     '<div class="grid2">'+
       '<button type="button" class="btn ok sm" style="width:100%" onclick="confirmarEquipoMesActual()">✓ Sí, siguen todos</button>'+
       '<button type="button" class="btn warn sm" style="width:100%" onclick="ir(\'trabajadores\')">✏️ Revisar / cambiar obras</button>'+
@@ -681,21 +681,36 @@ function syncLoginOverlay(){
   if(D.acceso&&D.acceso.autenticado){ov.classList.add('hidden')}
   else{
     ov.classList.remove('hidden');
-    if($('lgUser')&&!$('lgUser').value)$('lgUser').value=D.acceso.usuario||'';
+    if($('lgUser')&&!$('lgUser').value)$('lgUser').value=D.acceso.usuario||'admin';
     if($('lgPass'))$('lgPass').value='';
     if($('loginLogoBox'))$('loginLogoBox').innerHTML=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Logo" style="width:100%;height:100%;object-fit:cover;border-radius:10px">':defaultIconSvgHtml();
   }
 }
-async function iniciarSesion(){
-  const u=($('lgUser')?$('lgUser').value:'').trim(),p=($('lgPass')?$('lgPass').value:'');
+function iniciarSesion(){
+  const u=($('lgUser')?$('lgUser').value:'').trim();
+  const p=($('lgPass')?$('lgPass').value:'');
   if(!u||!p)return toast('Escribe tu usuario y contraseña');
-  const hSync=hashPassSync(p),hSha=await hashPassSecure(p);
-  if(u===(D.acceso.usuario||'admin')&&((D.acceso.passHash&&(D.acceso.passHash===hSync||D.acceso.passHash===hSha))||(D.acceso.password&&p===D.acceso.password))){
-    D.acceso.passHash=hSha;delete D.acceso.password;D.acceso.autenticado=true;
+  const expectedUser=(D.acceso.usuario||'admin').trim();
+  const hInput=hashPassSync(p);
+  const storedHash=D.acceso.passHash||'';
+  const storedPlain=D.acceso.password||'';
+  const okPass = (storedHash && hInput===storedHash) || (storedPlain && p===storedPlain) || (!storedHash && !storedPlain && p==='1234');
+  if(u===expectedUser && okPass){
+    D.acceso.usuario=expectedUser;
+    D.acceso.passHash=hInput;
+    delete D.acceso.password;
+    D.acceso.autenticado=true;
     guardar();syncLoginOverlay();aplicarIconoDocumento();pintaHub();toast('Sesión iniciada ✓');
-  }else toast('Usuario o contraseña incorrectos');
+  }else{
+    toast('Usuario o contraseña incorrectos');
+  }
 }
-function cerrarSesion(){D.acceso.autenticado=false;guardar();syncLoginOverlay();toast('Sesión cerrada')}
+function cerrarSesion(){
+  D.acceso.autenticado=false;
+  guardar();
+  syncLoginOverlay();
+  toast('Sesión cerrada');
+}
 
 function abrirModalConAtras(titulo,contenidoHtml,onCloseExtra){
   const m=$('modal');
@@ -1005,7 +1020,10 @@ function obtenerListaMesesDisponibles(){
 }
 function calcResumenPeriodo(prefijo,esAnual){
   const aj=D.ajustes,vHoraOrd=calcValorHoraOrdinaria(),esTodosMeses=(prefijo==='ALL'),mesesActivos=esTodosMeses?Math.max(1,obtenerListaMesesDisponibles().length):(esAnual?12:1),mult=mesesActivos;
-  const baseSalario=(+aj.salarioBaseMes||1600)*mult,numTrabajadores=D.trabajadores.length,comisionTrabajadoresMesEur=numTrabajadores*(+aj.comisionTrabajadorMes||30)*mult;
+  const baseSalario=(+aj.salarioBaseMes||1600)*mult;
+  const trabConObra=getTrabajadoresConObraAsignada();
+  const numTrabajadores=trabConObra.length;
+  const comisionTrabajadoresMesEur=numTrabajadores*(+aj.comisionTrabajadorMes||30)*mult;
   const coincidePeriodo=f=>esTodosMeses?!!f:String(f||'').startsWith(prefijo);
   const diasEntries=Object.entries(D.fichajes).filter(([d])=>coincidePeriodo(d)),ausenciasPer=D.ausencias.filter(a=>coincidePeriodo(a.fecha));
   let horasFichadas=0,horasExtraFichadas=0,dietasEur=0,dietasCount=0,plusNocEur=0,horasNocturnasTotal=0,plusFesEur=0,horasFestFindeTotal=0,totalRegFichajes=0;
@@ -1031,7 +1049,7 @@ function renderGraficaDesgloseSalario(res){
   const maxVal=Math.max(100,res.baseSalario,res.comisionTrabajadoresMesEur,res.extrasEur,res.dietasEur,res.plusNocEur,res.plusFesEur);
   const rows=[
     {lbl:'Salario base ('+res.mesesActivos+'m)',val:res.baseSalario,meta:fmtE(res.baseSalario),bg:'linear-gradient(90deg,#2563eb,#60a5fa)'},
-    {lbl:'Comisión trabajadores ('+res.numTrabajadores+' × '+fmtE(D.ajustes.comisionTrabajadorMes)+')',val:res.comisionTrabajadoresMesEur,meta:fmtE(res.comisionTrabajadoresMesEur),bg:'linear-gradient(90deg,#059669,#34d399)'},
+    {lbl:'Comisión trab. con obra ('+res.numTrabajadores+' × '+fmtE(D.ajustes.comisionTrabajadorMes)+')',val:res.comisionTrabajadoresMesEur,meta:fmtE(res.comisionTrabajadoresMesEur),bg:'linear-gradient(90deg,#059669,#34d399)'},
     {lbl:'Horas extra ('+fmtH(res.totalHorasExtra)+')',val:res.extrasEur,meta:fmtE(res.extrasEur),bg:'linear-gradient(90deg,#d97706,#fbbf24)'},
     {lbl:'Dietas ('+res.dietasCount+')',val:res.dietasEur,meta:fmtE(res.dietasEur),bg:'linear-gradient(90deg,#7c3aed,#c084fc)'},
     {lbl:'Plus nocturnas ('+fmtH(res.horasNocturnasTotal)+')',val:res.plusNocEur,meta:fmtE(res.plusNocEur),bg:'linear-gradient(90deg,#0284c7,#38bdf8)'},
@@ -1107,11 +1125,17 @@ function pintaHub(){
   aplicarIconoDocumento();
   const hoy=hoyStr(),mesActual=hoy.slice(0,7),res=calcResumenPeriodo(HUB_MES_SEL==='ALL'?'ALL':HUB_MES_SEL,false),ctx=getContextoFichaje(),stVivo=calcEstadoFichajeVivo(new Date()),vac=calcEstadoVacacionesAutomatico(),mesesDisp=obtenerListaMesesDisponibles();
   const maxBar=Math.max(100,res.ingresoPersonal,res.facturacionPartes,res.gastosTotales),wPer=Math.min(100,Math.round((res.ingresoPersonal/maxBar)*100)),wFac=Math.min(100,Math.round((res.facturacionPartes/maxBar)*100)),wGas=Math.min(100,Math.round((res.gastosTotales/maxBar)*100));
-  const cuerpoSalarioAbierto=HUB_SALARIO_ABIERTO?('<div class="collapse-body"><label style="margin-top:0">Mes del resumen</label><select onchange="cambiarMesHub(this.value)"><option value="ALL"'+(HUB_MES_SEL==='ALL'?' selected':'')+'>📅 Todos los meses</option><option value="'+ha(mesActual)+'"'+(HUB_MES_SEL===mesActual?' selected':'')+'>Mes actual ('+hh(mesActual)+')</option>'+mesesDisp.filter(m=>m!==mesActual).map(m=>'<option value="'+ha(m)+'"'+(HUB_MES_SEL===m?' selected':'')+'>'+hh(m)+'</option>').join('')+'</select><div class="tot-box"><div class="tot-cell"><small>Tu salario total</small><b style="color:#86efac">'+fmtE(res.ingresoPersonal)+'</b></div><div class="tot-cell"><small>Comisión trab.</small><b style="color:#34d399">'+fmtE(res.comisionTrabajadoresMesEur)+'</b></div><div class="tot-cell"><small>Facturación partes</small><b style="color:#c4b5fd">'+fmtE(res.facturacionPartes)+'</b></div><div class="tot-cell"><small>Gastos + Facturas</small><b style="color:#fca5a5">'+fmtE(res.gastosTotales)+'</b></div></div>'+renderGraficaDesgloseSalario(res)+'<div class="chart-box"><div class="bar-row"><div class="bar-head"><span>Tu salario total</span><b>'+fmtE(res.ingresoPersonal)+' ('+wPer+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wPer+'%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div></div></div><div class="bar-row"><div class="bar-head"><span>Facturación partes</span><b>'+fmtE(res.facturacionPartes)+' ('+wFac+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wFac+'%;background:linear-gradient(90deg,#7c3aed,#c084fc)"></div></div></div><div class="bar-row"><div class="bar-head"><span>Gastos + Facturas</span><b>'+fmtE(res.gastosTotales)+' ('+wGas+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wGas+'%;background:linear-gradient(90deg,#e11d48,#fb7185)"></div></div></div></div></div>'):'';
+  const cuerpoSalarioAbierto=HUB_SALARIO_ABIERTO?('<div class="collapse-body"><label style="margin-top:0">Mes del resumen</label><select onchange="cambiarMesHub(this.value)"><option value="ALL"'+(HUB_MES_SEL==='ALL'?' selected':'')+'>📅 Todos los meses</option><option value="'+ha(mesActual)+'"'+(HUB_MES_SEL===mesActual?' selected':'')+'>Mes actual ('+hh(mesActual)+')</option>'+mesesDisp.filter(m=>m!==mesActual).map(m=>'<option value="'+ha(m)+'"'+(HUB_MES_SEL===m?' selected':'')+'>'+hh(m)+'</option>').join('')+'</select><div class="tot-box"><div class="tot-cell"><small>Tu salario total</small><b style="color:#86efac">'+fmtE(res.ingresoPersonal)+'</b></div><div class="tot-cell"><small>Comisión trab. ('+res.numTrabajadores+')</small><b style="color:#34d399">'+fmtE(res.comisionTrabajadoresMesEur)+'</b></div><div class="tot-cell"><small>Facturación partes</small><b style="color:#c4b5fd">'+fmtE(res.facturacionPartes)+'</b></div><div class="tot-cell"><small>Gastos + Facturas</small><b style="color:#fca5a5">'+fmtE(res.gastosTotales)+'</b></div></div>'+renderGraficaDesgloseSalario(res)+'<div class="chart-box"><div class="bar-row"><div class="bar-head"><span>Tu salario total</span><b>'+fmtE(res.ingresoPersonal)+' ('+wPer+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wPer+'%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div></div></div><div class="bar-row"><div class="bar-head"><span>Facturación partes</span><b>'+fmtE(res.facturacionPartes)+' ('+wFac+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wFac+'%;background:linear-gradient(90deg,#7c3aed,#c084fc)"></div></div></div><div class="bar-row"><div class="bar-head"><span>Gastos + Facturas</span><b>'+fmtE(res.gastosTotales)+' ('+wGas+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wGas+'%;background:linear-gradient(90deg,#e11d48,#fb7185)"></div></div></div></div></div>'):'';
   $('s-hub').innerHTML=
     renderNotificacionUnicaTop()+
     renderRecordatorioMensualTrabajadores()+
-    '<div class="hub-header"><div class="hub-brand">'+logoSvg()+'<div class="hub-brand-info"><div class="hub-emp-title">'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</div><div class="hub-emp-tel">📞 '+hh(D.perfil.tel||'Sin número de empresa')+'</div><div class="hub-emp-sub">'+hh(D.perfil.nom||'')+' · '+fmtE(res.vHoraOrd)+'/h · '+fdl(hoy)+'</div></div></div>'+perfilAvatarBtnHtml()+'</div>'+
+    '<div class="hub-header">'+
+      '<div class="hub-brand">'+logoSvg()+'<div class="hub-brand-info"><div class="hub-emp-title">'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</div><div class="hub-emp-tel">📞 '+hh(D.perfil.tel||'Sin número de empresa')+'</div><div class="hub-emp-sub">'+hh(D.perfil.nom||'')+' · '+fmtE(res.vHoraOrd)+'/h · '+fdl(hoy)+'</div></div></div>'+
+      '<div class="hub-right-actions">'+
+        '<button type="button" class="btn bad sm" onclick="cerrarSesion()">🚪 Salir</button>'+
+        perfilAvatarBtnHtml()+
+      '</div>'+
+    '</div>'+
     '<div class="card" style="background:linear-gradient(135deg,#1d4ed8,#6d28d9)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer" onclick="ir(\'fichar\')"><div style="min-width:0"><div style="font-size:11.5px;opacity:.92">⏱️ FICHAJE EN VIVO</div><div id="hubClock" style="font-size:28px;font-weight:800;margin-top:2px">--:--:--</div><div id="hubClockSub" style="font-size:12.5px;font-weight:700;opacity:.96;margin-top:2px">Estado fichaje</div></div><span class="badge b-ok">'+fmtH(res.totalHoras)+'</span></div><div class="tot-box" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.18)"><div class="tot-cell"><small>⏱️ Trabajo acumulado</small><b id="hubTrabVivo" style="color:#86efac">'+fmtSecHms(stVivo.trabajoSec)+'</b></div><div class="tot-cell"><small>⏸️ Descansos acumulados</small><b id="hubDescVivo" style="color:#fcd34d">'+fmtSecHms(stVivo.descansoSec)+'</b></div></div><div class="live-meta"><div><small>Obra</small><b id="hubLiveObra">'+hh(ctx.obra||'Sin obra asignada')+'</b></div><div><small>Cliente</small><b id="hubLiveCliente">'+hh(ctx.cliente||'Sin cliente asignado')+'</b></div></div>'+(!D.activo?'<button class="btn ok" onclick="ficharEntrada()">▶ Fichar entrada ahora</button>':'<div class="grid2"><button class="btn warn" onclick="ficharDescanso()">'+(D.activo.descInicio?'▶ Fin descanso':'⏸ Descanso')+'</button><button class="btn bad" onclick="ficharSalida()">⏹ Fichar salida</button></div>')+'</div>'+
     '<div class="card"><button class="collapse-head" onclick="toggleSalarioHub()"><div style="min-width:0"><div style="font-size:16px;font-weight:800">💶 Tu salario y resumen</div><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(HUB_MES_SEL==='ALL'?'Todos los meses ('+res.mesesActivos+'m)':HUB_MES_SEL)+' · '+fmtE(res.ingresoPersonal)+' · Pulsa para '+(HUB_SALARIO_ABIERTO?'recoger':'ver')+'</div></div><span class="badge '+(HUB_SALARIO_ABIERTO?'b-ok':'b-info')+'">'+(HUB_SALARIO_ABIERTO?'▲ Recoger':'▼ Ver')+'</span></button>'+cuerpoSalarioAbierto+'</div>'+
     '<div class="tg">'+
@@ -1125,7 +1149,7 @@ function pintaHub(){
       '<button class="tl" style="--a:#0d9488;--b:#2563eb" onclick="ir(\'informes\')"><div class="ic">📈</div><span class="bd">PDF / CSV</span><b>Informes mes/año</b><small>Pintado al momento</small><i class="gl">📈</i></button>'+
       '<button class="tl" style="--a:#d97706;--b:#ea580c" onclick="ir(\'obras\')"><div class="ic">📍</div><span class="bd">'+D.obras.length+'</span><b>Obras y ubicación</b><small>Buscar, editar y mapa</small><i class="gl">📍</i></button>'+
       '<button class="tl" style="--a:#0ea5e9;--b:#2563eb" onclick="ir(\'clientes\')"><div class="ic">🏢</div><span class="bd">'+D.clientes.length+'</span><b>Clientes</b><small>Buscar, ficha y editar</small><i class="gl">🏢</i></button>'+
-      '<button class="tl" style="--a:#059669;--b:#10b981" onclick="ir(\'trabajadores\')"><div class="ic">👷</div><span class="bd">'+D.trabajadores.length+'</span><b>Trabajadores</b><small>Asignar obras · 30€/mes</small><i class="gl">👷</i></button>'+
+      '<button class="tl" style="--a:#059669;--b:#10b981" onclick="ir(\'trabajadores\')"><div class="ic">👷</div><span class="bd">'+getTrabajadoresConObraAsignada().length+'/'+D.trabajadores.length+'</span><b>Trabajadores</b><small>Asignar obras · 30€/mes</small><i class="gl">👷</i></button>'+
       '<button class="tl" style="--a:#7c3aed;--b:#a855f7" onclick="ir(\'herramientas\')"><div class="ic">🛠️</div><span class="bd">'+D.herramientas.length+'</span><b>Herramientas</b><small>Ver, editar y fotos</small><i class="gl">🛠️</i></button>'+
     '</div>'+
     renderBloqueIconoApp('hubIconFileInput');
@@ -1231,20 +1255,10 @@ function seleccionarClienteEnParte(cliId){
   capturarParte(p);
   const c=D.clientes.find(x=>x.id===cliId);
   if(c){
-    p.clienteId=c.id;
-    p.cliente=c.nombre||'';
-    p.contacto=c.contacto||'';
-    p.firmanteCliente=c.contacto||'';
-    // Si solo tiene una obra asociada, la sugiere; si tiene varias, deja elegir
+    p.clienteId=c.id;p.cliente=c.nombre||'';p.contacto=c.contacto||'';p.firmanteCliente=c.contacto||'';
     const obrasCli=D.obras.filter(o=>o.clienteId===c.id||(o.cliente&&o.cliente.toLowerCase()===c.nombre.toLowerCase()));
-    if(obrasCli.length===1){
-      p.agendaId=obrasCli[0].id;
-      p.obra=obrasCli[0].titulo||'';
-      p.ubicacion=obrasCli[0].ubicacion||obrasCli[0].dir||'';
-    }
-  }else{
-    p.clienteId='';
-  }
+    if(obrasCli.length===1){p.agendaId=obrasCli[0].id;p.obra=obrasCli[0].titulo||'';p.ubicacion=obrasCli[0].ubicacion||obrasCli[0].dir||''}
+  }else p.clienteId='';
   guardar();pintaPartes();
 }
 function seleccionarObraEnParte(obraId){
@@ -1252,11 +1266,9 @@ function seleccionarObraEnParte(obraId){
   capturarParte(p);
   const ob=D.obras.find(o=>o.id===obraId);
   if(ob){
-    p.agendaId=ob.id;
-    p.obra=ob.titulo||'';
-    p.ubicacion=ob.ubicacion||ob.dir||'';
-    if(ob.clienteId){p.clienteId=ob.clienteId}
-    if(ob.cliente && !p.cliente){p.cliente=ob.cliente}
+    p.agendaId=ob.id;p.obra=ob.titulo||'';p.ubicacion=ob.ubicacion||ob.dir||'';
+    if(ob.clienteId)p.clienteId=ob.clienteId;
+    if(ob.cliente && !p.cliente)p.cliente=ob.cliente;
     if(ob.contacto && !p.contacto){p.contacto=ob.contacto;p.firmanteCliente=ob.contacto}
   }
   guardar();pintaPartes();
@@ -1395,7 +1407,7 @@ function pintaPartes(){
 
 function pintaInformes(){
   const [yCur,mCur]=INF_MES.split('-').map(Number),prefijo=INF_ANUAL?String(yCur):INF_MES,res=calcResumenPeriodo(prefijo,INF_ANUAL),anios=[2025,2026,2027,2028],meses=['01','02','03','04','05','06','07','08','09','10','11','12'];
-  $('s-informes').innerHTML='<h1>Informes y gráficas</h1><div class="sub">Resumen pintado al momento al seleccionar mes, año o vista.</div><div class="card"><h2>Periodo del informe</h2><div class="grid3"><div><label>Año</label><select id="infAno" onchange="INF_ANUAL=($(\'infTipoPer\').value===\'anual\');INF_MES=this.value+\'-\'+pad(mCur);pintaInformes()">'+anios.map(a=>'<option value="'+a+'"'+(a===yCur?' selected':'')+'>'+a+'</option>').join('')+'</select></div><div><label>Mes</label><select id="infMesSel" onchange="INF_MES=yCur+\'-\'+this.value;pintaInformes()">'+meses.map(mm=>'<option value="'+mm+'"'+(pad(mCur)===mm?' selected':'')+'>'+mm+'/'+yCur+'</option>').join('')+'</select></div><div><label>Vista</label><select id="infTipoPer" onchange="INF_ANUAL=(this.value===\'anual\');pintaInformes()"><option value="mensual"'+(!INF_ANUAL?' selected':'')+'>Mensual</option><option value="anual"'+(INF_ANUAL?' selected':'')+'>Anual completo</option></select></div></div><div class="tot-box"><div class="tot-cell"><small>Tu salario total</small><b style="color:#86efac">'+fmtE(res.ingresoPersonal)+'</b></div><div class="tot-cell"><small>Comisión trab.</small><b style="color:#34d399">'+fmtE(res.comisionTrabajadoresMesEur)+'</b></div><div class="tot-cell"><small>Facturación partes</small><b style="color:#c4b5fd">'+fmtE(res.facturacionPartes)+'</b></div><div class="tot-cell"><small>Gastos + Facturas</small><b style="color:#fca5a5">'+fmtE(res.gastosTotales)+'</b></div></div>'+renderGraficaDesgloseSalario(res)+'<div class="grid2"><button class="btn pri" onclick="exportarInformeCsv()">📊 Exportar CSV</button><button class="btn ok" onclick="exportarInformePdf()">📄 Exportar PDF</button></div></div>';
+  $('s-informes').innerHTML='<h1>Informes y gráficas</h1><div class="sub">Resumen pintado al momento al seleccionar mes, año o vista.</div><div class="card"><h2>Periodo del informe</h2><div class="grid3"><div><label>Año</label><select id="infAno" onchange="INF_ANUAL=($(\'infTipoPer\').value===\'anual\');INF_MES=this.value+\'-\'+pad(mCur);pintaInformes()">'+anios.map(a=>'<option value="'+a+'"'+(a===yCur?' selected':'')+'>'+a+'</option>').join('')+'</select></div><div><label>Mes</label><select id="infMesSel" onchange="INF_MES=yCur+\'-\'+this.value;pintaInformes()">'+meses.map(mm=>'<option value="'+mm+'"'+(pad(mCur)===mm?' selected':'')+'>'+mm+'/'+yCur+'</option>').join('')+'</select></div><div><label>Vista</label><select id="infTipoPer" onchange="INF_ANUAL=(this.value===\'anual\');pintaInformes()"><option value="mensual"'+(!INF_ANUAL?' selected':'')+'>Mensual</option><option value="anual"'+(INF_ANUAL?' selected':'')+'>Anual completo</option></select></div></div><div class="tot-box"><div class="tot-cell"><small>Tu salario total</small><b style="color:#86efac">'+fmtE(res.ingresoPersonal)+'</b></div><div class="tot-cell"><small>Comisión trab. ('+res.numTrabajadores+')</small><b style="color:#34d399">'+fmtE(res.comisionTrabajadoresMesEur)+'</b></div><div class="tot-cell"><small>Facturación partes</small><b style="color:#c4b5fd">'+fmtE(res.facturacionPartes)+'</b></div><div class="tot-cell"><small>Gastos + Facturas</small><b style="color:#fca5a5">'+fmtE(res.gastosTotales)+'</b></div></div>'+renderGraficaDesgloseSalario(res)+'<div class="grid2"><button class="btn pri" onclick="exportarInformeCsv()">📊 Exportar CSV</button><button class="btn ok" onclick="exportarInformePdf()">📄 Exportar PDF</button></div></div>';
 }
 function exportarInformeCsv(){const [yCur]=INF_MES.split('-').map(Number),prefijo=INF_ANUAL?String(yCur):INF_MES,res=calcResumenPeriodo(prefijo,INF_ANUAL),rows=[['Fecha','Obra','Horas','HorasExtra','FestivoFinde','Nocturna','HorasNormales']];res.fichajesList.forEach(([dia,arr])=>{(Array.isArray(arr)?arr:(arr?[arr]:[])).forEach(v=>{const h=+v.horas||0,ex=calcHorasExtraFichaje(dia,h,!!v.nocturna,!!v.festivo,+v.horasNocturnas||0,!!v.horasNormales);rows.push([dia,v.obra||'',h.toFixed(2),ex.toFixed(2),(v.festivo||esFestivoOFinde(dia))?'Si':'No',v.nocturna?'Si':'No',v.horasNormales?'Si':'No'])})});const csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));a.download='informe-'+prefijo+'.csv';a.click();toast('CSV exportado ✓')}
 function exportarInformePdf(){
@@ -1450,7 +1462,7 @@ function pintaObras(){
   renderListaObrasFiltrada();
 }
 
-/* TRABAJADORES SIN TARIFA + ASIGNACIÓN A MÚLTIPLES OBRAS + RECORDATORIO MENSUAL */
+/* TRABAJADORES SIN TARIFA + ASIGNACIÓN A MÚLTIPLES OBRAS + COMISIÓN SOLO SI TIENE OBRA */
 function leerObrasSeleccionadasTrabajador(){
   return [...document.querySelectorAll('.trObraChk:checked')].map(el=>el.value).filter(Boolean);
 }
@@ -1465,7 +1477,7 @@ function guardarTrabajador(){
     toast('Trabajador actualizado ✓');
   }else{
     D.trabajadores.push({id:'tr-'+uid(),nombre:n,rol,obrasIds});
-    toast('Añadido (+'+fmtE(+D.ajustes.comisionTrabajadorMes||30)+'/mes comisión) ✓');
+    toast(obrasIds.length ? ('Añadido (+'+fmtE(+D.ajustes.comisionTrabajadorMes||30)+'/mes con obra)') : 'Añadido (sin obra: 0 €/mes hasta asignar obra)');
   }
   guardar();pintaTrabajadores();
 }
@@ -1475,6 +1487,7 @@ function pintaTrabajadores(){
   const ed=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID)||{nombre:'',rol:'',obrasIds:[]};
   const edObras=Array.isArray(ed.obrasIds)?ed.obrasIds:[];
   const comMes=+D.ajustes.comisionTrabajadorMes||30;
+  const conObra=getTrabajadoresConObraAsignada();
   const mesConfirmado=D.trabajadoresConfirmacionMes===hoyStr().slice(0,7);
 
   const obrasChecksHtml=D.obras.length
@@ -1483,7 +1496,7 @@ function pintaTrabajadores(){
 
   $('s-trabajadores').innerHTML=
     '<h1>Trabajadores</h1>'+
-    '<div class="sub">Cobras <b>'+fmtE(comMes)+'</b> al mes por cada trabajador ('+D.trabajadores.length+' = <b>'+fmtE(D.trabajadores.length*comMes)+'/mes</b>).</div>'+
+    '<div class="sub">Cobras <b>'+fmtE(comMes)+'</b>/mes por cada trabajador con obra ('+conObra.length+' de '+D.trabajadores.length+' con obra = <b>'+fmtE(conObra.length*comMes)+'/mes</b>).</div>'+
     renderRecordatorioMensualTrabajadores()+
     (mesConfirmado?'<div class="sub" style="margin-top:-6px"><span class="badge b-ok">✓ Equipo confirmado este mes ('+hoyStr().slice(0,7)+')</span></div>':'')+
     '<div class="card"><h2>'+(EDIT_TRAB_ID?'Editar trabajador':'Nuevo trabajador')+'</h2>'+
@@ -1494,9 +1507,10 @@ function pintaTrabajadores(){
     '</div>'+
     '<div class="card"><h2>Equipo ('+D.trabajadores.length+')</h2>'+
       (D.trabajadores.map(x=>{
-        const ids=Array.isArray(x.obrasIds)?x.obrasIds:[];
+        const ids=(Array.isArray(x.obrasIds)?x.obrasIds:[]).filter(Boolean);
         const nombresObras=ids.map(id=>{const ob=D.obras.find(o=>o.id===id);return ob?ob.titulo:''}).filter(Boolean);
-        return '<div class="list-item"><div onclick="editarTrabajador(\''+ha(x.id)+'\')"><b>'+hh(x.nombre)+'</b> · '+hh(x.rol||'Operario')+' · <span class="badge b-ok">+'+fmtE(comMes)+'/mes</span><div class="sub" style="text-align:left;margin:3px 0 0;font-size:12px">'+(nombresObras.length?'🏗️ '+hh(nombresObras.join(' · ')):'⚠️ Sin obra asignada')+'</div></div><div class="act-row"><button class="edit-btn" onclick="editarTrabajador(\''+ha(x.id)+'\')">Editar</button><button class="del" onclick="delTrabajador(\''+ha(x.id)+'\')">✕</button></div></div>';
+        const tieneObra=ids.length>0;
+        return '<div class="list-item"><div onclick="editarTrabajador(\''+ha(x.id)+'\')"><b>'+hh(x.nombre)+'</b> · '+hh(x.rol||'Operario')+' · '+(tieneObra?'<span class="badge b-ok">+'+fmtE(comMes)+'/mes</span>':'<span class="badge b-pen">0 €/mes (sin obra)</span>')+'<div class="sub" style="text-align:left;margin:3px 0 0;font-size:12px">'+(nombresObras.length?'🏗️ '+hh(nombresObras.join(' · ')):'⚠️ Sin obra asignada')+'</div></div><div class="act-row"><button class="edit-btn" onclick="editarTrabajador(\''+ha(x.id)+'\')">Editar</button><button class="del" onclick="delTrabajador(\''+ha(x.id)+'\')">✕</button></div></div>';
       }).join('')||'<div class="sub">Sin trabajadores.</div>')+
     '</div>';
 }
@@ -1507,55 +1521,51 @@ function guardarHerramienta(){const n=$('herNom').value.trim();if(!n)return toas
 function editarHerramienta(id){EDIT_HERR_ID=id;const h=D.herramientas.find(x=>x.id===id);HER_TEMP_FOTO=(h&&h.foto)||'';pintaHerramientas();scrollTo(0,0)}
 function verHerramientaItem(id){const h=D.herramientas.find(x=>x.id===id);if(!h)return;verDetalleFichaModal(h.nombre,[{k:'Cantidad',v:(h.cantidad||1)+' ud'},{k:'Estado',v:h.estado},{k:'Obra',v:h.obra},{k:'Nota',v:h.nota}],h.foto,()=>editarHerramienta(id))}
 function delHerramienta(id){askConfirm('¿Eliminar herramienta?',()=>{if(EDIT_HERR_ID===id){EDIT_HERR_ID=null;HER_TEMP_FOTO=''}D.herramientas=D.herramientas.filter(x=>x.id!==id);guardar();pintaHerramientas()})}
-function pintaHerramientas(){const ed=D.herramientas.find(x=>x.id===EDIT_HERR_ID)||{nombre:'',cantidad:1,estado:'En obra',obra:'',nota:'',foto:''},fotoActual=HER_TEMP_FOTO||ed.foto||'';$('s-herramientas').innerHTML='<h1>Herramientas</h1><div class="sub">Pincha en una herramienta para ver su foto y datos completos o editarla.</div><div class="card"><h2>'+(EDIT_HERR_ID?'Editar herramienta':'Añadir herramienta')+'</h2><div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn ghost sm" onclick="$(\'fileFotoHerr\').click()">📷 Añadir foto herramienta</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="HER_TEMP_FOTO=\'\';if(EDIT_HERR_ID){const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);if(h)h.foto=\'\'}guardar();pintaHerramientas()">Quitar foto</button>':'')+'<div id="herFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Herramienta\')">':'')+'</div></div><input type="file" id="fileFotoHerr" accept="image/*" style="display:none" onchange="adjuntarFotoHerramientaInput(this)"><label>Nombre</label><input id="herNom" value="'+ha(ed.nombre)+'"><div class="grid3"><div><label>Cantidad</label><input id="herCan" type="number" min="1" value="'+ha(ed.cantidad)+'"></div><div><label>Estado</label><select id="herEst"><option value="En obra"'+(ed.estado==='En obra'?' selected':'')+'>En obra</option><option value="Disponible"'+(ed.estado==='Disponible'?' selected':'')+'>Disponible</option></select></div><div><label>Obra</label><select id="herObra"><option value="">—</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+(ed.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select></div></div><label>Nota</label><input id="herNota" value="'+ha(ed.nota||'')" placeholder="Opcional"><button type="button" class="btn pri" onclick="guardarHerramienta()">'+(EDIT_HERR_ID?'💾 Guardar cambios':'＋ Guardar herramienta')+'</button>'+(EDIT_HERR_ID?'<button type="button" class="btn ghost" onclick="EDIT_HERR_ID=null;HER_TEMP_FOTO=\'\';pintaHerramientas()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Inventario ('+D.herramientas.length+')</h2>'+(D.herramientas.map(h=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verHerramientaItem(\''+ha(h.id)+'\')">'+(h.foto?'<img class="adj-thumb" src="'+ha(h.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🛠️</div>')+'<div><b>'+hh(h.nombre)+'</b> · '+h.cantidad+' ud<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(h.estado)+(h.obra?' · '+hh(h.obra):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verHerramientaItem(\''+ha(h.id)+'\')">Ver</button><button class="edit-btn" onclick="editarHerramienta(\''+ha(h.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Vacío.</div>')+'</div>'}
+function pintaHerramientas(){const ed=D.herramientas.find(x=>x.id===EDIT_HERR_ID)||{nombre:'',cantidad:1,estado:'En obra',obra:'',nota:'',foto:''},fotoActual=HER_TEMP_FOTO||ed.foto||'';$('s-herramientas').innerHTML='<h1>Herramientas</h1><div class="sub">Pincha en una herramienta para ver su foto y datos completos o editarla.</div><div class="card"><h2>'+(EDIT_HERR_ID?'Editar herramienta':'Añadir herramienta')+'</h2><div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn ghost sm" onclick="$(\'fileFotoHerr\').click()">📷 Añadir foto herramienta</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="HER_TEMP_FOTO=\'\';if(EDIT_HERR_ID){const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);if(h)h.foto=\'\'}guardar();pintaHerramientas()">Quitar foto</button>':'')+'<div id="herFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Herramienta\')">':'')+'</div></div><input type="file" id="fileFotoHerr" accept="image/*" style="display:none" onchange="adjuntarFotoHerramientaInput(this)"><label>Nombre</label><input id="herNom" value="'+ha(ed.nombre)+'"><div class="grid3"><div><label>Cantidad</label><input id="herCan" type="number" min="1" value="'+ha(ed.cantidad)+'"></div><div><label>Estado</label><select id="herEst"><option value="En obra"'+(ed.estado==='En obra'?' selected':'')+'>En obra</option><option value="Disponible"'+(ed.estado==='Disponible'?' selected':'')+'>Disponible</option></select></div><div><label>Obra</label><select id="herObra"><option value="">—</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+(ed.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select></div></div><label>Nota</label><input id="herNota" value="'+ha(ed.nota||'')+'"><button type="button" class="btn pri" onclick="guardarHerramienta()">'+(EDIT_HERR_ID?'💾 Guardar cambios':'＋ Guardar herramienta')+'</button>'+(EDIT_HERR_ID?'<button type="button" class="btn ghost" onclick="EDIT_HERR_ID=null;HER_TEMP_FOTO=\'\';pintaHerramientas()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Inventario ('+D.herramientas.length+')</h2>'+(D.herramientas.map(x=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verHerramientaItem(\''+ha(x.id)+'\')">'+(x.foto?'<img class="adj-thumb" src="'+ha(x.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🛠️</div>')+'<div><b>'+hh(x.nombre)+'</b> ×'+(x.cantidad||1)+' · <span class="badge '+(x.estado==='En obra'?'b-pen':'b-ok')+'">'+hh(x.estado)+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(x.obra?hh(x.obra):'Sin obra')+(x.nota?' · '+hh(x.nota):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verHerramientaItem(\''+ha(x.id)+'\')">Ver</button><button class="edit-btn" onclick="editarHerramienta(\''+ha(x.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(x.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin herramientas.</div>')+'</div>'}
 
-function subirFotoPerfil(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,data=>{if(data){D.perfil.fotoPerfil=data;guardar();pintaPerfil();toast('Foto de perfil guardada ✓')}});inp.value=''}
-function liberarAdjuntosAntiguos(){askConfirm('¿Eliminar fotos de facturas/gastos y PDF de festivos para liberar espacio? (Los textos e importes se mantienen)',()=>{D.festivosDoc=null;D.facturas.forEach(f=>f.foto='');D.gastos.forEach(g=>g.foto='');D.herramientas.forEach(h=>h.foto='');guardar();pintaPerfil();toast('Espacio liberado ✓')})}
+function cambiarFotoPerfilInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{if(!imgData)return toast('No se pudo cargar la foto');D.perfil.fotoPerfil=imgData;guardar();pintaPerfil();toast('Foto de perfil actualizada ✓')});inp.value=''}
 function guardarPerfil(){
   const p=D.perfil,aj=D.ajustes;
-  p.emp=$('pfEmp').value.trim();p.nom=$('pfNom').value.trim();p.cif=$('pfCif').value.trim();p.dir=$('pfDir').value.trim();p.tel=$('pfTel').value.trim();p.mail=$('pfMail').value.trim();
-  const nUser=($('pfAccUser').value||'').trim(),nPass=($('pfAccPass').value||'');
-  if(nUser)D.acceso.usuario=nUser;
-  const finishSave=()=>{
-    aj.salarioBaseMes=parseFloat(String($('ajSalBase').value||'1600').replace(',','.'))||1600;
-    aj.horasMesReferencia=Math.max(1,parseFloat(String($('ajHMes').value||'160').replace(',','.'))||160);
-    aj.jornadaBaseHoras=Math.max(1,parseFloat(String($('ajJorBase').value||'8').replace(',','.'))||8);
-    aj.precioHoraExtra=parseFloat(String($('ajHExt').value||'0').replace(',','.'))||0;
-    aj.plusHoraNocturna=parseFloat(String($('ajNoc').value||'0').replace(',','.'))||0;
-    aj.plusFestivoFinde=parseFloat(String($('ajFes').value||'0').replace(',','.'))||0;
-    aj.precioDietaMedia=parseFloat(String($('ajDM').value||'0').replace(',','.'))||0;
-    aj.precioDietaCompleta=parseFloat(String($('ajDC').value||'0').replace(',','.'))||0;
-    aj.precioKm=parseFloat(String($('ajKm').value||'0').replace(',','.'))||0;
-    aj.comisionTrabajadorMes=parseFloat(String($('ajComMes').value||'30').replace(',','.'))||0;
-    aj.comisionTrabajadorObra=parseFloat(String($('ajCom').value||'0').replace(',','.'))||0;
-    aj.almuerzoDescuentoHoras=Math.max(0,parseFloat(String($('ajAlm').value||'0.5').replace(',','.'))||0.5);
-    aj.vacacionesBaseAnio=Math.max(0,parseFloat(String($('ajVacBase').value||'30').replace(',','.'))||30);
-    aj.descuentoFaltaNoJustificada=Math.max(0,parseFloat(String($('ajFaltaDesc').value||'1').replace(',','.'))||1);
-    aj.avisos={partidas:!!$('avPartidas').checked,fiestas:!!$('avFiestas').checked,partesPendientes:!!$('avPartes').checked};
-    guardar();aplicarIconoDocumento();pintaPerfil();toast('Perfil y ajustes guardados ✓');
-  };
-  if(nPass){hashPassSecure(nPass).then(h=>{D.acceso.passHash=h;delete D.acceso.password;finishSave()})}else finishSave();
+  p.nom=$('pNom').value.trim();p.emp=$('pEmp').value.trim();p.cif=$('pCif').value.trim();p.tel=$('pTel').value.trim();p.mail=$('pMail').value.trim();p.dir=$('pDir').value.trim();
+  aj.salarioBaseMes=Math.max(0,parseFloat(String($('ajSalBase').value||'1600').replace(',','.'))||0);
+  aj.horasMesReferencia=Math.max(1,parseFloat(String($('ajHorasMes').value||'160').replace(',','.'))||160);
+  aj.jornadaBaseHoras=Math.max(1,parseFloat(String($('ajJorBase').value||'8').replace(',','.'))||8);
+  aj.precioHoraExtra=Math.max(0,parseFloat(String($('ajPrecioEx').value||'15').replace(',','.'))||0);
+  aj.plusHoraNocturna=Math.max(0,parseFloat(String($('ajPlusNoc').value||'4').replace(',','.'))||0);
+  aj.plusFestivoFinde=Math.max(0,parseFloat(String($('ajPlusFes').value||'6').replace(',','.'))||0);
+  aj.precioDietaMedia=Math.max(0,parseFloat(String($('ajDietaM').value||'15').replace(',','.'))||0);
+  aj.precioDietaCompleta=Math.max(0,parseFloat(String($('ajDietaC').value||'30').replace(',','.'))||0);
+  aj.precioKm=Math.max(0,parseFloat(String($('ajPrecioKm').value||'0.26').replace(',','.'))||0);
+  aj.comisionTrabajadorMes=Math.max(0,parseFloat(String($('ajComTrabMes').value||'30').replace(',','.'))||0);
+  aj.almuerzoDescuentoHoras=Math.max(0,parseFloat(String($('ajAlmDesc').value||'0.5').replace(',','.'))||0);
+  aj.vacacionesBaseAnio=Math.max(0,parseFloat(String($('ajVacBase').value||'30').replace(',','.'))||30);
+  aj.descuentoFaltaNoJustificada=Math.max(0,parseFloat(String($('ajDescFalta').value||'1').replace(',','.'))||1);
+  aj.avisos={partidas:!!($('avPartidas')&&$('avPartidas').checked),fiestas:!!($('avFiestas')&&$('avFiestas').checked),partesPendientes:!!($('avPartes')&&$('avPartes').checked)};
+  const nuevoUsuario=($('pAccUser').value||'').trim(),nuevaPass=$('pAccPass').value;
+  if(nuevoUsuario)D.acceso.usuario=nuevoUsuario;
+  if(nuevaPass && nuevaPass.trim()){D.acceso.passHash=hashPassSync(nuevaPass.trim());delete D.acceso.password}
+  guardar();pintaPerfil();toast('Ajustes y cuenta guardados ✓');
 }
-function exportarCopiaJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));a.download='backup-partes-pro-'+hoyStr()+'.json';a.click();toast('Copia exportada ✓')}
-function importarCopiaJson(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const obj=JSON.parse(r.result);if(obj&&obj.perfil&&obj.ajustes){D=normalizarDatosCargados(obj);D.acceso.autenticado=true;guardar();aplicarIconoDocumento();syncLoginOverlay();pintaPerfil();toast('Copia restaurada ✓')}else toast('Archivo no válido')}catch(e){toast('No se pudo leer el archivo')}};r.readAsText(f);inp.value=''}
+function exportarCopiaSeguridadJson(){const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='copia-partes-'+hoyStr()+'.json';a.click();toast('Copia JSON exportada ✓')}
+function importarCopiaSeguridadJson(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(String(r.result||''));if(!parsed||typeof parsed!=='object')return toast('Archivo no válido');const estabaAutenticado=!!(D.acceso&&D.acceso.autenticado);D=normalizarDatosCargados(parsed);D.acceso.autenticado=estabaAutenticado||!!(D.acceso&&D.acceso.autenticado);PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();syncLoginOverlay();pintaPerfil();toast('Copia restaurada ✓')}catch(e){toast('Error al leer la copia JSON')}};r.readAsText(f);inp.value=''}
+function borrarDatosDemo(){askConfirm('¿Borrar todos los datos y restaurar los datos iniciales de ejemplo?',()=>{const estabaAutenticado=!!(D.acceso&&D.acceso.autenticado);D=datosIniciales();D.acceso.autenticado=estabaAutenticado;PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();syncLoginOverlay();pintaPerfil();toast('Datos reiniciados ✓')})}
+
 function pintaPerfil(){
-  const p=D.perfil,aj=D.ajustes,av=aj.avisos||{partidas:true,fiestas:true,partesPendientes:true};let bytesAprox=0;try{bytesAprox=(localStorage.getItem(K)||'').length}catch(e){}
-  const kb=(bytesAprox/1024).toFixed(0);
+  const p=D.perfil,aj=D.ajustes,av=aj.avisos||{partidas:true,fiestas:true,partesPendientes:true};
   $('s-perfil').innerHTML=
-    '<h1>Perfil, empresa y ajustes</h1><div class="sub">Almacenamiento usado: <b>'+kb+' KB</b> · El aviso superior salta si se llena.</div>'+
-    renderBloqueIconoApp('pfIconFileInput')+
-    '<div class="card"><h2>Foto de perfil</h2><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center">'+perfilAvatarBoxHtml()+'<button type="button" class="btn ghost sm" onclick="$(\'fileFotoPerfil\').click()">📷 Subir foto de perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar</button>':'')+'</div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="subirFotoPerfil(this)"></div>'+
-    '<div class="card"><h2>Acceso y cuenta</h2><div class="grid2"><div><label>Usuario</label><input id="pfAccUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña (opcional)</label><input id="pfAccPass" type="password" placeholder="Dejar vacío para mantener"></div></div><button type="button" class="btn bad sm" style="margin-top:10px" onclick="cerrarSesion()">🚪 Cerrar sesión</button></div>'+
-    '<div class="card"><h2>Datos de empresa</h2><label>Empresa</label><input id="pfEmp" value="'+ha(p.emp)+'"><div class="grid2"><div><label>Responsable</label><input id="pfNom" value="'+ha(p.nom)+'"></div><div><label>CIF / NIF</label><input id="pfCif" value="'+ha(p.cif)+'"></div></div><label>Dirección</label><input id="pfDir" value="'+ha(p.dir)+'"><div class="grid2"><div><label>Teléfono empresa</label><input id="pfTel" value="'+ha(p.tel)+'"></div><div><label>Email</label><input id="pfMail" value="'+ha(p.mail)+'"></div></div></div>'+
-    '<div class="card"><h2>Avisos en la barra superior</h2><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Partidas pendientes o a punto de terminar</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Días de fiesta / fin de semana próximos</label><label class="sw"><input id="avPartes" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Partes pendientes de firma</label></div>'+
-    '<div class="card"><h2>Salario, comisiones y vacaciones</h2><div class="grid3"><div><label>Salario base / mes (€)</label><input id="ajSalBase" type="number" step="10" value="'+ha(aj.salarioBaseMes)+'"></div><div><label>Horas mes ref.</label><input id="ajHMes" type="number" value="'+ha(aj.horasMesReferencia)+'"></div><div><label>Jornada base (h)</label><input id="ajJorBase" type="number" value="'+ha(aj.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Hora extra (€/h)</label><input id="ajHExt" type="number" step="0.5" value="'+ha(aj.precioHoraExtra)+'"></div><div><label>Plus noct. (€/h)</label><input id="ajNoc" type="number" step="0.5" value="'+ha(aj.plusHoraNocturna)+'"></div><div><label>Plus festivo (€/h)</label><input id="ajFes" type="number" step="0.5" value="'+ha(aj.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Media dieta (€)</label><input id="ajDM" type="number" step="0.5" value="'+ha(aj.precioDietaMedia)+'"></div><div><label>Dieta comp. (€)</label><input id="ajDC" type="number" step="0.5" value="'+ha(aj.precioDietaCompleta)+'"></div><div><label>€/km</label><input id="ajKm" type="number" step="0.01" value="'+ha(aj.precioKm)+'"></div></div><div class="grid3"><div><label>Comisión trab./mes (€)</label><input id="ajComMes" type="number" step="1" value="'+ha(aj.comisionTrabajadorMes)+'"></div><div><label>Comisión obra (€)</label><input id="ajCom" type="number" step="1" value="'+ha(aj.comisionTrabajadorObra)+'"></div><div><label>Descuento almuerzo (h)</label><input id="ajAlm" type="number" step="0.25" value="'+ha(aj.almuerzoDescuentoHoras)+'"></div></div><div class="grid2"><div><label>Vacaciones base / año (días)</label><input id="ajVacBase" type="number" step="1" value="'+ha(aj.vacacionesBaseAnio)+'"></div><div><label>Descuento falta sin justificar (días)</label><input id="ajFaltaDesc" type="number" step="0.5" value="'+ha(aj.descuentoFaltaNoJustificada)+'"></div></div><button type="button" class="btn pri" onclick="guardarPerfil()">💾 Guardar perfil y ajustes</button></div>'+
-    '<div class="card"><h2>Copia de seguridad y espacio</h2><div class="grid2"><button type="button" class="btn ok" onclick="exportarCopiaJson()">⬇️ Exportar copia JSON</button><button type="button" class="btn ghost" onclick="$(\'impJson\').click()">⬆️ Restaurar copia</button></div><button type="button" class="btn warn" onclick="liberarAdjuntosAntiguos()">🧹 Liberar espacio (borrar fotos/PDF adjuntos)</button><input type="file" id="impJson" accept="application/json" style="display:none" onchange="importarCopiaJson(this)"></div>';
+    '<h1>Perfil y ajustes</h1><div class="sub">Datos de empresa, tarifas, vacaciones, avisos y contraseña.</div>'+
+    '<div class="card"><h2>👤 Foto y datos de empresa</h2><div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px;flex-wrap:wrap">'+perfilAvatarBoxHtml()+'<button type="button" class="btn pri sm" onclick="$(\'fileFotoPerfil\').click()">📷 Cambiar foto perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar foto</button>':'')+'</div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="cambiarFotoPerfilInput(this)"><div class="grid2"><div><label>Tu nombre</label><input id="pNom" value="'+ha(p.nom)+'"></div><div><label>Empresa</label><input id="pEmp" value="'+ha(p.emp)+'"></div></div><div class="grid3"><div><label>CIF / NIF</label><input id="pCif" value="'+ha(p.cif)+'"></div><div><label>Teléfono</label><input id="pTel" value="'+ha(p.tel)+'"></div><div><label>Email</label><input id="pMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pDir" value="'+ha(p.dir)+'"></div>'+
+    renderBloqueIconoApp('perfilIconFileInput')+
+    '<div class="card"><h2>💶 Salario, horas, comisiones y vacaciones</h2><div class="grid3"><div><label>Salario base (€/mes)</label><input id="ajSalBase" type="number" step="10" value="'+ha(aj.salarioBaseMes)+'"></div><div><label>Horas mes ref.</label><input id="ajHorasMes" type="number" step="1" value="'+ha(aj.horasMesReferencia)+'"></div><div><label>Jornada base (h)</label><input id="ajJorBase" type="number" step="0.5" value="'+ha(aj.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Precio hora extra (€)</label><input id="ajPrecioEx" type="number" step="0.5" value="'+ha(aj.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="ajPlusNoc" type="number" step="0.5" value="'+ha(aj.plusHoraNocturna)+'"></div><div><label>Plus festivo/finde (€/h)</label><input id="ajPlusFes" type="number" step="0.5" value="'+ha(aj.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Media dieta (€)</label><input id="ajDietaM" type="number" step="0.5" value="'+ha(aj.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="ajDietaC" type="number" step="0.5" value="'+ha(aj.precioDietaCompleta)+'"></div><div><label>Precio km (€)</label><input id="ajPrecioKm" type="number" step="0.01" value="'+ha(aj.precioKm)+'"></div></div><div class="grid3"><div><label>Comisión trab. c/ obra (€/mes)</label><input id="ajComTrabMes" type="number" step="1" value="'+ha(aj.comisionTrabajadorMes)+'"></div><div><label>Desc. almuerzo (h)</label><input id="ajAlmDesc" type="number" step="0.25" value="'+ha(aj.almuerzoDescuentoHoras)+'"></div><div><label>Vacaciones base (d/año)</label><input id="ajVacBase" type="number" step="1" value="'+ha(aj.vacacionesBaseAnio)+'"></div></div><label>Penalización falta no justificada (días vacac.)</label><input id="ajDescFalta" type="number" step="0.5" value="'+ha(aj.descuentoFaltaNoJustificada)+'"></div>'+
+    '<div class="card"><h2>🔔 Avisos y alertas</h2><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Avisar de partidas pendientes o a punto de terminar</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Avisar de fiestas y fines de semana próximos</label><label class="sw"><input id="avPartes" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Avisar de partes pendientes de firma</label></div>'+
+    '<div class="card"><h2>🔐 Acceso y contraseña</h2><div class="grid2"><div><label>Usuario</label><input id="pAccUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña (dejar vacío para mantener)</label><input id="pAccPass" type="password" placeholder="Nueva contraseña..."></div></div><button type="button" class="btn pri" onclick="guardarPerfil()">💾 Guardar todos los ajustes</button><button type="button" class="btn bad" onclick="cerrarSesion()">🚪 Cerrar sesión</button></div>'+
+    '<div class="card"><h2>💾 Copia de seguridad</h2><div class="grid2"><button type="button" class="btn ok" onclick="exportarCopiaSeguridadJson()">⬇️ Exportar copia JSON</button><button type="button" class="btn ghost" onclick="$(\'fileImportJson\').click()">⬆️ Importar copia JSON</button></div><input type="file" id="fileImportJson" accept="application/json,.json" style="display:none" onchange="importarCopiaSeguridadJson(this)"><button type="button" class="btn bad" onclick="borrarDatosDemo()">🗑️ Reiniciar datos de ejemplo</button></div>';
 }
 
-/* ARRANQUE */
 aplicarIconoDocumento();
 syncLoginOverlay();
 pintaHub();
+tickReloj();
 </script>
 </body>
 </html>
