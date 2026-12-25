@@ -690,7 +690,7 @@ function calcResumenDia(diaStr,nowObj){
   return {total,extra,noc};
 }
 
-/* ================= AVISOS CONFIGURABLES ================= */
+/* ================= AVISOS CONFIGURABLES (APARTADO GENERAL EN INICIO) ================= */
 function obtenerAvisosActivos(){
   const av=D.ajustes.avisos||{partidas:true,fiestas:true,partesPendientes:true};
   const hoy=hoyStr(),lista=[];
@@ -718,8 +718,13 @@ function obtenerAvisosActivos(){
 function renderAvisosBox(){
   const items=obtenerAvisosActivos();
   if(!items.length)return '';
-  return '<div class="alert-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><b>🔔 Avisos activos ('+items.length+')</b><button class="btn ghost sm" onclick="ir(\'perfil\')">Configurar</button></div>'+
-    items.map(it=>'<div class="alert-item" style="cursor:pointer" onclick="ir(\''+ha(it.irA)+'\')"><div><b>'+hh(it.titulo)+'</b><div class="sub" style="text-align:left;margin:1px 0 0;font-size:11.5px">'+hh(it.sub)+'</div></div><span class="badge b-pen">Ver</span></div>').join('')+'</div>';
+  const principal=items[0];
+  const resumenGeneral=items.length===1
+    ? principal.titulo
+    : principal.titulo+' · +'+((items.length-1)+' aviso'+(items.length-1>1?'s':'')+' más');
+  const detalleGeneral=items.map(it=>it.titulo).join(' · ');
+  return '<div class="alert-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><b>🔔 Aviso general</b><button class="btn ghost sm" onclick="ir(\'perfil\')">Configurar</button></div>'+
+    '<div class="alert-item" style="cursor:pointer" onclick="ir(\''+ha(principal.irA)+'\')"><div><b>'+hh(resumenGeneral)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:11.5px">'+hh(detalleGeneral)+'</div></div><span class="badge b-pen">Ver</span></div></div>';
 }
 
 /* ================= VACACIONES AUTOMÁTICAS ================= */
@@ -1358,7 +1363,7 @@ function tickReloj(){
   if($('ringSpin'))$('ringSpin').classList.toggle('active',!!(a&&!a.descInicio));
   if($('fcExtraInfo')){
     const netH=elapsedSec/3600;
-    const extH=a?calcHorasExtraFichaje(hoy,netH,!!(a.nocturna||horasNocAct>=0.25),!!a.festivo,horasNocAct,hNormAct):0;
+    const extH=a?calcHorasExtraFichaje(hoy,netH,!!(a.nocturna||horasNocAct>=0.25),!!a.festivo,horasNocturnas,hNormAct):0;
     $('fcExtraInfo').textContent=a?('Tramo: '+fmtH(netH)+' · Extra: '+fmtH(extH)+' · Nocturnas: '+fmtH(horasNocAct)):('Jornada base '+jBase+'h · '+fmtE(calcValorHoraOrdinaria())+'/h');
   }
   const diaSum=calcResumenDia(hoy,n);
