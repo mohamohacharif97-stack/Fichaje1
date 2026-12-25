@@ -97,7 +97,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 .grid2 > * > input,.grid2 > * > select,.grid3 > * > input,.grid3 > * > select{width:100%;max-width:100%;min-width:0}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;width:100%;justify-content:center}
 .chips button{
-  flex:1 1 120px;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:12px;
+  flex:1 1 115px;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:12px;
   padding:8px 9px;background:var(--c2);color:var(--sub);font-size:12px;font-weight:600;cursor:pointer;
   overflow-wrap:anywhere
 }
@@ -431,6 +431,17 @@ function esFestivoOFinde(fechaStr){return esFinde(fechaStr)||esFestivoFecha(fech
 function esVacacionesFecha(fechaStr){if(!D||!Array.isArray(D.vacaciones))return null;return D.vacaciones.find(v=>fechaStr>=v.inicio&&fechaStr<=v.fin)||null}
 function esPermisoFecha(fechaStr){if(!D||!Array.isArray(D.permisos))return null;return D.permisos.find(p=>fechaStr>=p.inicio&&fechaStr<=p.fin)||null}
 
+function inferirSeccionMaterial(item){
+  if(item && item.seccion && String(item.seccion).trim()) return String(item.seccion).trim();
+  const texto=((item&&item.concepto)||'')+' '+((item&&item.descripcion)||'')+' '+((item&&item.referencia)||'');
+  const t=texto.toLowerCase();
+  if(/manguera|tubo|manguito|racor|codo|brida/.test(t)) return 'Mangueras';
+  if(/cable|hilo|conductor|manguera\s+el[eé]ctrica|hal[oó]geno|rv-?k|h07/.test(t)) return 'Cable';
+  if(/cuadro|diferencial|magnetot[eé]rmico|protecci[oó]n|interruptor|contactor/.test(t)) return 'Cuadros y protecciones';
+  if(/tornillo|taco|escarpia|abrazadera|grapa|fijaci[oó]n|tuerca|arandela/.test(t)) return 'Tornillería y fijación';
+  return 'Otros';
+}
+
 function datosIniciales(){
   const hoy=hoyStr(),yr=hoy.slice(0,4);
   return {
@@ -481,10 +492,11 @@ function datosIniciales(){
       {id:'her-1',nombre:'Taladro percutor 18V',cantidad:2,estado:'En obra',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',nota:'Con batería extra',foto:''},
       {id:'her-2',nombre:'Multímetro digital',cantidad:1,estado:'Disponible',obraId:'',obra:'',nota:'Calibrado',foto:''}
     ],
-    materialesObra:[{id:'mat-1',referencia:'REF-CAB-3X25',concepto:'Cable libre de halógenos 3x2,5 mm²',descripcion:'Rollo cable libre de halógenos instalación interior',unidades:120,unidad:'m',precio:0,cliente:'Industrias del Levante S.L.',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',foto:''}],
+    materialesObra:[{id:'mat-1',referencia:'REF-CAB-3X25',seccion:'Cable',concepto:'Cable libre de halógenos 3x2,5 mm²',descripcion:'Rollo cable libre de halógenos instalación interior',unidades:120,unidad:'m',precio:0,cliente:'Industrias del Levante S.L.',obraId:'obr-1',obra:'Reforma Eléctrica Nave Norte',foto:''}],
     catalogo:[
-      {id:'cat-1',referencia:'REF-CAB-3X25',concepto:'Cable libre de halógenos 3x2,5 mm²',descripcion:'Cable libre de halógenos sección 2,5 mm²',unidades:120,unidad:'m',precio:1.45,cliente:'Industrias del Levante S.L.',obra:'Reforma Eléctrica Nave Norte',foto:''},
-      {id:'cat-2',referencia:'REF-DIF-4P40',concepto:'Interruptor diferencial 4P 40A 30mA',descripcion:'Interruptor diferencial 4 polos 40A',unidades:1,unidad:'ud',precio:68.00,cliente:'Industrias del Levante S.L.',obra:'Reforma Eléctrica Nave Norte',foto:''}
+      {id:'cat-1',referencia:'REF-CAB-3X25',seccion:'Cable',concepto:'Cable libre de halógenos 3x2,5 mm²',descripcion:'Cable libre de halógenos sección 2,5 mm²',unidades:120,unidad:'m',precio:1.45,cliente:'Industrias del Levante S.L.',obra:'Reforma Eléctrica Nave Norte',foto:''},
+      {id:'cat-2',referencia:'REF-MAN-25',seccion:'Mangueras',concepto:'Manguera flexible 25 mm',descripcion:'Manguera reforzada para conducción y riego',unidades:50,unidad:'m',precio:2.10,cliente:'',obra:'',foto:''},
+      {id:'cat-3',referencia:'REF-DIF-4P40',seccion:'Cuadros y protecciones',concepto:'Interruptor diferencial 4P 40A 30mA',descripcion:'Interruptor diferencial 4 polos 40A',unidades:1,unidad:'ud',precio:68.00,cliente:'Industrias del Levante S.L.',obra:'Reforma Eléctrica Nave Norte',foto:''}
     ],
     gastos:[{id:'gas-1',fecha:hoy,concepto:'Desplazamiento obra Nave Norte',tipo:'km',km:38,importe:9.88,obra:'Reforma Eléctrica Nave Norte',nota:'Ida y vuelta',foto:''}],
     facturas:[{id:'fac-1',numero:'FAC-2026-018',fecha:hoy,proveedor:'Suministros Eléctricos Elche',cif:'B55443322',cliente:'Industrias del Levante S.L.',obra:'Reforma Eléctrica Nave Norte',concepto:'Material eléctrico cuadro general y cableado',base:420,iva:88.20,total:508.20,foto:''}],
@@ -540,6 +552,8 @@ function normalizarDatosCargados(raw){
     if(!Array.isArray(tr.obrasIds)) tr.obrasIds = tr.obraId ? [tr.obraId] : [];
     return tr;
   });
+  obj.catalogo=obj.catalogo.map(c=>Object.assign({seccion:inferirSeccionMaterial(c)},c));
+  obj.materialesObra=obj.materialesObra.map(m=>Object.assign({seccion:inferirSeccionMaterial(m)},m));
   return obj;
 }
 
@@ -557,16 +571,17 @@ let INF_MES=hoyStr().slice(0,7),INF_ANUAL=false;
 let HUB_SALARIO_ABIERTO=false,HUB_MES_SEL='ALL';
 let EDIT_CLIENT_ID=null,EDIT_OBRA_ID=null,EDIT_TRAB_ID=null,EDIT_HERR_ID=null,EDIT_CAT_ID=null,EDIT_MO_ID=null,EDIT_FAC_ID=null,EDIT_GAS_ID=null;
 let PAR_BUSCAR='',PAR_FILTRO_OBRA='',PRT_BUSCAR='',CLI_BUSCAR='',OBR_BUSCAR='';
+let MAT_VISTA='catalogo',MAT_SECCION_SEL='Todas',MAT_BUSCAR='';
 
 const TIPOS_PERMISO=['Paternidad','Maternidad','Enfermedad','Baja médica','Baja laboral','Matrimonio','Mudanza','Asuntos propios','Fallecimiento familiar','Hospitalización / cuidado familiar','Deber inexcusable','Otro permiso'];
 const MOTIVOS_FALTA=['Falta sin justificar','Cita médica / urgencia','Asunto familiar','Avería transporte / tráfico','Enfermedad leve','Trámite personal'];
+const SECCIONES_MATERIAL=['Mangueras','Cable','Cuadros y protecciones','Tornillería y fijación','Otros'];
 
 function mostrarAvisoAlmacenamiento(msg){const b=$('storageBanner');if(b){b.textContent='⚠️ '+(msg||'Espacio de almacenamiento lleno.');b.classList.add('on')}}
 function ocultarAvisoAlmacenamiento(){const b=$('storageBanner');if(b)b.classList.remove('on')}
 function guardar(){try{localStorage.setItem(K,JSON.stringify(D));ocultarAvisoAlmacenamiento()}catch(e){mostrarAvisoAlmacenamiento('Espacio de almacenamiento lleno. Exporta copia o libera fotos/PDF en Perfil.');toast('⚠️ Espacio lleno')}}
 function toast(msg){const t=$('toast');if(!t)return;t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
 
-/* Trabajadores que cuentan para la comisión mensual: al menos 1 obra asignada */
 function getTrabajadoresConObraAsignada(){
   return (D.trabajadores||[]).filter(tr=>Array.isArray(tr.obrasIds)&&tr.obrasIds.filter(Boolean).length>0);
 }
@@ -1153,7 +1168,7 @@ function pintaHub(){
       '<button class="tl" style="--a:#dc2626;--b:#9333ea" onclick="ir(\'calendario\')"><div class="ic">🗓️</div><span class="bd">'+fmtD(vac.disponibles)+'</span><b>Vacaciones y permisos</b><small>30d/año · resta faltas</small><i class="gl">🗓️</i></button>'+
       '<button class="tl" style="--a:#2563eb;--b:#7c3aed" onclick="ir(\'partes\')"><div class="ic">📋</div><span class="bd">'+D.partes.length+'</span><b>Partes</b><small>Elegir cliente, ver y editar</small><i class="gl">📋</i></button>'+
       '<button class="tl" style="--a:#4f46e5;--b:#8b5cf6" onclick="ir(\'partidas\')"><div class="ic">📊</div><span class="bd">'+D.partidas.length+'</span><b>Partidas</b><small>Desplegable, escribir y avisos</small><i class="gl">📊</i></button>'+
-      '<button class="tl" style="--a:#0284c7;--b:#38bdf8" onclick="ir(\'material\')"><div class="ic">📦</div><span class="bd">'+D.catalogo.length+'</span><b>Albaranes y catálogo</b><small>Ver, editar y escanear</small><i class="gl">📦</i></button>'+
+      '<button class="tl" style="--a:#0284c7;--b:#38bdf8" onclick="ir(\'material\')"><div class="ic">📦</div><span class="bd">'+D.catalogo.length+'</span><b>Albaranes y catálogo</b><small>Por secciones, buscar y añadir</small><i class="gl">📦</i></button>'+
       '<button class="tl" style="--a:#9333ea;--b:#c026d3" onclick="ir(\'facturas\')"><div class="ic">🧾</div><span class="bd">'+D.facturas.length+'</span><b>Facturas escáner</b><small>Ver, editar y escanear</small><i class="gl">🧾</i></button>'+
       '<button class="tl" style="--a:#e11d48;--b:#f97316" onclick="ir(\'gastos\')"><div class="ic">💶</div><span class="bd">'+D.gastos.length+'</span><b>Km, parking y recibos</b><small>Ver, editar y escanear</small><i class="gl">💶</i></button>'+
       '<button class="tl" style="--a:#0d9488;--b:#2563eb" onclick="ir(\'informes\')"><div class="ic">📈</div><span class="bd">PDF / CSV</span><b>Informes mes/año</b><small>Pintado al momento</small><i class="gl">📈</i></button>'+
@@ -1166,38 +1181,247 @@ function pintaHub(){
   tickReloj();
 }
 
-/* ALBARANES, CATÁLOGO Y MATERIAL EN OBRA */
+/* ALBARANES, CATÁLOGO POR SECCIONES Y MATERIAL EN OBRA (SEPARADO DE AÑADIR) */
 let ALB_TEMP_FOTO='';
-function escanearAlbaranInput(inp){const f=inp.files[0];if(!f)return;escanearYProcesar(f,(parsed,imgData)=>{ALB_TEMP_FOTO=imgData||'';if(parsed.cliente)$('moCli').value=parsed.cliente;if(parsed.concepto)$('moCon').value=parsed.concepto;if(parsed.descripcion)$('moDes').value=parsed.descripcion;if(parsed.referencia)$('moRef').value=parsed.referencia;if(parsed.unidades)$('moUni').value=parsed.unidades;if($('moFotoPrev'))$('moFotoPrev').innerHTML=ALB_TEMP_FOTO?'<img class="adj-thumb" src="'+ha(ALB_TEMP_FOTO)+'">':'';toast('Albarán leído ✓')});inp.value=''}
-function adjuntarFotoProductoInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{ALB_TEMP_FOTO=imgData;if($('moFotoPrev'))$('moFotoPrev').innerHTML='<img class="adj-thumb" src="'+ha(ALB_TEMP_FOTO)+'">';toast('Foto guardada ✓')});inp.value=''}
+function escanearAlbaranInput(inp){
+  const f=inp.files[0];if(!f)return;
+  escanearYProcesar(f,(parsed,imgData)=>{
+    ALB_TEMP_FOTO=imgData||'';
+    if(parsed.cliente)$('moCli').value=parsed.cliente;
+    if(parsed.concepto)$('moCon').value=parsed.concepto;
+    if(parsed.descripcion)$('moDes').value=parsed.descripcion;
+    if(parsed.referencia)$('moRef').value=parsed.referencia;
+    if(parsed.unidades)$('moUni').value=parsed.unidades;
+    if($('moSec'))$('moSec').value=inferirSeccionMaterial({concepto:parsed.concepto,descripcion:parsed.descripcion,referencia:parsed.referencia});
+    if($('moFotoPrev'))$('moFotoPrev').innerHTML=ALB_TEMP_FOTO?'<img class="adj-thumb" src="'+ha(ALB_TEMP_FOTO)+'">':'';
+    toast('Albarán leído ✓');
+  });
+  inp.value='';
+}
+function adjuntarFotoProductoInput(inp){
+  const f=inp.files[0];if(!f)return;
+  leerArchivoComoImagen(f,imgData=>{
+    ALB_TEMP_FOTO=imgData;
+    if($('moFotoPrev'))$('moFotoPrev').innerHTML='<img class="adj-thumb" src="'+ha(ALB_TEMP_FOTO)+'">';
+    toast('Foto guardada ✓');
+  });
+  inp.value='';
+}
 function guardarMaterialObra(){
-  const concepto=$('moCon').value.trim();if(!concepto)return toast('Indica qué material es');
-  const ob=D.obras.find(o=>o.id===$('moObra').value),cliente=($('moCli').value.trim())||(ob?ob.cliente:''),obraTitulo=ob?ob.titulo:($('moObraTxt')?$('moObraTxt').value.trim():''),descripcion=$('moDes').value.trim(),referencia=$('moRef').value.trim(),unidades=Math.max(0,parseFloat(String($('moUni').value||'1').replace(',','.'))||0),unidad=($('moUds')?$('moUds').value.trim():'')||'ud',precio=Math.max(0,parseFloat(String(($('moPre')&&$('moPre').value)||'0').replace(',','.'))||0);
-  if(EDIT_CAT_ID){const c=D.catalogo.find(x=>x.id===EDIT_CAT_ID);if(c){c.referencia=referencia;c.concepto=concepto;c.descripcion=descripcion;c.unidades=unidades;c.unidad=unidad;c.precio=precio;c.cliente=cliente;c.obra=obraTitulo;if(ALB_TEMP_FOTO)c.foto=ALB_TEMP_FOTO}EDIT_CAT_ID=null;ALB_TEMP_FOTO='';guardar();pintaMaterial();toast('Elemento del catálogo actualizado ✓');return}
-  if(EDIT_MO_ID){const m=D.materialesObra.find(x=>x.id===EDIT_MO_ID);if(m){m.referencia=referencia;m.concepto=concepto;m.descripcion=descripcion;m.unidades=unidades;m.unidad=unidad;m.precio=precio;m.cliente=cliente;m.obraId=ob?ob.id:m.obraId;m.obra=obraTitulo;if(ALB_TEMP_FOTO)m.foto=ALB_TEMP_FOTO}EDIT_MO_ID=null;ALB_TEMP_FOTO='';guardar();pintaMaterial();toast('Material de obra actualizado ✓');return}
+  const concepto=$('moCon').value.trim();
+  if(!concepto)return toast('Indica qué material es');
+  const obId=$('moObra').value||'';
+  const ob=D.obras.find(o=>o.id===obId);
+  const cliente=($('moCli').value.trim())||(ob?ob.cliente:'');
+  const obraTitulo=ob?ob.titulo:'';
+  const descripcion=$('moDes').value.trim();
+  const referencia=$('moRef').value.trim();
+  const seccion=($('moSec')?$('moSec').value:'')||inferirSeccionMaterial({concepto,descripcion,referencia});
+  const unidades=Math.max(0,parseFloat(String($('moUni').value||'1').replace(',','.'))||0);
+  const unidad=($('moUds')?$('moUds').value.trim():'')||'ud';
+  const precio=Math.max(0,parseFloat(String(($('moPre')&&$('moPre').value)||'0').replace(',','.'))||0);
   const foto=ALB_TEMP_FOTO||'';
-  D.materialesObra.unshift({id:'mo-'+uid(),referencia,concepto,descripcion,unidades,unidad,precio,cliente,obraId:ob?ob.id:'',obra:obraTitulo,foto});
+
+  if(EDIT_CAT_ID){
+    const c=D.catalogo.find(x=>x.id===EDIT_CAT_ID);
+    if(c){
+      c.seccion=seccion;c.referencia=referencia;c.concepto=concepto;c.descripcion=descripcion;
+      c.unidades=unidades;c.unidad=unidad;c.precio=precio;c.cliente=cliente;c.obraId=ob?ob.id:'';c.obra=obraTitulo;
+      if(foto)c.foto=foto;
+    }
+    EDIT_CAT_ID=null;ALB_TEMP_FOTO='';MAT_VISTA='catalogo';
+    guardar();pintaMaterial();toast('Elemento del catálogo actualizado ✓');return;
+  }
+  if(EDIT_MO_ID){
+    const m=D.materialesObra.find(x=>x.id===EDIT_MO_ID);
+    if(m){
+      if(!obId){
+        D.materialesObra=D.materialesObra.filter(x=>x.id!==EDIT_MO_ID);
+        toast('Quitado de obras y dejado en catálogo (Sin asignar) ✓');
+      }else{
+        m.seccion=seccion;m.referencia=referencia;m.concepto=concepto;m.descripcion=descripcion;
+        m.unidades=unidades;m.unidad=unidad;m.precio=precio;m.cliente=cliente;m.obraId=ob.id;m.obra=obraTitulo;
+        if(foto)m.foto=foto;
+        toast('Material de obra actualizado ✓');
+      }
+    }
+    EDIT_MO_ID=null;ALB_TEMP_FOTO='';
+    guardar();pintaMaterial();return;
+  }
+
+  /* Solo entra en materialesObra si se asigna realmente a una obra */
+  if(obId && ob){
+    D.materialesObra.unshift({id:'mo-'+uid(),seccion,referencia,concepto,descripcion,unidades,unidad,precio,cliente,obraId:ob.id,obra:ob.titulo,foto});
+  }
+
+  /* Siempre queda en el catálogo por secciones */
   const ex=D.catalogo.find(c=>c.concepto.toLowerCase()===concepto.toLowerCase()||(referencia&&c.referencia===referencia));
-  if(ex){if(referencia)ex.referencia=referencia;if(descripcion)ex.descripcion=descripcion;if(cliente)ex.cliente=cliente;if(obraTitulo)ex.obra=obraTitulo;if(unidades)ex.unidades=unidades;if(unidad)ex.unidad=unidad;if(precio)ex.precio=precio;if(foto)ex.foto=foto}
-  else D.catalogo.unshift({id:'cat-'+uid(),referencia,concepto,descripcion,unidades,unidad,precio,cliente,obra:obraTitulo,foto});
-  ALB_TEMP_FOTO='';guardar();pintaMaterial();toast('Guardado en obra y catálogo ✓');
+  if(ex){
+    ex.seccion=seccion;
+    if(referencia)ex.referencia=referencia;
+    if(descripcion)ex.descripcion=descripcion;
+    if(cliente)ex.cliente=cliente;
+    ex.obraId=ob?ob.id:'';
+    ex.obra=obraTitulo;
+    if(unidades)ex.unidades=unidades;
+    if(unidad)ex.unidad=unidad;
+    if(precio)ex.precio=precio;
+    if(foto)ex.foto=foto;
+  }else{
+    D.catalogo.unshift({id:'cat-'+uid(),seccion,referencia,concepto,descripcion,unidades,unidad,precio,cliente,obraId:ob?ob.id:'',obra:obraTitulo,foto});
+  }
+
+  ALB_TEMP_FOTO='';
+  guardar();pintaMaterial();
+  toast(obId && ob ? ('Guardado en catálogo ('+seccion+') y asignado a '+ob.titulo+' ✓') : ('Guardado en catálogo ('+seccion+') sin asignar ✓'));
 }
-function editarCatalogoItem(id){const c=D.catalogo.find(x=>x.id===id);if(!c)return;EDIT_CAT_ID=id;EDIT_MO_ID=null;ALB_TEMP_FOTO=c.foto||'';pintaMaterial();scrollTo(0,0)}
-function verCatalogoItem(id){const c=D.catalogo.find(x=>x.id===id);if(!c)return;verDetalleFichaModal(c.concepto,[{k:'Referencia',v:c.referencia},{k:'Cliente',v:c.cliente},{k:'Obra',v:c.obra},{k:'Unidades',v:(+c.unidades||1)+' '+(c.unidad||'ud')},{k:'Precio',v:fmtE(c.precio||0)},{k:'Descripción',v:c.descripcion}],c.foto,()=>editarCatalogoItem(id))}
+function editarCatalogoItem(id){const c=D.catalogo.find(x=>x.id===id);if(!c)return;EDIT_CAT_ID=id;EDIT_MO_ID=null;ALB_TEMP_FOTO=c.foto||'';MAT_VISTA='anadir';pintaMaterial();scrollTo(0,0)}
+function verCatalogoItem(id){
+  const c=D.catalogo.find(x=>x.id===id);if(!c)return;
+  verDetalleFichaModal(c.concepto,[
+    {k:'Sección',v:inferirSeccionMaterial(c)},
+    {k:'Estado de asignación',v:c.obra?'Asignado a: '+c.obra:'Sin asignar (solo catálogo)'},
+    {k:'Referencia',v:c.referencia},
+    {k:'Cliente',v:c.cliente},
+    {k:'Cantidad',v:(+c.unidades||1)+' '+(c.unidad||'ud')},
+    {k:'Precio',v:fmtE(c.precio||0)},
+    {k:'Descripción',v:c.descripcion}
+  ],c.foto,()=>editarCatalogoItem(id));
+}
 function delCatalogo(id){askConfirm('¿Eliminar del catálogo?',()=>{if(EDIT_CAT_ID===id){EDIT_CAT_ID=null;ALB_TEMP_FOTO=''}D.catalogo=D.catalogo.filter(x=>x.id!==id);guardar();renderListaCatalogo()})}
-function editarMaterialObraItem(id){const m=D.materialesObra.find(x=>x.id===id);if(!m)return;EDIT_MO_ID=id;EDIT_CAT_ID=null;ALB_TEMP_FOTO=m.foto||'';pintaMaterial();scrollTo(0,0)}
-function verMaterialObraItem(id){const m=D.materialesObra.find(x=>x.id===id);if(!m)return;verDetalleFichaModal(m.concepto,[{k:'Referencia',v:m.referencia},{k:'Cliente',v:m.cliente},{k:'Obra',v:m.obra},{k:'Cantidad',v:(+m.unidades||0)+' '+(m.unidad||'ud')},{k:'Precio',v:fmtE(m.precio||0)},{k:'Descripción',v:m.descripcion}],m.foto,()=>editarMaterialObraItem(id))}
-function delMaterialObra(id){askConfirm('¿Eliminar material de obra?',()=>{if(EDIT_MO_ID===id){EDIT_MO_ID=null;ALB_TEMP_FOTO=''}D.materialesObra=D.materialesObra.filter(x=>x.id!==id);guardar();pintaMaterial()})}
-function renderListaCatalogo(){
-  const cont=$('catResultados');if(!cont)return;const q=($('catBuscar')?$('catBuscar').value:'').trim().toLowerCase(),catF=D.catalogo.filter(c=>!q||[c.concepto,c.descripcion,c.referencia,c.cliente,c.obra].filter(Boolean).join(' ').toLowerCase().includes(q));
-  cont.innerHTML='<div class="sub" style="margin:0 0 8px;text-align:left">Resultados: <b>'+catF.length+'</b> · Toca un elemento para verlo o editarlo</div>'+(catF.map(c=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verCatalogoItem(\''+ha(c.id)+'\')">'+(c.foto?'<img class="adj-thumb" src="'+ha(c.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">📦</div>')+'<div><b>'+hh(c.concepto)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(c.referencia?'Ref: '+hh(c.referencia)+' · ':'')+(c.cliente?hh(c.cliente)+' · ':'')+fmtE(c.precio||0)+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verCatalogoItem(\''+ha(c.id)+'\')">Ver</button><button class="edit-btn" onclick="editarCatalogoItem(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCatalogo(\''+ha(c.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Vacío.</div>');
+function editarMaterialObraItem(id){const m=D.materialesObra.find(x=>x.id===id);if(!m)return;EDIT_MO_ID=id;EDIT_CAT_ID=null;ALB_TEMP_FOTO=m.foto||'';MAT_VISTA='anadir';pintaMaterial();scrollTo(0,0)}
+function verMaterialObraItem(id){
+  const m=D.materialesObra.find(x=>x.id===id);if(!m)return;
+  verDetalleFichaModal(m.concepto,[
+    {k:'Sección',v:inferirSeccionMaterial(m)},
+    {k:'Obra asignada',v:m.obra||'Sin asignar'},
+    {k:'Referencia',v:m.referencia},
+    {k:'Cliente',v:m.cliente},
+    {k:'Cantidad',v:(+m.unidades||0)+' '+(m.unidad||'ud')},
+    {k:'Precio',v:fmtE(m.precio||0)},
+    {k:'Descripción',v:m.descripcion}
+  ],m.foto,()=>editarMaterialObraItem(id));
 }
-function pintaMaterial(){
-  const edCat=D.catalogo.find(x=>x.id===EDIT_CAT_ID),edMo=D.materialesObra.find(x=>x.id===EDIT_MO_ID),ed=edCat||edMo||{referencia:'',concepto:'',descripcion:'',unidades:1,unidad:'ud',precio:0,cliente:'',obraId:'',obra:'',foto:''},fotoActual=ALB_TEMP_FOTO||ed.foto||'';
-  const obraOpts='<option value="">— Sin asignar —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+((ed.obraId===o.id)||(ed.obra&&ed.obra===o.titulo)?' selected':'')+'>'+hh(o.titulo)+'</option>').join('');
-  const moHtml=D.materialesObra.map(m=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verMaterialObraItem(\''+ha(m.id)+'\')">'+(m.foto?'<img class="adj-thumb" src="'+ha(m.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🧱</div>')+'<div><b>'+hh(m.concepto)+'</b> <span class="badge b-info">'+(+m.unidades||0)+' '+hh(m.unidad||'ud')+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(m.obra?hh(m.obra):'Sin obra')+(m.cliente?' · '+hh(m.cliente):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verMaterialObraItem(\''+ha(m.id)+'\')">Ver</button><button class="edit-btn" onclick="editarMaterialObraItem(\''+ha(m.id)+'\')">Editar</button><button class="del" onclick="delMaterialObra(\''+ha(m.id)+'\')">✕</button></div></div>').join('');
-  $('s-material').innerHTML='<h1>Albaranes, material y catálogo</h1><div class="sub">Pincha en cualquier elemento para verlo entero, editarlo o escanear albaranes.</div><div class="card"><h2>'+(EDIT_CAT_ID?'Editar elemento de catálogo':(EDIT_MO_ID?'Editar material en obra':'Escanear / añadir material o albarán'))+'</h2><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center"><button type="button" class="btn pri sm" onclick="$(\'fileAlbaran\').click()">📷 Escanear albarán</button><button type="button" class="btn ghost sm" onclick="$(\'fileFotoMat\').click()">🖼️ Foto producto</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="ALB_TEMP_FOTO=\'\';if(EDIT_CAT_ID){const c=D.catalogo.find(x=>x.id===EDIT_CAT_ID);if(c)c.foto=\'\'}if(EDIT_MO_ID){const m=D.materialesObra.find(x=>x.id===EDIT_MO_ID);if(m)m.foto=\'\'}guardar();pintaMaterial()">Quitar foto</button>':'')+'<div id="moFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Producto\')">':'')+'</div></div><input type="file" id="fileAlbaran" accept="image/*,.txt,.csv" style="display:none" onchange="escanearAlbaranInput(this)"><input type="file" id="fileFotoMat" accept="image/*" style="display:none" onchange="adjuntarFotoProductoInput(this)"><div class="grid2"><div><label>Cliente</label><input id="moCli" value="'+ha(ed.cliente||'')+'"></div><div><label>Obra</label><select id="moObra">'+obraOpts+'</select></div></div><div class="grid2"><div><label>Qué es (concepto)</label><input id="moCon" value="'+ha(ed.concepto||'')+'"></div><div><label>Referencia</label><input id="moRef" value="'+ha(ed.referencia||'')+'"></div></div><label>Descripción</label><input id="moDes" value="'+ha(ed.descripcion||'')+'"><div class="grid3"><div><label>Unidades</label><input id="moUni" type="number" step="0.01" value="'+ha(ed.unidades!=null?ed.unidades:1)+'"></div><div><label>Unidad</label><input id="moUds" value="'+ha(ed.unidad||'ud')+'"></div><div><label>Precio unit. (€)</label><input id="moPre" type="number" step="0.01" value="'+ha(ed.precio||0)+'"></div></div><button type="button" class="btn pri" onclick="guardarMaterialObra()">'+(EDIT_CAT_ID||EDIT_MO_ID?'💾 Guardar cambios':'＋ Guardar material y catálogo')+'</button>'+((EDIT_CAT_ID||EDIT_MO_ID)?'<button type="button" class="btn ghost" onclick="EDIT_CAT_ID=null;EDIT_MO_ID=null;ALB_TEMP_FOTO=\'\';pintaMaterial()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Material asignado a obras ('+D.materialesObra.length+')</h2>'+(moHtml||'<div class="sub">Sin material en obras.</div>')+'</div><div class="card"><h2>Catálogo y albaranes ('+D.catalogo.length+')</h2><input id="catBuscar" placeholder="Buscar por nombre, referencia, obra o cliente..." oninput="renderListaCatalogo()"><div id="catResultados" style="margin-top:8px"></div></div>';
+function delMaterialObra(id){askConfirm('¿Quitar material de la obra?',()=>{if(EDIT_MO_ID===id){EDIT_MO_ID=null;ALB_TEMP_FOTO=''}D.materialesObra=D.materialesObra.filter(x=>x.id!==id);guardar();pintaMaterial()})}
+
+function cambiarSeccionCatalogo(sec){
+  MAT_SECCION_SEL=sec||'Todas';
   renderListaCatalogo();
+  if(CUR==='material'){
+    document.querySelectorAll('.cat-sec-chip').forEach(b=>b.classList.toggle('on',b.dataset.sec===MAT_SECCION_SEL));
+  }
+}
+
+function renderListaCatalogo(){
+  const cont=$('catResultados');if(!cont)return;
+  const q=MAT_BUSCAR.trim().toLowerCase();
+  const filtrados=D.catalogo.filter(c=>{
+    const sec=inferirSeccionMaterial(c);
+    const okSec=(MAT_SECCION_SEL==='Todas')||(sec.toLowerCase()===MAT_SECCION_SEL.toLowerCase());
+    const okQ=!q||[c.concepto,c.descripcion,c.referencia,c.cliente,c.obra,sec].filter(Boolean).join(' ').toLowerCase().includes(q);
+    return okSec&&okQ;
+  });
+
+  if(MAT_SECCION_SEL==='Todas' && !q){
+    const grupos=[...SECCIONES_MATERIAL];
+    D.catalogo.forEach(c=>{const s=inferirSeccionMaterial(c);if(!grupos.includes(s))grupos.push(s)});
+    const bloquesHtml=grupos.map(sec=>{
+      const items=D.catalogo.filter(c=>inferirSeccionMaterial(c)===sec);
+      if(!items.length)return '';
+      return '<div class="sub-card" style="margin-top:10px">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b>📁 '+hh(sec)+'</b><span class="badge b-info">'+items.length+'</span></div>'+
+        items.map(c=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verCatalogoItem(\''+ha(c.id)+'\')">'+(c.foto?'<img class="adj-thumb" src="'+ha(c.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">📦</div>')+'<div><b>'+hh(c.concepto)+'</b> '+(c.obra?'<span class="badge b-ok">'+hh(c.obra)+'</span>':'<span class="badge b-pen">Sin asignar</span>')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(c.referencia?'Ref: '+hh(c.referencia)+' · ':'')+(+c.unidades||1)+' '+hh(c.unidad||'ud')+(c.precio>0?' · '+fmtE(c.precio):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verCatalogoItem(\''+ha(c.id)+'\')">Ver</button><button class="edit-btn" onclick="editarCatalogoItem(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCatalogo(\''+ha(c.id)+'\')">✕</button></div></div>').join('')+
+      '</div>';
+    }).join('');
+    cont.innerHTML='<div class="sub" style="margin:6px 0 4px;text-align:left">Total catálogo: <b>'+D.catalogo.length+'</b> elementos agrupados por sección</div>'+(bloquesHtml||'<div class="sub">Catálogo vacío.</div>');
+    return;
+  }
+
+  cont.innerHTML='<div class="sub" style="margin:6px 0 6px;text-align:left">Mostrando <b>'+filtrados.length+'</b> en <b>'+hh(MAT_SECCION_SEL)+'</b></div>'+
+    (filtrados.map(c=>{
+      const sec=inferirSeccionMaterial(c);
+      return '<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verCatalogoItem(\''+ha(c.id)+'\')">'+(c.foto?'<img class="adj-thumb" src="'+ha(c.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">📦</div>')+'<div><b>'+hh(c.concepto)+'</b> <span class="badge b-info">'+hh(sec)+'</span> '+(c.obra?'<span class="badge b-ok">'+hh(c.obra)+'</span>':'<span class="badge b-pen">Sin asignar</span>')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(c.referencia?'Ref: '+hh(c.referencia)+' · ':'')+(+c.unidades||1)+' '+hh(c.unidad||'ud')+(c.precio>0?' · '+fmtE(c.precio):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verCatalogoItem(\''+ha(c.id)+'\')">Ver</button><button class="edit-btn" onclick="editarCatalogoItem(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCatalogo(\''+ha(c.id)+'\')">✕</button></div></div>';
+    }).join('')||'<div class="sub">No hay elementos en esta sección o búsqueda.</div>');
+}
+
+function pintaMaterial(){
+  const edCat=D.catalogo.find(x=>x.id===EDIT_CAT_ID);
+  const edMo=D.materialesObra.find(x=>x.id===EDIT_MO_ID);
+  const ed=edCat||edMo||{seccion:'Cable',referencia:'',concepto:'',descripcion:'',unidades:1,unidad:'ud',precio:0,cliente:'',obraId:'',obra:'',foto:''};
+  const secActual=inferirSeccionMaterial(ed);
+  const fotoActual=ALB_TEMP_FOTO||ed.foto||'';
+  const obraOpts='<option value="">— Sin asignar (solo catálogo) —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+((ed.obraId===o.id)||(ed.obra&&ed.obra===o.titulo)?' selected':'')+'>'+hh(o.titulo)+'</option>').join('');
+  const asignadosReales=D.materialesObra.filter(m=>!!(m.obraId||m.obra));
+
+  const navTabsHtml=
+    '<div class="chips" style="margin-bottom:12px">'+
+      '<button type="button" class="'+(MAT_VISTA==='catalogo'?'on':'')+'" onclick="MAT_VISTA=\'catalogo\';pintaMaterial()">📁 Catálogo ('+D.catalogo.length+')</button>'+
+      '<button type="button" class="'+(MAT_VISTA==='anadir'?'on':'')+'" onclick="MAT_VISTA=\'anadir\';pintaMaterial()">➕ Añadir y asignar</button>'+
+      '<button type="button" class="'+(MAT_VISTA==='obras'?'on':'')+'" onclick="MAT_VISTA=\'obras\';pintaMaterial()">🏗️ En obras ('+asignadosReales.length+')</button>'+
+    '</div>';
+
+  let cuerpoHtml='';
+  if(MAT_VISTA==='anadir'){
+    cuerpoHtml=
+      '<div class="card">'+
+        '<h2>'+(EDIT_CAT_ID?'Editar elemento de catálogo':(EDIT_MO_ID?'Editar material en obra':'Añadir material o albarán'))+'</h2>'+
+        '<div class="sub" style="margin-bottom:10px">Si eliges <b>Sin asignar</b>, se guarda solo en el catálogo por secciones y no aparece en obras.</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center">'+
+          '<button type="button" class="btn pri sm" onclick="$(\'fileAlbaran\').click()">📷 Escanear albarán</button>'+
+          '<button type="button" class="btn ghost sm" onclick="$(\'fileFotoMat\').click()">🖼️ Foto producto</button>'+
+          (fotoActual?'<button type="button" class="btn ghost sm" onclick="ALB_TEMP_FOTO=\'\';guardar();pintaMaterial()">Quitar foto</button>':'')+
+          '<div id="moFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Producto\')">':'')+'</div>'+
+        '</div>'+
+        '<input type="file" id="fileAlbaran" accept="image/*,.txt,.csv" style="display:none" onchange="escanearAlbaranInput(this)">'+
+        '<input type="file" id="fileFotoMat" accept="image/*" style="display:none" onchange="adjuntarFotoProductoInput(this)">'+
+        '<div class="grid2">'+
+          '<div><label>Sección del catálogo</label><select id="moSec">'+SECCIONES_MATERIAL.map(s=>'<option value="'+ha(s)+'"'+(secActual===s?' selected':'')+'>'+hh(s)+'</option>').join('')+'</select></div>'+
+          '<div><label>Asignar a obra</label><select id="moObra">'+obraOpts+'</select></div>'+
+        '</div>'+
+        '<div class="grid2">'+
+          '<div><label>Qué es (concepto)</label><input id="moCon" value="'+ha(ed.concepto||'')+'" placeholder="Ej: Manguera 25mm, Cable 3x2,5..."></div>'+
+          '<div><label>Referencia</label><input id="moRef" value="'+ha(ed.referencia||'')+'"></div>'+
+        '</div>'+
+        '<div class="grid2">'+
+          '<div><label>Cliente</label><input id="moCli" value="'+ha(ed.cliente||'')+'"></div>'+
+          '<div><label>Descripción</label><input id="moDes" value="'+ha(ed.descripcion||'')+'"></div>'+
+        '</div>'+
+        '<div class="grid3">'+
+          '<div><label>Unidades</label><input id="moUni" type="number" step="0.01" value="'+ha(ed.unidades!=null?ed.unidades:1)+'"></div>'+
+          '<div><label>Unidad</label><input id="moUds" value="'+ha(ed.unidad||'ud')+'"></div>'+
+          '<div><label>Precio unit. (€)</label><input id="moPre" type="number" step="0.01" value="'+ha(ed.precio||0)+'"></div>'+
+        '</div>'+
+        '<button type="button" class="btn pri" onclick="guardarMaterialObra()">'+(EDIT_CAT_ID||EDIT_MO_ID?'💾 Guardar cambios':'＋ Guardar en catálogo')+'</button>'+
+        ((EDIT_CAT_ID||EDIT_MO_ID)?'<button type="button" class="btn ghost" onclick="EDIT_CAT_ID=null;EDIT_MO_ID=null;ALB_TEMP_FOTO=\'\';pintaMaterial()">Cancelar edición</button>':'')+
+      '</div>';
+  }else if(MAT_VISTA==='obras'){
+    const moHtml=asignadosReales.map(m=>
+      '<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verMaterialObraItem(\''+ha(m.id)+'\')">'+(m.foto?'<img class="adj-thumb" src="'+ha(m.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🧱</div>')+'<div><b>'+hh(m.concepto)+'</b> <span class="badge b-info">'+hh(inferirSeccionMaterial(m))+'</span> <span class="badge b-ok">'+(+m.unidades||0)+' '+hh(m.unidad||'ud')+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">🏗️ '+hh(m.obra)+(m.cliente?' · '+hh(m.cliente):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verMaterialObraItem(\''+ha(m.id)+'\')">Ver</button><button class="edit-btn" onclick="editarMaterialObraItem(\''+ha(m.id)+'\')">Editar</button><button class="del" onclick="delMaterialObra(\''+ha(m.id)+'\')">✕</button></div></div>'
+    ).join('');
+    cuerpoHtml=
+      '<div class="card"><h2>Material asignado a obras ('+asignadosReales.length+')</h2>'+
+      '<div class="sub" style="margin-bottom:8px">Solo aparecen los materiales asignados a una obra. Los creados sin asignar se quedan en Catálogo.</div>'+
+      (moHtml||'<div class="sub">No hay materiales asignados a ninguna obra.</div>')+'</div>';
+  }else{
+    const secsChips=['Todas',...SECCIONES_MATERIAL].map(sec=>
+      '<button type="button" class="cat-sec-chip'+(MAT_SECCION_SEL===sec?' on':'')+'" data-sec="'+ha(sec)+'" onclick="cambiarSeccionCatalogo(\''+ha(sec)+'\')">'+hh(sec)+'</button>'
+    ).join('');
+    cuerpoHtml=
+      '<div class="card">'+
+        '<h2>Catálogo por secciones</h2>'+
+        '<input id="catBuscar" value="'+ha(MAT_BUSCAR)+'" placeholder="🔍 Buscar mangueras, cable, referencia, obra..." oninput="MAT_BUSCAR=this.value;renderListaCatalogo()">'+
+        '<div class="chips">'+secsChips+'</div>'+
+        '<div id="catResultados" style="margin-top:8px"></div>'+
+      '</div>';
+  }
+
+  $('s-material').innerHTML=
+    '<h1>Albaranes, material y catálogo</h1>'+
+    '<div class="sub">Ver y buscar por secciones separado de añadir. Si eliges Sin asignar, queda solo en el catálogo.</div>'+
+    navTabsHtml+
+    cuerpoHtml;
+
+  if(MAT_VISTA==='catalogo')renderListaCatalogo();
 }
 
 /* FACTURAS */
@@ -1468,122 +1692,66 @@ function pintaObras(){
   $('s-obras').innerHTML=
     '<h1>Obras y ubicación</h1><div class="sub">Busca obras al instante, edita ubicaciones y revisa partidas y trabajadores.</div>'+
     '<div class="card"><h2>Buscar obra</h2><input id="obrBuscarInp" value="'+ha(OBR_BUSCAR)+'" placeholder="🔍 Buscar por obra, cliente, dirección o ubicación..." oninput="OBR_BUSCAR=this.value;renderListaObrasFiltrada()"><div id="obrListaResultados"></div></div>'+
-    '<div class="card"><h2>'+(EDIT_OBRA_ID?'Editar obra o aviso':'Nueva obra o aviso')+'</h2><div class="grid2"><div><label>Tipo</label><select id="obrTipo"><option value="obra"'+(ed.tipo==='obra'?' selected':'')+'>🏗️ Obra</option><option value="aviso"'+(ed.tipo==='aviso'?' selected':'')+'>🔔 Aviso / Agenda</option></select></div><div><label>Cliente</label><select id="obrCli"><option value="">— Sin cliente —</option>'+D.clientes.map(c=>'<option value="'+ha(c.id)+'"'+(ed.clienteId===c.id?' selected':'')+'>'+hh(c.nombre)+'</option>').join('')+'</select></div></div><label>Título</label><input id="obrTit" value="'+ha(ed.titulo)+'"><div class="grid3"><div><label>Fecha</label><input id="obrFec" type="date" value="'+ha(ed.fecha)+'"></div><div><label>Hora</label><input id="obrHor" type="time" value="'+ha(ed.hora)+'"></div><div><label>Dirección</label><input id="obrDir" value="'+ha(ed.dir)+'"></div></div><label>Ubicación (enlace Maps o coordenadas)</label><input id="obrUbi" value="'+ha(ed.ubicacion)+'" placeholder="https://maps.google.com/?q=..."><label class="sw"><input id="obrYo" type="checkbox"'+(ed.yoEnObra?' checked':'')+'> Estoy yo en esta obra</label><button class="btn pri" onclick="guardarObra()">'+(EDIT_OBRA_ID?'💾 Guardar cambios':'＋ Guardar obra')+'</button>'+(EDIT_OBRA_ID?'<button class="btn ghost" onclick="EDIT_OBRA_ID=null;pintaObras()">Cancelar edición</button>':'')+'</div>';
+    '<div class="card"><h2>'+(EDIT_OBRA_ID?'Editar obra o aviso':'Nueva obra o aviso')+'</h2><div class="grid2"><div><label>Tipo</label><select id="obrTipo"><option value="obra"'+(ed.tipo==='obra'?' selected':'')+'>🏗️ Obra</option><option value="aviso"'+(ed.tipo==='aviso'?' selected':'')+'>🔔 Aviso / Agenda</option></select></div><div><label>Cliente</label><select id="obrCli"><option value="">— Sin cliente —</option>'+D.clientes.map(c=>'<option value="'+ha(c.id)+'"'+(ed.clienteId===c.id?' selected':'')+'>'+hh(c.nombre)+'</option>').join('')+'</select></div></div><label>Título</label><input id="obrTit" value="'+ha(ed.titulo)+'"><div class="grid3"><div><label>Fecha</label><input id="obrFec" type="date" value="'+ha(ed.fecha)+'"></div><div><label>Hora</label><input id="obrHor" type="time" value="'+ha(ed.hora)+'"></div><div><label>Dirección</label><input id="obrDir" value="'+ha(ed.dir)+'"></div></div><label>Ubicación (enlace Maps o coordenadas)</label><input id="obrUbi" value="'+ha(ed.ubicacion)+'" placeholder="https://maps.google.com/?q=..."><label class="sw"><input id="obrYo" type="checkbox"'+(ed.yoEnObra?' checked':'')+'> Yo participo en esta obra</label><button class="btn pri" onclick="guardarObra()">'+(EDIT_OBRA_ID?'💾 Guardar cambios':'＋ Guardar obra')+'</button>'+(EDIT_OBRA_ID?'<button class="btn ghost" onclick="EDIT_OBRA_ID=null;pintaObras()">Cancelar edición</button>':'')+'</div>';
   renderListaObrasFiltrada();
 }
 
-/* TRABAJADORES SIN TARIFA + ASIGNACIÓN A MÚLTIPLES OBRAS + COMISIÓN SOLO SI TIENE OBRA */
-function leerObrasSeleccionadasTrabajador(){
-  return [...document.querySelectorAll('.trObraChk:checked')].map(el=>el.value).filter(Boolean);
-}
+/* TRABAJADORES */
+function getObrasCheckedFormTrabajador(){return [...document.querySelectorAll('.trab-obra-chk:checked')].map(el=>el.value).filter(Boolean)}
 function guardarTrabajador(){
-  const n=$('trNom').value.trim();if(!n)return toast('Escribe el nombre');
-  const rol=$('trRol').value.trim()||'Operario';
-  const obrasIds=leerObrasSeleccionadasTrabajador();
-  if(EDIT_TRAB_ID){
-    const tr=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID);
-    if(tr){tr.nombre=n;tr.rol=rol;tr.obrasIds=obrasIds}
-    EDIT_TRAB_ID=null;
-    toast('Trabajador actualizado ✓');
-  }else{
-    D.trabajadores.push({id:'tr-'+uid(),nombre:n,rol,obrasIds});
-    toast(obrasIds.length ? ('Añadido (+'+fmtE(+D.ajustes.comisionTrabajadorMes||30)+'/mes con obra)') : 'Añadido (sin obra: 0 €/mes hasta asignar obra)');
-  }
+  const nombre=$('trNom').value.trim();if(!nombre)return toast('Escribe el nombre');
+  const rol=$('trRol').value.trim()||'Operario',obrasIds=getObrasCheckedFormTrabajador();
+  if(EDIT_TRAB_ID){const tr=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID);if(tr){tr.nombre=nombre;tr.rol=rol;tr.obrasIds=obrasIds}EDIT_TRAB_ID=null;toast('Trabajador actualizado ✓')}
+  else{D.trabajadores.push({id:'tr-'+uid(),nombre,rol,obrasIds});toast('Trabajador guardado ✓')}
+  D.trabajadoresConfirmacionMes=hoyStr().slice(0,7);
   guardar();pintaTrabajadores();
 }
 function editarTrabajador(id){EDIT_TRAB_ID=id;pintaTrabajadores();scrollTo(0,0)}
 function delTrabajador(id){askConfirm('¿Eliminar trabajador?',()=>{if(EDIT_TRAB_ID===id)EDIT_TRAB_ID=null;D.trabajadores=D.trabajadores.filter(x=>x.id!==id);guardar();pintaTrabajadores()})}
 function pintaTrabajadores(){
-  const ed=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID)||{nombre:'',rol:'',obrasIds:[]};
-  const edObras=Array.isArray(ed.obrasIds)?ed.obrasIds:[];
-  const comMes=+D.ajustes.comisionTrabajadorMes||30;
-  const conObra=getTrabajadoresConObraAsignada();
-  const mesConfirmado=D.trabajadoresConfirmacionMes===hoyStr().slice(0,7);
-
-  const obrasChecksHtml=D.obras.length
-    ? '<div class="trab-check-box">'+D.obras.map(o=>'<label class="trab-check-pill"><input type="checkbox" class="trObraChk" value="'+ha(o.id)+'"'+(edObras.includes(o.id)?' checked':'')+'> <span>'+hh(o.titulo)+'</span></label>').join('')+'</div>'
-    : '<div class="sub" style="margin:4px 0">No hay obras creadas todavía.</div>';
-
+  const ed=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID)||{nombre:'',rol:'',obrasIds:[]},edObras=Array.isArray(ed.obrasIds)?ed.obrasIds:[],comisionMes=+D.ajustes.comisionTrabajadorMes||30,conObra=getTrabajadoresConObraAsignada(),totalComMes=conObra.length*comisionMes;
+  const checksObrasHtml=D.obras.map(o=>'<label class="trab-check-pill"><input type="checkbox" class="trab-obra-chk" value="'+ha(o.id)+'"'+(edObras.includes(o.id)?' checked':'')+'> <span>'+hh(o.titulo)+'</span></label>').join('');
   $('s-trabajadores').innerHTML=
-    '<h1>Trabajadores</h1>'+
-    '<div class="sub">Cobras <b>'+fmtE(comMes)+'</b>/mes por cada trabajador con obra ('+conObra.length+' de '+D.trabajadores.length+' con obra = <b>'+fmtE(conObra.length*comMes)+'/mes</b>).</div>'+
+    '<h1>Trabajadores</h1><div class="sub">Si un trabajador tiene <b>al menos una obra asignada</b>, cobras <b>'+fmtE(comisionMes)+'/mes</b> por él ('+conObra.length+' activos = <b>'+fmtE(totalComMes)+'/mes</b>).</div>'+
     renderRecordatorioMensualTrabajadores()+
-    (mesConfirmado?'<div class="sub" style="margin-top:-6px"><span class="badge b-ok">✓ Equipo confirmado este mes ('+hoyStr().slice(0,7)+')</span></div>':'')+
-    '<div class="card"><h2>'+(EDIT_TRAB_ID?'Editar trabajador':'Nuevo trabajador')+'</h2>'+
-      '<div class="grid2"><div><label>Nombre</label><input id="trNom" value="'+ha(ed.nombre)+'"></div><div><label>Puesto</label><input id="trRol" value="'+ha(ed.rol)+'"></div></div>'+
-      '<label style="margin-top:10px">Asignar a obra(s) — puedes marcar varias</label>'+obrasChecksHtml+
-      '<button class="btn pri" onclick="guardarTrabajador()">'+(EDIT_TRAB_ID?'💾 Guardar cambios':'＋ Añadir trabajador')+'</button>'+
-      (EDIT_TRAB_ID?'<button class="btn ghost" onclick="EDIT_TRAB_ID=null;pintaTrabajadores()">Cancelar edición</button>':'')+
-    '</div>'+
-    '<div class="card"><h2>Equipo ('+D.trabajadores.length+')</h2>'+
-      (D.trabajadores.map(x=>{
-        const ids=(Array.isArray(x.obrasIds)?x.obrasIds:[]).filter(Boolean);
-        const nombresObras=ids.map(id=>{const ob=D.obras.find(o=>o.id===id);return ob?ob.titulo:''}).filter(Boolean);
-        const tieneObra=ids.length>0;
-        return '<div class="list-item"><div onclick="editarTrabajador(\''+ha(x.id)+'\')"><b>'+hh(x.nombre)+'</b> · '+hh(x.rol||'Operario')+' · '+(tieneObra?'<span class="badge b-ok">+'+fmtE(comMes)+'/mes</span>':'<span class="badge b-pen">0 €/mes (sin obra)</span>')+'<div class="sub" style="text-align:left;margin:3px 0 0;font-size:12px">'+(nombresObras.length?'🏗️ '+hh(nombresObras.join(' · ')):'⚠️ Sin obra asignada')+'</div></div><div class="act-row"><button class="edit-btn" onclick="editarTrabajador(\''+ha(x.id)+'\')">Editar</button><button class="del" onclick="delTrabajador(\''+ha(x.id)+'\')">✕</button></div></div>';
-      }).join('')||'<div class="sub">Sin trabajadores.</div>')+
-    '</div>';
+    '<div class="card"><h2>'+(EDIT_TRAB_ID?'Editar trabajador':'Nuevo trabajador')+'</h2><div class="grid2"><div><label>Nombre</label><input id="trNom" value="'+ha(ed.nombre)+'"></div><div><label>Puesto / Rol</label><input id="trRol" value="'+ha(ed.rol)+'"></div></div><label>Obras asignadas (marca una o varias, o deja sin marcar si no está en obra)</label><div class="trab-check-box">'+(checksObrasHtml||'<span class="sub" style="margin:0">No hay obras creadas aún.</span>')+'</div><button class="btn pri" onclick="guardarTrabajador()">'+(EDIT_TRAB_ID?'💾 Guardar cambios':'＋ Guardar trabajador')+'</button>'+(EDIT_TRAB_ID?'<button class="btn ghost" onclick="EDIT_TRAB_ID=null;pintaTrabajadores()">Cancelar edición</button>':'')+'</div>'+
+    '<div class="card"><h2>Equipo ('+D.trabajadores.length+' · '+conObra.length+' en obra)</h2>'+(D.trabajadores.map(tr=>{const ids=Array.isArray(tr.obrasIds)?tr.obrasIds:[],titulos=ids.map(id=>{const ob=D.obras.find(o=>o.id===id);return ob?ob.titulo:''}).filter(Boolean),cobraMes=titulos.length>0;return '<div class="list-item"><div><b>'+hh(tr.nombre)+'</b> · '+hh(tr.rol)+' '+(cobraMes?'<span class="badge b-ok">+'+fmtE(comisionMes)+'/mes</span>':'<span class="badge b-pen">Sin obra (0€)</span>')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(titulos.length?'Obras: '+hh(titulos.join(', ')):'Sin obra asignada')+'</div></div><div class="act-row"><button class="edit-btn" onclick="editarTrabajador(\''+ha(tr.id)+'\')">Editar</button><button class="del" onclick="delTrabajador(\''+ha(tr.id)+'\')">✕</button></div></div>'}).join('')||'<div class="sub">Sin trabajadores.</div>')+'</div>';
 }
 
+/* HERRAMIENTAS */
 let HER_TEMP_FOTO='';
-function adjuntarFotoHerramientaInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{HER_TEMP_FOTO=imgData||'';if($('herFotoPrev'))$('herFotoPrev').innerHTML=HER_TEMP_FOTO?'<img class="adj-thumb" src="'+ha(HER_TEMP_FOTO)+'">':'';toast('Foto de herramienta cargada ✓')});inp.value=''}
-function guardarHerramienta(){const n=$('herNom').value.trim();if(!n)return toast('Escribe el nombre');const ob=D.obras.find(o=>o.id===$('herObra').value),nota=($('herNota')?$('herNota').value.trim():'');if(EDIT_HERR_ID){const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);if(h){h.nombre=n;h.cantidad=Math.max(1,parseInt($('herCan').value||'1',10)||1);h.estado=$('herEst').value;h.obra=ob?ob.titulo:'';h.nota=nota;if(HER_TEMP_FOTO)h.foto=HER_TEMP_FOTO}EDIT_HERR_ID=null;HER_TEMP_FOTO='';toast('Herramienta actualizada ✓')}else{D.herramientas.unshift({id:'her-'+uid(),nombre:n,cantidad:Math.max(1,parseInt($('herCan').value||'1',10)||1),estado:$('herEst').value,obra:ob?ob.titulo:'',nota,foto:HER_TEMP_FOTO||''});HER_TEMP_FOTO='';toast('Guardada ✓')}guardar();pintaHerramientas()}
-function editarHerramienta(id){EDIT_HERR_ID=id;const h=D.herramientas.find(x=>x.id===id);HER_TEMP_FOTO=(h&&h.foto)||'';pintaHerramientas();scrollTo(0,0)}
-function verHerramientaItem(id){const h=D.herramientas.find(x=>x.id===id);if(!h)return;verDetalleFichaModal(h.nombre,[{k:'Cantidad',v:(h.cantidad||1)+' ud'},{k:'Estado',v:h.estado},{k:'Obra',v:h.obra},{k:'Nota',v:h.nota}],h.foto,()=>editarHerramienta(id))}
+function adjuntarFotoHerramientaInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{HER_TEMP_FOTO=imgData;if($('herFotoPrev'))$('herFotoPrev').innerHTML='<img class="adj-thumb" src="'+ha(HER_TEMP_FOTO)+'">';toast('Foto de herramienta guardada ✓')});inp.value=''}
+function guardarHerramienta(){const nombre=$('herNom').value.trim();if(!nombre)return toast('Escribe el nombre');const cantidad=Math.max(1,parseInt($('herCan').value,10)||1),estado=$('herEst').value,obraId=$('herObr').value,ob=D.obras.find(o=>o.id===obraId),nota=$('herNot').value.trim();if(EDIT_HERR_ID){const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);if(h){h.nombre=nombre;h.cantidad=cantidad;h.estado=estado;h.obraId=ob?ob.id:'';h.obra=ob?ob.titulo:'';h.nota=nota;if(HER_TEMP_FOTO)h.foto=HER_TEMP_FOTO}EDIT_HERR_ID=null;HER_TEMP_FOTO='';toast('Herramienta actualizada ✓')}else{D.herramientas.push({id:'her-'+uid(),nombre,cantidad,estado,obraId:ob?ob.id:'',obra:ob?ob.titulo:'',nota,foto:HER_TEMP_FOTO||''});toast('Herramienta guardada ✓')}guardar();pintaHerramientas()}
+function editarHerramientaItem(id){const h=D.herramientas.find(x=>x.id===id);if(!h)return;EDIT_HERR_ID=id;HER_TEMP_FOTO=h.foto||'';pintaHerramientas();scrollTo(0,0)}
+function verHerramientaItem(id){const h=D.herramientas.find(x=>x.id===id);if(!h)return;verDetalleFichaModal(h.nombre,[{k:'Cantidad',v:String(h.cantidad||1)},{k:'Estado',v:h.estado},{k:'Obra',v:h.obra||'Sin asignar'},{k:'Nota',v:h.nota}],h.foto,()=>editarHerramientaItem(id))}
 function delHerramienta(id){askConfirm('¿Eliminar herramienta?',()=>{if(EDIT_HERR_ID===id){EDIT_HERR_ID=null;HER_TEMP_FOTO=''}D.herramientas=D.herramientas.filter(x=>x.id!==id);guardar();pintaHerramientas()})}
-function pintaHerramientas(){const ed=D.herramientas.find(x=>x.id===EDIT_HERR_ID)||{nombre:'',cantidad:1,estado:'En obra',obra:'',nota:'',foto:''},fotoActual=HER_TEMP_FOTO||ed.foto||'';$('s-herramientas').innerHTML='<h1>Herramientas</h1><div class="sub">Pincha en una herramienta para ver su foto y datos completos o editarla.</div><div class="card"><h2>'+(EDIT_HERR_ID?'Editar herramienta':'Añadir herramienta')+'</h2><div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn ghost sm" onclick="$(\'fileFotoHerr\').click()">📷 Añadir foto herramienta</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="HER_TEMP_FOTO=\'\';if(EDIT_HERR_ID){const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);if(h)h.foto=\'\'}guardar();pintaHerramientas()">Quitar foto</button>':'')+'<div id="herFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Herramienta\')">':'')+'</div></div><input type="file" id="fileFotoHerr" accept="image/*" style="display:none" onchange="adjuntarFotoHerramientaInput(this)"><label>Nombre</label><input id="herNom" value="'+ha(ed.nombre)+'"><div class="grid3"><div><label>Cantidad</label><input id="herCan" type="number" min="1" value="'+ha(ed.cantidad)+'"></div><div><label>Estado</label><select id="herEst"><option value="En obra"'+(ed.estado==='En obra'?' selected':'')+'>En obra</option><option value="Disponible"'+(ed.estado==='Disponible'?' selected':'')+'>Disponible</option></select></div><div><label>Obra</label><select id="herObra"><option value="">—</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+(ed.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select></div></div><label>Nota</label><input id="herNota" value="'+ha(ed.nota||'')+'" placeholder="Opcional"><button type="button" class="btn pri" onclick="guardarHerramienta()">'+(EDIT_HERR_ID?'💾 Guardar cambios':'＋ Guardar herramienta')+'</button>'+(EDIT_HERR_ID?'<button type="button" class="btn ghost" onclick="EDIT_HERR_ID=null;HER_TEMP_FOTO=\'\';pintaHerramientas()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Inventario ('+D.herramientas.length+')</h2>'+(D.herramientas.map(h=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verHerramientaItem(\''+ha(h.id)+'\')">'+(h.foto?'<img class="adj-thumb" src="'+ha(h.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🛠️</div>')+'<div><b>'+hh(h.nombre)+'</b> ×'+(h.cantidad||1)+' · '+hh(h.estado)+(h.obra?' · '+hh(h.obra):'')+(h.nota?'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(h.nota)+'</div>':'')+'</div></div><div class="act-row"><button class="view-btn" onclick="verHerramientaItem(\''+ha(h.id)+'\')">Ver</button><button class="edit-btn" onclick="editarHerramienta(\''+ha(h.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin herramientas.</div>')+'</div>'}
+function pintaHerramientas(){
+  const ed=D.herramientas.find(x=>x.id===EDIT_HERR_ID)||{nombre:'',cantidad:1,estado:'Disponible',obraId:'',obra:'',nota:'',foto:''},fotoActual=HER_TEMP_FOTO||ed.foto||'';
+  $('s-herramientas').innerHTML='<h1>Herramientas</h1><div class="sub">Toca una herramienta para ver su foto y ficha o pulsa Editar.</div><div class="card"><h2>'+(EDIT_HERR_ID?'Editar herramienta':'Nueva herramienta')+'</h2><div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap"><button type="button" class="btn pri sm" onclick="$(\'fileFotoHer\').click()">📷 Foto herramienta</button>'+(fotoActual?'<button type="button" class="btn ghost sm" onclick="HER_TEMP_FOTO=\'\';if(EDIT_HERR_ID){const h=D.herramientas.find(x=>x.id===EDIT_HERR_ID);if(h)h.foto=\'\'}guardar();pintaHerramientas()">Quitar foto</button>':'')+'<div id="herFotoPrev">'+(fotoActual?'<img class="adj-thumb" src="'+ha(fotoActual)+'" onclick="verImagenModal(\''+ha(fotoActual)+'\',\'Herramienta\')">':'')+'</div></div><input type="file" id="fileFotoHer" accept="image/*" style="display:none" onchange="adjuntarFotoHerramientaInput(this)"><div class="grid2"><div><label>Nombre</label><input id="herNom" value="'+ha(ed.nombre)+'"></div><div><label>Cantidad</label><input id="herCan" type="number" min="1" value="'+ha(ed.cantidad)+'"></div></div><div class="grid2"><div><label>Estado</label><select id="herEst"><option value="Disponible"'+(ed.estado==='Disponible'?' selected':'')+'>Disponible</option><option value="En obra"'+(ed.estado==='En obra'?' selected':'')+'>En obra</option><option value="Averiada"'+(ed.estado==='Averiada'?' selected':'')+'>Averiada</option></select></div><div><label>Obra</label><select id="herObr"><option value="">— Sin asignar —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'"'+((ed.obraId===o.id)||(ed.obra&&ed.obra===o.titulo)?' selected':'')+'>'+hh(o.titulo)+'</option>').join('')+'</select></div></div><label>Nota</label><input id="herNot" value="'+ha(ed.nota)+'"><button type="button" class="btn pri" onclick="guardarHerramienta()">'+(EDIT_HERR_ID?'💾 Guardar cambios':'＋ Guardar herramienta')+'</button>'+(EDIT_HERR_ID?'<button type="button" class="btn ghost" onclick="EDIT_HERR_ID=null;HER_TEMP_FOTO=\'\';pintaHerramientas()">Cancelar edición</button>':'')+'</div><div class="card"><h2>Inventario ('+D.herramientas.length+')</h2>'+(D.herramientas.map(h=>'<div class="list-item"><div style="display:flex;gap:10px;align-items:center" onclick="verHerramientaItem(\''+ha(h.id)+'\')">'+(h.foto?'<img class="adj-thumb" src="'+ha(h.foto)+'">':'<div class="adj-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--sub)">🛠️</div>')+'<div><b>'+hh(h.nombre)+'</b> ×'+h.cantidad+' <span class="badge '+(h.estado==='Disponible'?'b-ok':(h.estado==='Averiada'?'b-bad':'b-pen'))+'">'+hh(h.estado)+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(h.obra?'Obra: '+hh(h.obra):'Sin asignar')+(h.nota?' · '+hh(h.nota):'')+'</div></div></div><div class="act-row"><button class="view-btn" onclick="verHerramientaItem(\''+ha(h.id)+'\')">Ver</button><button class="edit-btn" onclick="editarHerramientaItem(\''+ha(h.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button></div></div>').join('')||'<div class="sub">Sin herramientas.</div>')+'</div>';
+}
 
-function subirFotoPerfilInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{if(!imgData)return toast('No se pudo cargar la foto');D.perfil.fotoPerfil=imgData;guardar();pintaPerfil();toast('Foto de perfil guardada ✓')});inp.value=''}
+/* PERFIL Y AJUSTES */
+function adjuntarFotoPerfilInput(inp){const f=inp.files[0];if(!f)return;leerArchivoComoImagen(f,imgData=>{if(!imgData)return toast('No se pudo cargar la foto');D.perfil.fotoPerfil=imgData;guardar();pintaPerfil();toast('Foto de perfil actualizada ✓')});inp.value=''}
 function guardarPerfil(){
-  D.perfil.nom=$('pfNom').value.trim();D.perfil.emp=$('pfEmp').value.trim();D.perfil.cif=$('pfCif').value.trim();D.perfil.tel=$('pfTel').value.trim();D.perfil.mail=$('pfMail').value.trim();D.perfil.dir=$('pfDir').value.trim();
-  const newUser=($('pfUser')?$('pfUser').value.trim():'')||(D.acceso.usuario||'admin');
-  const newPass=($('pfPass')?$('pfPass').value:'');
-  D.acceso.usuario=newUser;
-  if(newPass.trim()){
-    D.acceso.passHash=hashPassSync(newPass.trim());
-    delete D.acceso.password;
-  }
-  D.ajustes.salarioBaseMes=Math.max(0,parseFloat(String($('ajSalBase').value||'1600').replace(',','.'))||1600);
-  D.ajustes.horasMesReferencia=Math.max(1,parseFloat(String($('ajHRef').value||'160').replace(',','.'))||160);
-  D.ajustes.jornadaBaseHoras=Math.max(1,parseFloat(String($('ajJBase').value||'8').replace(',','.'))||8);
-  D.ajustes.precioHoraExtra=Math.max(0,parseFloat(String($('ajExtra').value||'15').replace(',','.'))||0);
-  D.ajustes.plusHoraNocturna=Math.max(0,parseFloat(String($('ajNoc').value||'4').replace(',','.'))||0);
-  D.ajustes.plusFestivoFinde=Math.max(0,parseFloat(String($('ajFes').value||'6').replace(',','.'))||0);
-  D.ajustes.precioDietaMedia=Math.max(0,parseFloat(String($('ajDietaM').value||'15').replace(',','.'))||0);
-  D.ajustes.precioDietaCompleta=Math.max(0,parseFloat(String($('ajDietaC').value||'30').replace(',','.'))||0);
-  D.ajustes.precioKm=Math.max(0,parseFloat(String($('ajKm').value||'0.26').replace(',','.'))||0);
-  D.ajustes.comisionTrabajadorMes=Math.max(0,parseFloat(String($('ajComMes').value||'30').replace(',','.'))||30);
-  D.ajustes.almuerzoDescuentoHoras=Math.max(0,parseFloat(String($('ajAlmH').value||'0.5').replace(',','.'))||0.5);
-  D.ajustes.vacacionesBaseAnio=Math.max(0,parseFloat(String($('ajVacBase').value||'30').replace(',','.'))||30);
-  D.ajustes.descuentoFaltaNoJustificada=Math.max(0,parseFloat(String($('ajPenFalta').value||'1').replace(',','.'))||1);
-  D.ajustes.avisos={partidas:!!($('avPartidas')&&$('avPartidas').checked),fiestas:!!($('avFiestas')&&$('avFiestas').checked),partesPendientes:!!($('avPartesPend')&&$('avPartesPend').checked)};
+  D.perfil.nom=$('pNom').value.trim();D.perfil.emp=$('pEmp').value.trim();D.perfil.cif=$('pCif').value.trim();D.perfil.dir=$('pDir').value.trim();D.perfil.tel=$('pTel').value.trim();D.perfil.mail=$('pMail').value.trim();
+  D.ajustes.salarioBaseMes=Math.max(0,parseFloat(String($('aSal').value||'1600').replace(',','.'))||0);D.ajustes.horasMesReferencia=Math.max(1,parseFloat(String($('aHMes').value||'160').replace(',','.'))||160);D.ajustes.jornadaBaseHoras=Math.max(1,parseFloat(String($('aJor').value||'8').replace(',','.'))||8);D.ajustes.precioHoraExtra=Math.max(0,parseFloat(String($('aHex').value||'15').replace(',','.'))||0);D.ajustes.plusHoraNocturna=Math.max(0,parseFloat(String($('aNoc').value||'4').replace(',','.'))||0);D.ajustes.plusFestivoFinde=Math.max(0,parseFloat(String($('aFes').value||'6').replace(',','.'))||0);D.ajustes.precioDietaMedia=Math.max(0,parseFloat(String($('aDieM').value||'15').replace(',','.'))||0);D.ajustes.precioDietaCompleta=Math.max(0,parseFloat(String($('aDieC').value||'30').replace(',','.'))||0);D.ajustes.precioKm=Math.max(0,parseFloat(String($('aKm').value||'0.26').replace(',','.'))||0);D.ajustes.comisionTrabajadorMes=Math.max(0,parseFloat(String($('aComTrabMes').value||'30').replace(',','.'))||0);D.ajustes.almuerzoDescuentoHoras=Math.max(0,parseFloat(String($('aAlmH').value||'0.5').replace(',','.'))||0);D.ajustes.vacacionesBaseAnio=Math.max(0,parseFloat(String($('aVacAnio').value||'30').replace(',','.'))||30);D.ajustes.descuentoFaltaNoJustificada=Math.max(0,parseFloat(String($('aPenFalta').value||'1').replace(',','.'))||1);
+  D.ajustes.avisos={partidas:!!$('avPartidas').checked,fiestas:!!$('avFiestas').checked,partesPendientes:!!$('avPartes').checked};
+  const newUser=($('pAccUser')?$('pAccUser').value.trim():''),newPass=($('pAccPass')?$('pAccPass').value:'');
+  if(newUser)D.acceso.usuario=newUser;
+  if(newPass){D.acceso.passHash=hashPassSync(newPass);delete D.acceso.password}
   guardar();aplicarIconoDocumento();pintaPerfil();toast('Perfil, acceso y tarifas guardados ✓');
 }
-function exportarCopiaJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));a.download='copia-fichaje-partes-'+hoyStr()+'.json';a.click();toast('Copia exportada ✓')}
-function importarCopiaJson(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(String(r.result||''));if(!parsed||typeof parsed!=='object')return toast('Archivo no válido');D=normalizarDatosCargados(parsed);PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();aplicarIconoDocumento();pintaPerfil();toast('Copia restaurada ✓')}catch(e){toast('Error al leer la copia')}};r.readAsText(f);inp.value=''}
-function borrarTodoDatos(){askConfirm('¿Borrar todos los datos y volver a los valores iniciales?',()=>{D=datosIniciales();D.acceso.autenticado=true;PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();aplicarIconoDocumento();pintaPerfil();toast('Datos reiniciados ✓')})}
+function exportarCopiaJson(){const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='copia-fichaje-partes-'+hoyStr()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Copia de seguridad descargada ✓')}
+function importarCopiaJson(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(String(r.result||''));if(!parsed||typeof parsed!=='object')return toast('Archivo no válido');askConfirm('¿Restaurar esta copia y reemplazar los datos actuales?',()=>{D=normalizarDatosCargados(parsed);PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();aplicarIconoDocumento();syncLoginOverlay();pintaPerfil();toast('Copia restaurada ✓')})}catch(e){toast('Error al leer la copia JSON')}};r.readAsText(f);inp.value=''}
+function borrarTodoDemo(){askConfirm('¿Borrar todos los datos y empezar de cero?',()=>{D=normalizarDatosCargados(datosIniciales());D.acceso.autenticado=true;PRT_SEL=D.partes[0]?D.partes[0].id:null;guardar();aplicarIconoDocumento();pintaHub();toast('Datos reiniciados')})}
 function pintaPerfil(){
-  const p=D.perfil,aj=D.ajustes,av=aj.avisos||{partidas:true,fiestas:true,partesPendientes:true};
-  $('s-perfil').innerHTML='<h1>Perfil y ajustes</h1><div class="sub">Configura tu empresa, usuario/contraseña, tarifas y copia de seguridad.</div>'+renderBloqueIconoApp('perfilIconFileInput')+'<div class="card"><h2>Foto de perfil y datos de empresa</h2><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;justify-content:center;flex-wrap:wrap">'+perfilAvatarBoxHtml()+'<button type="button" class="btn ghost sm" onclick="$(\'fileFotoPerfil\').click()">📷 Cambiar foto de perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar foto</button>':'')+'</div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="subirFotoPerfilInput(this)"><div class="grid2"><div><label>Tu nombre</label><input id="pfNom" value="'+ha(p.nom)+'"></div><div><label>Empresa</label><input id="pfEmp" value="'+ha(p.emp)+'"></div></div><div class="grid3"><div><label>CIF</label><input id="pfCif" value="'+ha(p.cif)+'"></div><div><label>Teléfono</label><input id="pfTel" value="'+ha(p.tel)+'"></div><div><label>Email</label><input id="pfMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pfDir" value="'+ha(p.dir)+'"></div><div class="card"><h2>Usuario y contraseña</h2><div class="grid2"><div><label>Usuario de acceso</label><input id="pfUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña (dejar vacío para no cambiar)</label><input id="pfPass" type="password" placeholder="••••••••"></div></div><button type="button" class="btn ghost" onclick="resetearAccesoOlvidado()">🔄 Restablecer contraseña a 1234</button></div><div class="card"><h2>Salario, comisiones y tarifas</h2><div class="grid3"><div><label>Salario base / mes (€)</label><input id="ajSalBase" type="number" step="10" value="'+ha(aj.salarioBaseMes)+'"></div><div><label>Horas mes referencia</label><input id="ajHRef" type="number" step="1" value="'+ha(aj.horasMesReferencia)+'"></div><div><label>Jornada base (h/día)</label><input id="ajJBase" type="number" step="0.5" value="'+ha(aj.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Hora extra (€/h)</label><input id="ajExtra" type="number" step="0.5" value="'+ha(aj.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="ajNoc" type="number" step="0.5" value="'+ha(aj.plusHoraNocturna)+'"></div><div><label>Plus festivo/finde (€/h)</label><input id="ajFes" type="number" step="0.5" value="'+ha(aj.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Media dieta (€)</label><input id="ajDietaM" type="number" step="1" value="'+ha(aj.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="ajDietaC" type="number" step="1" value="'+ha(aj.precioDietaCompleta)+'"></div><div><label>Precio km (€/km)</label><input id="ajKm" type="number" step="0.01" value="'+ha(aj.precioKm)+'"></div></div><div class="grid3"><div><label>Comisión trab. con obra (€/mes)</label><input id="ajComMes" type="number" step="1" value="'+ha(aj.comisionTrabajadorMes)+'"></div><div><label>Descuento almuerzo (h)</label><input id="ajAlmH" type="number" step="0.25" value="'+ha(aj.almuerzoDescuentoHoras)+'"></div><div><label>Vacaciones base / año (d)</label><input id="ajVacBase" type="number" step="1" value="'+ha(aj.vacacionesBaseAnio)+'"></div></div><label>Penalización falta sin justificar (días)</label><input id="ajPenFalta" type="number" step="0.5" value="'+ha(aj.descuentoFaltaNoJustificada)+'"><h3>Avisos inteligentes</h3><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Partidas pendientes o a punto de terminar</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Fiestas locales/nacionales y fines de semana</label><label class="sw"><input id="avPartesPend" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Partes pendientes de firma</label><button type="button" class="btn pri" onclick="guardarPerfil()">💾 Guardar perfil y ajustes</button></div><div class="card"><h2>Copia de seguridad</h2><div class="grid2"><button type="button" class="btn ok" onclick="exportarCopiaJson()">⬇️ Exportar copia JSON</button><button type="button" class="btn ghost" onclick="$(\'fileImportJson\').click()">⬆️ Restaurar copia JSON</button></div><input type="file" id="fileImportJson" accept=".json,application/json" style="display:none" onchange="importarCopiaJson(this)"><button type="button" class="btn bad" onclick="borrarTodoDatos()">🗑️ Reiniciar todos los datos</button></div>';
+  const p=D.perfil,a=D.ajustes,av=a.avisos||{partidas:true,fiestas:true,partesPendientes:true};
+  $('s-perfil').innerHTML='<h1>Perfil y ajustes</h1><div class="sub">Datos de empresa, acceso, tarifas, calendario y copia de seguridad.</div>'+renderBloqueIconoApp('perfilIconFileInput')+'<div class="card"><h2>Foto y datos de empresa</h2><div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px">'+perfilAvatarBoxHtml()+'<button type="button" class="btn pri sm" onclick="$(\'fileFotoPerfil\').click()">📷 Subir foto perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar foto</button>':'')+'</div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="adjuntarFotoPerfilInput(this)"><div class="grid2"><div><label>Tu nombre</label><input id="pNom" value="'+ha(p.nom)+'"></div><div><label>Empresa</label><input id="pEmp" value="'+ha(p.emp)+'"></div></div><div class="grid3"><div><label>CIF/NIF</label><input id="pCif" value="'+ha(p.cif)+'"></div><div><label>Teléfono</label><input id="pTel" value="'+ha(p.tel)+'"></div><div><label>Correo</label><input id="pMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pDir" value="'+ha(p.dir)+'"></div><div class="card"><h2>Usuario y contraseña de acceso</h2><div class="grid2"><div><label>Usuario</label><input id="pAccUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña (dejar vacío para mantener)</label><input id="pAccPass" type="password" placeholder="••••••••"></div></div><button type="button" class="btn bad sm" style="margin-top:10px" onclick="cerrarSesion()">🚪 Cerrar sesión ahora</button></div><div class="card"><h2>Salario, comisiones, tarifas y vacaciones</h2><div class="grid3"><div><label>Salario base (€/mes)</label><input id="aSal" type="number" step="10" value="'+ha(a.salarioBaseMes)+'"></div><div><label>Horas mes ref.</label><input id="aHMes" type="number" step="1" value="'+ha(a.horasMesReferencia)+'"></div><div><label>Jornada base (h)</label><input id="aJor" type="number" step="0.5" value="'+ha(a.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Hora extra (€)</label><input id="aHex" type="number" step="0.5" value="'+ha(a.precioHoraExtra)+'"></div><div><label>Plus nocturna (€/h)</label><input id="aNoc" type="number" step="0.5" value="'+ha(a.plusHoraNocturna)+'"></div><div><label>Plus fest./finde (€/h)</label><input id="aFes" type="number" step="0.5" value="'+ha(a.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Media dieta (€)</label><input id="aDieM" type="number" step="0.5" value="'+ha(a.precioDietaMedia)+'"></div><div><label>Dieta completa (€)</label><input id="aDieC" type="number" step="0.5" value="'+ha(a.precioDietaCompleta)+'"></div><div><label>Precio km (€)</label><input id="aKm" type="number" step="0.01" value="'+ha(a.precioKm)+'"></div></div><div class="grid3"><div><label>Comisión trab. (€/mes)</label><input id="aComTrabMes" type="number" step="1" value="'+ha(a.comisionTrabajadorMes!=null?a.comisionTrabajadorMes:30)+'"></div><div><label>Almuerzo desc. (h)</label><input id="aAlmH" type="number" step="0.25" value="'+ha(a.almuerzoDescuentoHoras)+'"></div><div><label>Vacaciones año (días)</label><input id="aVacAnio" type="number" step="1" value="'+ha(a.vacacionesBaseAnio!=null?a.vacacionesBaseAnio:30)+'"></div></div><label>Penalización falta sin justificar (días vacac.)</label><input id="aPenFalta" type="number" step="0.5" value="'+ha(a.descuentoFaltaNoJustificada!=null?a.descuentoFaltaNoJustificada:1)+'"><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Avisar de partidas pendientes o por terminar</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Avisar de fiestas locales, nacionales o fines de semana</label><label class="sw"><input id="avPartes" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Avisar de partes pendientes de firma</label><button type="button" class="btn pri" onclick="guardarPerfil()">💾 Guardar todo</button></div><div class="card"><h2>Copia de seguridad y datos</h2><div class="grid2"><button type="button" class="btn ok" onclick="exportarCopiaJson()">⬇️ Descargar copia JSON</button><button type="button" class="btn ghost" onclick="$(\'fileRestoreJson\').click()">⬆️ Restaurar copia JSON</button></div><input type="file" id="fileRestoreJson" accept=".json,application/json" style="display:none" onchange="importarCopiaJson(this)"><button type="button" class="btn bad" onclick="borrarTodoDemo()">🗑️ Borrar todos los datos</button></div>';
 }
 
-function enlazarControlesLogin(){
-  const btnEntrar=$('btnLoginEntrar');
-  const btnReset=$('btnLoginReset');
-  if(btnEntrar){
-    btnEntrar.onclick=ev=>{ev.preventDefault();iniciarSesion()};
-    btnEntrar.onpointerup=ev=>{if(ev.pointerType==='touch'){ev.preventDefault();iniciarSesion()}};
-  }
-  if(btnReset){
-    btnReset.onclick=ev=>{ev.preventDefault();resetearAccesoOlvidado()};
-    btnReset.onpointerup=ev=>{if(ev.pointerType==='touch'){ev.preventDefault();resetearAccesoOlvidado()}};
-  }
-}
-
-enlazarControlesLogin();
-aplicarIconoDocumento();
-syncLoginOverlay();
-pintaHub();
+if($('btnLoginEntrar'))$('btnLoginEntrar').onclick=iniciarSesion;
+if($('btnLoginReset'))$('btnLoginReset').onclick=resetearAccesoOlvidado;
+aplicarIconoDocumento();syncLoginOverlay();pintaHub();tickReloj();
 </script>
 </body>
 </html>
