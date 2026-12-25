@@ -120,6 +120,13 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
   background:rgba(244,63,94,.18);border-color:rgba(244,63,94,.48)
 }
 
+.collapse-head{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  width:100%;background:transparent;border:0;color:var(--txt);padding:2px 0;
+  cursor:pointer;text-align:left;font-family:inherit
+}
+.collapse-body{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+
 .tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px auto 0;width:100%;max-width:100%}
 .tl{
   position:relative;border:0;border-radius:18px;padding:12px;text-align:left;color:#fff;
@@ -223,7 +230,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 @media(min-width:560px){.live-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .live-meta > div{min-width:0;text-align:center}
 .live-meta small{display:block;font-size:11px;opacity:.82;overflow-wrap:anywhere}
-.live-meta b{display:block;font-size:13px;margin-top:2px;overflow-wrap:anywhere;word-break:break-word}
+.live-meta b{display:block;font-size:13px;margin-top:2px;overflow-wrap:anywhere;word-break:break-word;font-variant-numeric:tabular-nums}
 
 .parte-cabecera-box{
   display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
@@ -345,13 +352,17 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 
 <script>
 const $=id=>document.getElementById(id);
-const K='partes_pro_v18';
+const K='partes_pro_v19';
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
 const pad=n=>String(n).padStart(2,'0');
 const hoyStr=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const addDias=(f,n)=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);return hoyStr(d)};
 const fdl=s=>s&&s.length>=10?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
 const hm=x=>{const o=new Date(x);return isNaN(o)?'00:00':pad(o.getHours())+':'+pad(o.getMinutes())};
+const fmtSecHms=sec=>{
+  const s=Math.max(0,Math.floor(+sec||0));
+  return pad(Math.floor(s/3600))+':'+pad(Math.floor((s%3600)/60))+':'+pad(s%60);
+};
 const hh=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ha=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const fmtH=h=>(+h||0).toFixed(2).replace('.',',')+' h';
@@ -450,7 +461,7 @@ function datosIniciales(){
       descDefaultMin:60,
       almuerzoDescuentoHoras:0.5,
       vacacionesBaseAnio:30,
-      vacacionesPorMesTrabajado:2.5,
+      vacacionesPorMesTrabajado:0,
       descuentoFaltaNoJustificada:1,
       avisos:{partidas:true,fiestas:true,partesPendientes:true}
     },
@@ -560,7 +571,7 @@ function normalizarDatosCargados(raw){
   obj.ajustes.avisos=Object.assign(def.ajustes.avisos,(obj.ajustes&&obj.ajustes.avisos)||{});
   if(typeof obj.ajustes.comisionTrabajadorMes!=='number')obj.ajustes.comisionTrabajadorMes=30;
   if(typeof obj.ajustes.vacacionesBaseAnio!=='number')obj.ajustes.vacacionesBaseAnio=30;
-  if(typeof obj.ajustes.vacacionesPorMesTrabajado!=='number')obj.ajustes.vacacionesPorMesTrabajado=2.5;
+  if(typeof obj.ajustes.vacacionesPorMesTrabajado!=='number')obj.ajustes.vacacionesPorMesTrabajado=0;
   if(typeof obj.ajustes.descuentoFaltaNoJustificada!=='number')obj.ajustes.descuentoFaltaNoJustificada=1;
   obj.preFichaje=Object.assign(def.preFichaje,obj.preFichaje||{});
   if(typeof obj.preFichaje.almuerzoActivo!=='boolean'){
@@ -594,7 +605,7 @@ function normalizarDatosCargados(raw){
 
 let D=null;
 try{
-  const prevRaw=JSON.parse(localStorage.getItem('partes_pro_v17')||localStorage.getItem(K)||'null');
+  const prevRaw=JSON.parse(localStorage.getItem('partes_pro_v18')||localStorage.getItem('partes_pro_v17')||localStorage.getItem(K)||'null');
   D=prevRaw;
 }catch(e){D=null}
 if(!D||typeof D!=='object'){D=datosIniciales();try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
@@ -603,6 +614,7 @@ D=normalizarDatosCargados(D);
 let CUR='hub',HIS=[],PRT_SEL=D.partes[0]?D.partes[0].id:null;
 let CAL_MES=hoyStr().slice(0,7),CAL_DIA_SEL=hoyStr();
 let INF_MES=hoyStr().slice(0,7),INF_ANUAL=false;
+let HUB_SALARIO_ABIERTO=false,HUB_MES_SEL='ALL';
 let EDIT_CLIENT_ID=null,EDIT_OBRA_ID=null,EDIT_TRAB_ID=null,EDIT_HERR_ID=null;
 let PAR_BUSCAR='',PAR_FILTRO_OBRA='';
 
@@ -664,46 +676,57 @@ function calcHorasExtraFichaje(fechaStr,horas,esNocturna,esFestivoFlag,horasNoct
   }
   return extraJornada;
 }
-function calcResumenDia(diaStr,nowObj){
+function calcEstadoFichajeVivo(nowObj){
   const now=nowObj||new Date();
-  const arr=getFichajesDiaArray(diaStr);
-  let total=0,extra=0,noc=0;
-  arr.forEach(v=>{
+  const a=D.activo;
+  const diaIni=a&&a.fechaInicio?a.fechaInicio:(a?hoyStr(new Date(a.inicio)):hoyStr(now));
+  const hoy=hoyStr(now);
+  const arrHoy=getFichajesDiaArray(hoy);
+  let totalH=0,extraH=0,nocH=0;
+  arrHoy.forEach(v=>{
     const h=+v.horas||0;
     const hNoc=(+v.horasNocturnas>0)?+v.horasNocturnas:(v.nocturna?h:0);
-    const ex=calcHorasExtraFichaje(diaStr,h,!!v.nocturna,!!v.festivo,hNoc,!!v.horasNormales);
-    total+=h;
-    extra+=ex;
-    if(!v.horasNormales)noc+=hNoc;
+    const ex=calcHorasExtraFichaje(hoy,h,!!v.nocturna,!!v.festivo,hNoc,!!v.horasNormales);
+    totalH+=h;
+    extraH+=ex;
+    if(!v.horasNormales)nocH+=hNoc;
   });
-  const a=D.activo;
-  if(a && hoyStr(new Date(a.inicio))===diaStr){
-    const ini=new Date(a.inicio).getTime();
-    let dmReg=a.descMs||0;
-    if(a.descInicio)dmReg+=(now.getTime()-new Date(a.descInicio).getTime());
-    const brutoMs=Math.max(0,now.getTime()-ini);
-    const dm=calcDescansoProporcionalMs(brutoMs,dmReg);
-    const rawH=Math.max(0,(brutoMs-dm)/3600000);
-    const actH=aplicarReglaAlmuerzoHoras(rawH,!!a.almuerzoActivo);
-    const actNoc=calcularHorasNocturnasTramo(ini,now.getTime());
+
+  let trabajoSec=0,descansoSec=0,actHoras=0,actExtra=0,actNoc=0;
+  if(a){
+    const iniMs=new Date(a.inicio).getTime();
+    const descAcumMs=a.descMs||0;
+    const descEnCursoMs=a.descInicio?Math.max(0,now.getTime()-new Date(a.descInicio).getTime()):0;
+    const descansoTotalMs=descAcumMs+descEnCursoMs;
+    const brutoMs=Math.max(0,now.getTime()-iniMs);
+    const trabajoBrutoMs=Math.max(0,brutoMs-descansoTotalMs);
+    const rawH=trabajoBrutoMs/3600000;
+    actHoras=aplicarReglaAlmuerzoHoras(rawH,!!a.almuerzoActivo);
+    trabajoSec=Math.max(0,Math.round(actHoras*3600));
+    descansoSec=Math.max(0,Math.floor(descansoTotalMs/1000));
+    actNoc=calcularHorasNocturnasTramo(iniMs,now.getTime());
     const hNorm=!!a.horasNormales;
-    total+=actH;
-    if(!hNorm)noc+=actNoc;
-    const jBase=+D.ajustes.jornadaBaseHoras||8;
-    if(!hNorm){
-      if(a.festivo||esFestivoOFinde(diaStr)){
-        extra+=actH;
-      }else{
-        const prevExtra=calcHorasExtraFichaje(diaStr,total-actH,arr.some(x=>x.nocturna),arr.some(x=>x.festivo),noc-actNoc,false);
-        const newExtra=calcHorasExtraFichaje(diaStr,total,arr.some(x=>x.nocturna)||actNoc>=0.25,arr.some(x=>x.festivo),noc,false);
-        extra=Math.max(extra,prevExtra+(newExtra-prevExtra));
-        if(actH>0 && total>jBase){
-          extra=Math.max(extra,total-jBase);
-        }
-      }
-    }
+    const festFlag=hNorm?false:!!(a.festivo||esFestivoOFinde(diaIni));
+    const nocFlag=hNorm?false:!!(a.nocturna||actNoc>=0.25);
+    actExtra=calcHorasExtraFichaje(diaIni,actHoras,nocFlag,festFlag,actNoc,hNorm);
+
+    totalH+=actHoras;
+    extraH+=actExtra;
+    if(!hNorm)nocH+=actNoc;
   }
-  return {total,extra,noc};
+  return {
+    activo:!!a,
+    diaInicio:diaIni,
+    hoy,
+    trabajoSec,
+    descansoSec,
+    totalHoyH:totalH,
+    extraHoyH:extraH,
+    nocHoyH:nocH,
+    actHoras,
+    actExtra,
+    actNoc
+  };
 }
 
 /* ================= NOTIFICACIÓN ÚNICA ARRIBA EN INICIO ================= */
@@ -744,32 +767,20 @@ function renderNotificacionUnicaTop(){
   '</div>';
 }
 
-/* ================= VACACIONES AUTOMÁTICAS (30 DÍAS ANUALES + CÁLCULO AUTO) ================= */
-function obtenerMesesTrabajadosUnicos(){
-  const meses=new Set();
-  Object.entries(D.fichajes||{}).forEach(([dia,arr])=>{
-    const lista=Array.isArray(arr)?arr:(arr?[arr]:[]);
-    if(lista.length>0&&dia&&dia.length>=7)meses.add(dia.slice(0,7));
-  });
-  return [...meses].sort();
-}
+/* ================= VACACIONES (30 DÍAS FIJOS SIN SUMAR +2,5/MES; SOLO RESTA FALTAS NO JUSTIFICADAS Y VACACIONES USADAS) ================= */
 function contarDiasRango(inicio,fin){
   const d1=new Date(inicio+'T12:00:00'),d2=new Date(fin+'T12:00:00');
   if(isNaN(d1)||isNaN(d2)||d2<d1)return 0;
   return Math.round((d2-d1)/86400000)+1;
 }
 function calcEstadoVacacionesAutomatico(){
-  const mesesTrabajados=obtenerMesesTrabajadosUnicos();
-  const porMes=Math.max(0,+D.ajustes.vacacionesPorMesTrabajado||2.5);
   const baseAnual=Math.max(0,(typeof D.ajustes.vacacionesBaseAnio==='number'?D.ajustes.vacacionesBaseAnio:30));
-  const ganadosPorMes=mesesTrabajados.length*porMes;
-  const totalGenerado=baseAnual+ganadosPorMes;
   const faltasNoJustificadas=D.ausencias.filter(a=>!a.justificada).length;
   const penalizacionFaltas=faltasNoJustificadas*(Math.max(0,+D.ajustes.descuentoFaltaNoJustificada||1));
   const disfrutadosVac=D.vacaciones.reduce((s,v)=>s+contarDiasRango(v.inicio,v.fin),0);
   const diasPermisos=D.permisos.reduce((s,p)=>s+contarDiasRango(p.inicio,p.fin),0);
-  const disponibles=Math.max(0,+(totalGenerado-penalizacionFaltas-disfrutadosVac).toFixed(2));
-  return {baseAnual,mesesCount:mesesTrabajados.length,mesesTrabajados,porMes,ganadosPorMes,totalGenerado,faltasNoJustificadas,penalizacionFaltas,disfrutadosVac,diasPermisos,disponibles};
+  const disponibles=Math.max(0,+(baseAnual-penalizacionFaltas-disfrutadosVac).toFixed(2));
+  return {baseAnual,faltasNoJustificadas,penalizacionFaltas,disfrutadosVac,diasPermisos,disponibles};
 }
 
 function syncLoginOverlay(){
@@ -1092,9 +1103,9 @@ function pintaCalendario(){
   const notasList=Object.entries(D.notasCalendario).sort(([a],[b])=>b.localeCompare(a)).map(([f,txt])=>'<div class="list-item"><div><b>'+fdl(f)+'</b> · '+hh(txt)+'</div><button class="del" onclick="delete D.notasCalendario[\''+ha(f)+'\'];guardar();pintaCalendario()">✕</button></div>').join('');
 
   $('s-calendario').innerHTML=
-    '<h1>Calendario, vacaciones y permisos</h1><div class="sub">Base anual de <b>'+fmtD(vac.baseAnual)+'</b> con cálculo automático de meses, faltas y días libres.</div>'+
+    '<h1>Calendario, vacaciones y permisos</h1><div class="sub"><b>'+fmtD(vac.baseAnual)+'</b> al año · solo resta faltas sin justificar y vacaciones usadas.</div>'+
     '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><button class="btn ghost sm" onclick="cambiarMesCal(-1)">‹ Ant.</button><h2 style="margin:0">'+nombresMes[m-1]+' '+y+'</h2><button class="btn ghost sm" onclick="cambiarMesCal(1)">Sig. ›</button></div><div class="cal-grid">'+celdas+'</div><div class="sub" id="calDiaInfo" style="margin:8px 0 0;font-size:12px">Día seleccionado: '+fdl(CAL_DIA_SEL)+'</div><div class="grid2" style="margin-top:6px"><div><label>Fecha a escribir</label><input id="calDiaNotaFec" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Escribir en el día</label><input id="calDiaNotaTxt" value="'+ha(D.notasCalendario[CAL_DIA_SEL]||'')+'" placeholder="Escribe nota o aviso del día..."></div></div><button class="btn pri" onclick="guardarNotaDiaCalendario()">✍️ Guardar texto en el calendario</button>'+(notasList?'<div style="margin-top:8px">'+notasList+'</div>':'')+'</div>'+
-    '<div class="card"><h2>Vacaciones automáticas ('+fmtD(vac.baseAnual)+' / año)</h2><div class="tot-box"><div class="tot-cell"><small>Año ('+fmtD(vac.baseAnual)+') + '+vac.mesesCount+'m</small><b>'+fmtD(vac.totalGenerado)+'</b></div><div class="tot-cell"><small>Faltas no just.</small><b style="color:#fca5a5">−'+fmtD(vac.penalizacionFaltas)+'</b></div><div class="tot-cell"><small>Vacac. usadas</small><b>'+fmtD(vac.disfrutadosVac)+'</b></div><div class="tot-cell"><small>Disponibles</small><b style="color:#86efac">'+fmtD(vac.disponibles)+'</b></div></div><div class="sub" style="margin:8px 0 4px;font-size:12px">Cálculo automático: <b>'+fmtD(vac.baseAnual)+'</b> anuales + <b>'+fmtD(vac.ganadosPorMes)+'</b> ('+vac.mesesCount+' meses × '+fmtD(vac.porMes)+') − <b>'+fmtD(vac.penalizacionFaltas)+'</b> faltas − <b>'+fmtD(vac.disfrutadosVac)+'</b> usadas = <b>'+fmtD(vac.disponibles)+'</b> libres.</div><div class="grid2" style="margin-top:6px"><div><label>Desde</label><input id="vacIni" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Hasta</label><input id="vacFin" type="date" value="'+ha(CAL_DIA_SEL)+'"></div></div><label>Nota</label><input id="vacNota" placeholder="Ej: Días de vacaciones"><button class="btn ok" onclick="addVacaciones()">＋ Registrar vacaciones</button><div style="margin-top:10px">'+(vacHtml||'<div class="sub">Sin vacaciones registradas.</div>')+'</div></div>'+
+    '<div class="card"><h2>Vacaciones ('+fmtD(vac.baseAnual)+' / año)</h2><div class="tot-box"><div class="tot-cell"><small>Base año</small><b>'+fmtD(vac.baseAnual)+'</b></div><div class="tot-cell"><small>Faltas sin just.</small><b style="color:#fca5a5">−'+fmtD(vac.penalizacionFaltas)+'</b></div><div class="tot-cell"><small>Usadas</small><b>'+fmtD(vac.disfrutadosVac)+'</b></div><div class="tot-cell"><small>Disponibles</small><b style="color:#86efac">'+fmtD(vac.disponibles)+'</b></div></div><div class="sub" style="margin:8px 0 4px;font-size:12px">Cálculo: <b>'+fmtD(vac.baseAnual)+'</b> − <b>'+fmtD(vac.penalizacionFaltas)+'</b> ('+vac.faltasNoJustificadas+' faltas sin justificar) − <b>'+fmtD(vac.disfrutadosVac)+'</b> usadas = <b>'+fmtD(vac.disponibles)+'</b> días disponibles.</div><div class="grid2" style="margin-top:6px"><div><label>Desde</label><input id="vacIni" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Hasta</label><input id="vacFin" type="date" value="'+ha(CAL_DIA_SEL)+'"></div></div><label>Nota</label><input id="vacNota" placeholder="Ej: Días de vacaciones"><button class="btn ok" onclick="addVacaciones()">＋ Registrar vacaciones</button><div style="margin-top:10px">'+(vacHtml||'<div class="sub">Sin vacaciones registradas.</div>')+'</div></div>'+
     '<div class="card"><h2>Permisos de trabajo ('+fmtD(vac.diasPermisos)+')</h2><label>Tipo de permiso</label><select id="prmTipo">'+TIPOS_PERMISO.map(tp=>'<option value="'+ha(tp)+'">'+hh(tp)+'</option>').join('')+'</select><div class="grid2" style="margin-top:6px"><div><label>Desde</label><input id="prmIni" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Hasta</label><input id="prmFin" type="date" value="'+ha(CAL_DIA_SEL)+'"></div></div><label>Observaciones</label><input id="prmNota" placeholder="Opcional"><button class="btn pri" onclick="addPermisoTrabajo()">＋ Guardar permiso</button><div style="margin-top:10px">'+(prmHtml||'<div class="sub">Sin permisos registrados.</div>')+'</div></div>'+
     '<div class="card"><h2>Fiestas locales y nacionales</h2><button class="btn pri" onclick="$(\'fileFiestas\').click()">📎 Subir PDF o imagen (recoge festivos auto)</button><input type="file" id="fileFiestas" accept="application/pdf,image/*" style="display:none" onchange="subirDocFiestasInput(this)">'+docBox+'<div class="grid3" style="margin-top:8px"><div><label>Tipo</label><select id="festAmbito"><option value="local">🏛️ Fiesta local</option><option value="nacional">🇪🇸 Fiesta nacional</option></select></div><div><label>Fecha</label><input id="festFec" type="date" value="'+ha(CAL_DIA_SEL)+'"></div><div><label>Nombre</label><input id="festNom" placeholder="Nombre..."></div></div><label class="sw"><input id="festAnual" type="checkbox"> Repetir todos los años</label><button class="btn ghost" onclick="addFestivoManual()">＋ Añadir fiesta</button><h3>Fiestas locales ('+locales.length+')</h3>'+(renderFestList(locales)||'<div class="sub">Sin fiestas locales.</div>')+'<h3>Fiestas nacionales ('+nacionales.length+')</h3>'+(renderFestList(nacionales)||'<div class="sub">Sin fiestas nacionales.</div>')+'</div>';
 }
@@ -1184,7 +1195,7 @@ function pintaPartidas(){
   renderResultadosPartidas();
 }
 
-/* ================= RESUMEN SALARIAL DETALLADO (30€/MES POR TRABAJADOR) ================= */
+/* ================= RESUMEN SALARIAL DETALLADO (SOPORTA MES CONCRETO, TODOS LOS MESES O ANUAL) ================= */
 function getClienteDeObra(obraTitulo,obraId){
   const ob=D.obras.find(o=>(obraId&&o.id===obraId)||(obraTitulo&&o.titulo===obraTitulo));
   if(ob&&ob.cliente)return ob.cliente;
@@ -1208,14 +1219,27 @@ function getFichajesDiaArray(dia){
   if(!v)return [];
   return Array.isArray(v)?v:[v];
 }
+function obtenerListaMesesDisponibles(){
+  const set=new Set([hoyStr().slice(0,7)]);
+  Object.keys(D.fichajes||{}).forEach(d=>{if(d&&d.length>=7)set.add(d.slice(0,7))});
+  D.partes.forEach(p=>{if(p.fecha&&p.fecha.length>=7)set.add(p.fecha.slice(0,7))});
+  D.gastos.forEach(g=>{if(g.fecha&&g.fecha.length>=7)set.add(g.fecha.slice(0,7))});
+  D.facturas.forEach(f=>{if(f.fecha&&f.fecha.length>=7)set.add(f.fecha.slice(0,7))});
+  return [...set].sort().reverse();
+}
 function calcResumenPeriodo(prefijo,esAnual){
-  const aj=D.ajustes,vHoraOrd=calcValorHoraOrdinaria(),mult=esAnual?12:1;
+  const aj=D.ajustes,vHoraOrd=calcValorHoraOrdinaria();
+  const esTodosMeses=(prefijo==='ALL');
+  const mesesActivos=esTodosMeses?Math.max(1,obtenerListaMesesDisponibles().length):(esAnual?12:1);
+  const mult=mesesActivos;
   const baseSalario=(+aj.salarioBaseMes||1600)*mult;
   const numTrabajadores=D.trabajadores.length;
   const comisionTrabajadoresMesEur=numTrabajadores*(+aj.comisionTrabajadorMes||30)*mult;
 
-  const diasEntries=Object.entries(D.fichajes).filter(([d])=>d.startsWith(prefijo));
-  const ausenciasPer=D.ausencias.filter(a=>(a.fecha||'').startsWith(prefijo));
+  const coincidePeriodo=f=>esTodosMeses?!!f:String(f||'').startsWith(prefijo);
+
+  const diasEntries=Object.entries(D.fichajes).filter(([d])=>coincidePeriodo(d));
+  const ausenciasPer=D.ausencias.filter(a=>coincidePeriodo(a.fecha));
 
   let horasFichadas=0,horasExtraFichadas=0,dietasEur=0,dietasCount=0,plusNocEur=0,horasNocturnasTotal=0,plusFesEur=0,horasFestFindeTotal=0,totalRegFichajes=0;
   diasEntries.forEach(([dia,arr])=>{
@@ -1242,7 +1266,7 @@ function calcResumenPeriodo(prefijo,esAnual){
 
   const partesPer=D.partes.filter(p=>{
     const f=(p.fecha||'');
-    if(!f.startsWith(prefijo))return false;
+    if(!coincidePeriodo(f))return false;
     const miNombre=(D.perfil.nom||'').trim().toLowerCase();
     const enLista=(p.trabajadores||[]).some(t=>miNombre&&(t.nombre||'').trim().toLowerCase()===miNombre);
     return !!(p.yoEnObra||enLista);
@@ -1257,15 +1281,15 @@ function calcResumenPeriodo(prefijo,esAnual){
     comisionesObraEur+=tot.comisionPropiaEur;
   });
 
-  const gastosPer=D.gastos.filter(g=>(g.fecha||'').startsWith(prefijo)).reduce((s,g)=>s+(+g.importe||0),0);
-  const facturasPer=D.facturas.filter(f=>(f.fecha||'').startsWith(prefijo)).reduce((s,f)=>s+(+f.total||0),0);
+  const gastosPer=D.gastos.filter(g=>coincidePeriodo(g.fecha)).reduce((s,g)=>s+(+g.importe||0),0);
+  const facturasPer=D.facturas.filter(f=>coincidePeriodo(f.fecha)).reduce((s,f)=>s+(+f.total||0),0);
   const extrasEur=(horasExtraFichadas+horasExtraPartes)*(+aj.precioHoraExtra||0);
 
   const ingresoPersonal=baseSalario+comisionTrabajadoresMesEur+extrasEur+dietasEur+plusNocEur+plusFesEur+comisionesObraEur;
   const gastosTotales=gastosPer+facturasPer;
 
   return {
-    prefijo,esAnual,vHoraOrd,baseSalario,numTrabajadores,comisionTrabajadoresMesEur,
+    prefijo,esAnual,esTodosMeses,mesesActivos,vHoraOrd,baseSalario,numTrabajadores,comisionTrabajadoresMesEur,
     diasFichados:diasEntries.length,totalRegFichajes,diasFaltados:ausenciasPer.length,ausenciasList:ausenciasPer,fichajesList:diasEntries,
     dietasCount,dietasEur,horasFichadas,horasExtraFichadas,extrasEur,
     horasNocturnasTotal,plusNocEur,horasFestFindeTotal,plusFesEur,
@@ -1276,7 +1300,7 @@ function calcResumenPeriodo(prefijo,esAnual){
 function renderGraficaDesgloseSalario(res){
   const maxVal=Math.max(100,res.baseSalario,res.comisionTrabajadoresMesEur,res.extrasEur,res.dietasEur,res.plusNocEur,res.plusFesEur);
   const rows=[
-    {lbl:'Salario base',val:res.baseSalario,meta:fmtE(res.baseSalario),bg:'linear-gradient(90deg,#2563eb,#60a5fa)'},
+    {lbl:'Salario base ('+res.mesesActivos+'m)',val:res.baseSalario,meta:fmtE(res.baseSalario),bg:'linear-gradient(90deg,#2563eb,#60a5fa)'},
     {lbl:'Comisión trabajadores ('+res.numTrabajadores+' × '+fmtE(D.ajustes.comisionTrabajadorMes)+')',val:res.comisionTrabajadoresMesEur,meta:fmtE(res.comisionTrabajadoresMesEur),bg:'linear-gradient(90deg,#059669,#34d399)'},
     {lbl:'Horas extra ('+fmtH(res.totalHorasExtra)+')',val:res.extrasEur,meta:fmtE(res.extrasEur),bg:'linear-gradient(90deg,#d97706,#fbbf24)'},
     {lbl:'Dietas ('+res.dietasCount+')',val:res.dietasEur,meta:fmtE(res.dietasEur),bg:'linear-gradient(90deg,#7c3aed,#c084fc)'},
@@ -1298,17 +1322,17 @@ function ficharEntrada(){
   const ctx=getContextoFichaje(),pre=D.preFichaje;
   const hNorm=!!pre.horasNormales;
   D.activo={
-    inicio:ahora.toISOString(),descMs:0,descInicio:null,
+    inicio:ahora.toISOString(),fechaInicio:hoy,descMs:0,descInicio:null,
     obraId:pre.obraId||'',obra:ctx.obra,cliente:ctx.cliente,
     dieta:dt(pre.dieta),almuerzoActivo:!!pre.almuerzoActivo,horasNormales:hNorm,
     nocturna:hNorm?false:esHoraNocturna(ahora),
     festivo:hNorm?false:esFestivoOFinde(hoy)
   };
-  guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();toast('Entrada fichada ✓');
+  guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();toast('Entrada fichada ('+fdl(hoy)+') ✓');
 }
 function ficharDescanso(){
   const a=D.activo;if(!a)return;
-  if(a.descInicio){a.descMs+=(Date.now()-new Date(a.descInicio).getTime());a.descInicio=null;toast('Descanso finalizado')}
+  if(a.descInicio){a.descMs=(a.descMs||0)+(Date.now()-new Date(a.descInicio).getTime());a.descInicio=null;toast('Descanso finalizado')}
   else{a.descInicio=new Date().toISOString();toast('Descanso iniciado')}
   guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();
 }
@@ -1316,21 +1340,21 @@ function ficharSalida(){
   const a=D.activo;if(!a)return;
   askConfirm('¿Fichar la salida y guardar este tramo de jornada?',()=>{
     const fin=new Date();
-    if(a.descInicio){a.descMs+=(fin.getTime()-new Date(a.descInicio).getTime());a.descInicio=null}
+    if(a.descInicio){a.descMs=(a.descMs||0)+(fin.getTime()-new Date(a.descInicio).getTime());a.descInicio=null}
     const iniMs=new Date(a.inicio).getTime(),finMs=fin.getTime(),totalBrutoMs=Math.max(0,finMs-iniMs);
-    const dm=calcDescansoProporcionalMs(totalBrutoMs,a.descMs||0);
-    const rawH=Math.max(0,(totalBrutoMs-dm)/3600000);
+    const descansoMs=a.descMs||0;
+    const rawH=Math.max(0,(totalBrutoMs-descansoMs)/3600000);
     const horas=aplicarReglaAlmuerzoHoras(rawH,!!a.almuerzoActivo);
     const horasNocturnas=calcularHorasNocturnasTramo(iniMs,finMs);
-    const dia=hoyStr(new Date(a.inicio));
+    const dia=a.fechaInicio||hoyStr(new Date(a.inicio));
     const hNorm=!!a.horasNormales;
     const festFlag=hNorm?false:!!(a.festivo||esFestivoOFinde(dia));
     const nocFlag=hNorm?false:!!(a.nocturna||horasNocturnas>=0.25);
     const horasExtra=calcHorasExtraFichaje(dia,horas,nocFlag,festFlag,horasNocturnas,hNorm);
     const ctx=getContextoFichaje();
     if(!Array.isArray(D.fichajes[dia]))D.fichajes[dia]=D.fichajes[dia]?[D.fichajes[dia]]:[];
-    D.fichajes[dia].push({id:'fch-'+uid(),entrada:a.inicio,salida:fin.toISOString(),horas,horasExtra,horasNocturnas,descMin:Math.round(dm/60000),almuerzoActivo:!!a.almuerzoActivo,horasNormales:hNorm,dieta:dt(a.dieta),nocturna:nocFlag,festivo:festFlag,obraId:a.obraId||'',obra:ctx.obra,cliente:ctx.cliente});
-    D.activo=null;reiniciarMarcasDiaSiguiente();guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();toast('Tramo guardado ✓');
+    D.fichajes[dia].push({id:'fch-'+uid(),entrada:a.inicio,salida:fin.toISOString(),horas,horasExtra,horasNocturnas,descMin:Math.round(descansoMs/60000),almuerzoActivo:!!a.almuerzoActivo,horasNormales:hNorm,dieta:dt(a.dieta),nocturna:nocFlag,festivo:festFlag,obraId:a.obraId||'',obra:ctx.obra,cliente:ctx.cliente});
+    D.activo=null;reiniciarMarcasDiaSiguiente();guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();toast('Tramo guardado en '+fdl(dia)+' ✓');
   });
 }
 function anularFichaje(){askConfirm('¿Anular el fichaje activo?',()=>{D.activo=null;guardar();if(CUR==='fichar')pintaFichar();if(CUR==='hub')pintaHub();toast('Fichaje anulado')})}
@@ -1355,41 +1379,46 @@ function toggleJustificarAusencia(id){const a=D.ausencias.find(x=>x.id===id);if(
 function delAusencia(id){D.ausencias=D.ausencias.filter(a=>a.id!==id);guardar();pintaFichar()}
 
 function tickReloj(){
-  const n=new Date(),hoy=hoyStr(n),a=D.activo,jBase=+D.ajustes.jornadaBaseHoras||8,ctx=getContextoFichaje();
-  let elapsedSec=0,statusTxt='Sin fichar',pct=0,horasNocAct=0;
-  const esFestHoy=esFestivoOFinde(hoy);
+  const n=new Date(),a=D.activo,jBase=+D.ajustes.jornadaBaseHoras||8,ctx=getContextoFichaje();
+  const st=calcEstadoFichajeVivo(n);
   const hNormAct=a?!!a.horasNormales:!!D.preFichaje.horasNormales;
+  const esFestIni=esFestivoOFinde(st.diaInicio);
+
+  let statusTxt='Sin fichar',pct=0;
   if(a){
-    const ini=new Date(a.inicio).getTime();let dmReg=a.descMs||0;
-    if(a.descInicio)dmReg+=(n.getTime()-new Date(a.descInicio).getTime());
-    const brutoMs=Math.max(0,n.getTime()-ini),dm=calcDescansoProporcionalMs(brutoMs,dmReg);
-    const rawSec=Math.max(0,Math.floor((brutoMs-dm)/1000));
-    elapsedSec=Math.max(0,Math.floor(aplicarReglaAlmuerzoHoras(rawSec/3600,!!a.almuerzoActivo)*3600));
-    horasNocAct=calcularHorasNocturnasTramo(ini,n.getTime());
-    const esExtraHoy=!hNormAct && (a.festivo||esFestHoy||(horasNocAct>=0.25)||(elapsedSec/3600>jBase));
-    statusTxt=a.descInicio?'⏸ En descanso':(esExtraHoy?'⚡ Trabajando (con extra)':'▶ Trabajando desde '+hm(a.inicio));
-    pct=Math.min(100,Math.round((elapsedSec/(jBase*3600))*100));
+    const esExtraHoy=!hNormAct && (a.festivo||esFestIni||(st.actNoc>=0.25)||(st.trabajoSec/3600>jBase));
+    statusTxt=a.descInicio
+      ? ('⏸ En descanso · Desde '+fdl(st.diaInicio))
+      : ((esExtraHoy?'⚡ Trabajando (con extra)':'▶ Trabajando')+' · Desde '+fdl(st.diaInicio)+' '+hm(a.inicio));
+    pct=Math.min(100,Math.round((st.trabajoSec/(jBase*3600))*100));
   }else{
-    statusTxt=hNormAct?'Modo horas normales':(esFestHoy?'Festivo/Finde (extra auto)':(esHoraNocturna(n)?'Franja nocturna auto':'Listo para fichar'));
+    statusTxt=hNormAct?'Modo horas normales':(esFestIni?'Festivo/Finde (extra auto)':(esHoraNocturna(n)?'Franja nocturna auto':'Listo para fichar'));
   }
-  const hStr=pad(Math.floor(elapsedSec/3600))+':'+pad(Math.floor((elapsedSec%3600)/60))+':'+pad(elapsedSec%60);
+
   const nowStr=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
-  if($('ringTime'))$('ringTime').textContent=a?hStr:nowStr;
+  const trabStr=fmtSecHms(st.trabajoSec);
+  const descStr=fmtSecHms(st.descansoSec);
+
+  if($('ringTime'))$('ringTime').textContent=a?trabStr:nowStr;
   if($('ringPct'))$('ringPct').textContent=a?(pct+'% de '+jBase+'h'):'Hora actual';
   if($('ringSt'))$('ringSt').textContent=statusTxt;
   if($('ringFill'))$('ringFill').style.height=(a?pct:0)+'%';
   if($('ringSpin'))$('ringSpin').classList.toggle('active',!!(a&&!a.descInicio));
+
+  if($('fcTrabVivo'))$('fcTrabVivo').textContent=trabStr;
+  if($('fcDescVivo'))$('fcDescVivo').textContent=descStr;
+  if($('fcFechaCurso'))$('fcFechaCurso').textContent=a?(fdl(st.diaInicio)+' → '+fdl(st.hoy)):fdl(st.hoy);
+
   if($('fcExtraInfo')){
-    const netH=elapsedSec/3600;
-    const extH=a?calcHorasExtraFichaje(hoy,netH,!!(a.nocturna||horasNocAct>=0.25),!!a.festivo,horasNocturnas,hNormAct):0;
-    $('fcExtraInfo').textContent=a?('Tramo: '+fmtH(netH)+' · Extra: '+fmtH(extH)+' · Nocturnas: '+fmtH(horasNocAct)):('Jornada base '+jBase+'h · '+fmtE(calcValorHoraOrdinaria())+'/h');
+    $('fcExtraInfo').textContent=a
+      ? ('Trabajo: '+trabStr+' · Descansos: '+descStr+' · Extra: '+fmtH(st.actExtra))
+      : ('Jornada base '+jBase+'h · '+fmtE(calcValorHoraOrdinaria())+'/h · Descansos acumulados: '+descStr);
   }
-  const diaSum=calcResumenDia(hoy,n);
-  if($('fcHoyTotal'))$('fcHoyTotal').textContent=fmtH(diaSum.total);
-  if($('fcHoyExtra'))$('fcHoyExtra').textContent=fmtH(diaSum.extra);
-  if($('fcHoyNoc'))$('fcHoyNoc').textContent=fmtH(diaSum.noc);
-  if($('hubClock'))$('hubClock').textContent=a?hStr:nowStr;
+
+  if($('hubClock'))$('hubClock').textContent=a?trabStr:nowStr;
   if($('hubClockSub'))$('hubClockSub').textContent=statusTxt;
+  if($('hubTrabVivo'))$('hubTrabVivo').textContent=trabStr;
+  if($('hubDescVivo'))$('hubDescVivo').textContent=descStr;
   if($('hubLiveObra'))$('hubLiveObra').textContent=ctx.obra||'Sin obra asignada';
   if($('hubLiveCliente'))$('hubLiveCliente').textContent=ctx.cliente||'Sin cliente asignado';
 }
@@ -1398,8 +1427,8 @@ setInterval(tickReloj,1000);
 function pintaFichar(){
   const a=D.activo,t=a||D.preFichaje,ctx=getContextoFichaje(),hoy=hoyStr();
   if(!a && t.ultimaFecha && t.ultimaFecha!==hoy){reiniciarMarcasDiaSiguiente();t.ultimaFecha=hoy;guardar()}
+  const st=calcEstadoFichajeVivo(new Date());
   const festInfo=getFestivoInfo(hoy),festAuto=esFestivoOFinde(hoy),nocAuto=esHoraNocturna(new Date());
-  const diaSum=calcResumenDia(hoy,new Date());
   const flatFichajes=[];
   Object.entries(D.fichajes).sort(([a1],[b1])=>b1.localeCompare(a1)).forEach(([dia,arr])=>{
     const lista=Array.isArray(arr)?arr:(arr?[arr]:[]);
@@ -1413,8 +1442,9 @@ function pintaFichar(){
 
   $('s-fichar').innerHTML=
     '<h1>Fichar</h1><div class="sub">'+fdl(hoy)+(festInfo?' · <b style="color:#fda4af">Fiesta: '+hh(festInfo.nombre)+'</b>':(festAuto?' · <b style="color:#fda4af">Fin de semana</b>':''))+(nocAuto?' · <b style="color:#93c5fd">Nocturna</b>':'')+'</div>'+
-    '<div class="card"><h2>Resumen de hoy ('+fdl(hoy)+')</h2><div class="tot-box cols3" style="margin-top:4px"><div class="tot-cell"><small>Total hoy</small><b id="fcHoyTotal" style="color:#86efac">'+fmtH(diaSum.total)+'</b></div><div class="tot-cell"><small>Extras hoy</small><b id="fcHoyExtra" style="color:#fcd34d">'+fmtH(diaSum.extra)+'</b></div><div class="tot-cell"><small>Nocturnas hoy</small><b id="fcHoyNoc" style="color:#93c5fd">'+fmtH(diaSum.noc)+'</b></div></div></div>'+
-    '<div class="card" style="text-align:center"><div class="ring-wrap"><div class="ring-spin" id="ringSpin"></div><div class="ring-inner"><div class="ring-fill" id="ringFill"></div><div class="ring-time" id="ringTime">--:--:--</div><div class="ring-pct" id="ringPct">0%</div><div class="ring-st" id="ringSt">Listo</div></div></div><div class="sub" id="fcExtraInfo" style="margin-bottom:8px"></div><div class="live-meta"><div><small>Obra asignada</small><b>'+hh(ctx.obra||'Sin obra')+'</b></div><div><small>Cliente</small><b>'+hh(ctx.cliente||'Sin cliente')+'</b></div></div>'+
+    '<div class="card" style="text-align:center"><div class="ring-wrap"><div class="ring-spin" id="ringSpin"></div><div class="ring-inner"><div class="ring-fill" id="ringFill"></div><div class="ring-time" id="ringTime">--:--:--</div><div class="ring-pct" id="ringPct">0%</div><div class="ring-st" id="ringSt">Listo</div></div></div><div class="sub" id="fcExtraInfo" style="margin-bottom:8px"></div>'+
+    '<div class="tot-box cols3" style="margin-top:6px"><div class="tot-cell"><small>⏱️ Tiempo trabajo</small><b id="fcTrabVivo" style="color:#86efac">'+fmtSecHms(st.trabajoSec)+'</b></div><div class="tot-cell"><small>⏸️ Tiempo descansos</small><b id="fcDescVivo" style="color:#fcd34d">'+fmtSecHms(st.descansoSec)+'</b></div><div class="tot-cell"><small>📅 Fecha jornada</small><b id="fcFechaCurso" style="color:#93c5fd">'+(a?(fdl(st.diaInicio)+' → '+fdl(st.hoy)):fdl(st.hoy))+'</b></div></div>'+
+    '<div class="live-meta"><div><small>Obra asignada</small><b>'+hh(ctx.obra||'Sin obra')+'</b></div><div><small>Cliente</small><b>'+hh(ctx.cliente||'Sin cliente')+'</b></div></div>'+
     (!a?'<button class="btn ok" onclick="ficharEntrada()">▶ Fichar entrada</button>':'<button class="btn warn" onclick="ficharDescanso()">'+(a.descInicio?'▶ Terminar descanso':'⏸ Empezar descanso')+'</button><button class="btn bad" onclick="ficharSalida()">⏹ Fichar salida</button><button class="btn ghost" onclick="anularFichaje()">Anular fichaje</button>')+
     '<label>Obra o trabajo</label><select onchange="setObraFichaje(this.value)"><option value="">— Sin obra —</option>'+D.obras.map(o=>'<option value="'+ha(o.titulo)+'"'+(t.obra===o.titulo?' selected':'')+'>'+hh(o.titulo)+(o.cliente?' ('+hh(o.cliente)+')':'')+'</option>').join('')+'</select>'+
     '<div class="chips"><button class="'+(dt(t.dieta)===''?'on':'')+'" onclick="(D.activo||D.preFichaje).dieta=\'\';guardar();pintaFichar()">Sin dieta</button><button class="'+(dt(t.dieta)==='m'?'on':'')+'" onclick="(D.activo||D.preFichaje).dieta=\'m\';guardar();pintaFichar()">Media dieta</button><button class="'+(dt(t.dieta)==='c'?'on':'')+'" onclick="(D.activo||D.preFichaje).dieta=\'c\';guardar();pintaFichar()">Con dieta</button></div>'+
@@ -1425,13 +1455,51 @@ function pintaFichar(){
 }
 
 /* ================= INICIO ================= */
+function toggleSalarioHub(){
+  HUB_SALARIO_ABIERTO=!HUB_SALARIO_ABIERTO;
+  pintaHub();
+}
+function cambiarMesHub(val){
+  HUB_MES_SEL=val||'ALL';
+  pintaHub();
+}
 function pintaHub(){
-  const hoy=hoyStr(),mes=hoy.slice(0,7),res=calcResumenPeriodo(mes,false),ctx=getContextoFichaje();
+  const hoy=hoyStr(),mesActual=hoy.slice(0,7);
+  const periodoHub=HUB_MES_SEL==='ALL'?'ALL':HUB_MES_SEL;
+  const res=calcResumenPeriodo(periodoHub,false);
+  const ctx=getContextoFichaje(),stVivo=calcEstadoFichajeVivo(new Date());
   const vac=calcEstadoVacacionesAutomatico();
+  const mesesDisp=obtenerListaMesesDisponibles();
+
   const maxBar=Math.max(100,res.ingresoPersonal,res.facturacionPartes,res.gastosTotales);
   const wPer=Math.min(100,Math.round((res.ingresoPersonal/maxBar)*100));
   const wFac=Math.min(100,Math.round((res.facturacionPartes/maxBar)*100));
   const wGas=Math.min(100,Math.round((res.gastosTotales/maxBar)*100));
+
+  const etiquetaPeriodo=HUB_MES_SEL==='ALL'?'Todos los meses ('+res.mesesActivos+'m)':HUB_MES_SEL;
+
+  const cuerpoSalarioAbierto=HUB_SALARIO_ABIERTO
+    ? ('<div class="collapse-body">'+
+        '<label style="margin-top:0">Mes del resumen</label>'+
+        '<select onchange="cambiarMesHub(this.value)">'+
+          '<option value="ALL"'+(HUB_MES_SEL==='ALL'?' selected':'')+'>📅 Todos los meses</option>'+
+          '<option value="'+ha(mesActual)+'"'+(HUB_MES_SEL===mesActual?' selected':'')+'>Mes actual ('+hh(mesActual)+')</option>'+
+          mesesDisp.filter(m=>m!==mesActual).map(m=>'<option value="'+ha(m)+'"'+(HUB_MES_SEL===m?' selected':'')+'>'+hh(m)+'</option>').join('')+
+        '</select>'+
+        '<div class="tot-box">'+
+          '<div class="tot-cell"><small>Tu salario total</small><b style="color:#86efac">'+fmtE(res.ingresoPersonal)+'</b></div>'+
+          '<div class="tot-cell"><small>Comisión trab.</small><b style="color:#34d399">'+fmtE(res.comisionTrabajadoresMesEur)+'</b></div>'+
+          '<div class="tot-cell"><small>Facturación partes</small><b style="color:#c4b5fd">'+fmtE(res.facturacionPartes)+'</b></div>'+
+          '<div class="tot-cell"><small>Gastos + Facturas</small><b style="color:#fca5a5">'+fmtE(res.gastosTotales)+'</b></div>'+
+        '</div>'+
+        renderGraficaDesgloseSalario(res)+
+        '<div class="chart-box">'+
+          '<div class="bar-row"><div class="bar-head"><span>Tu salario total</span><b>'+fmtE(res.ingresoPersonal)+' ('+wPer+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wPer+'%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div></div></div>'+
+          '<div class="bar-row"><div class="bar-head"><span>Facturación partes</span><b>'+fmtE(res.facturacionPartes)+' ('+wFac+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wFac+'%;background:linear-gradient(90deg,#7c3aed,#c084fc)"></div></div></div>'+
+          '<div class="bar-row"><div class="bar-head"><span>Gastos + Facturas</span><b>'+fmtE(res.gastosTotales)+' ('+wGas+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wGas+'%;background:linear-gradient(90deg,#e11d48,#fb7185)"></div></div></div>'+
+        '</div>'+
+      '</div>')
+    : '';
 
   $('s-hub').innerHTML=
     renderNotificacionUnicaTop()+
@@ -1449,31 +1517,24 @@ function pintaHub(){
     '<div class="card" style="background:linear-gradient(135deg,#1d4ed8,#6d28d9)">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer" onclick="ir(\'fichar\')">'+
         '<div style="min-width:0"><div style="font-size:11.5px;opacity:.92">⏱️ FICHAJE EN VIVO</div><div id="hubClock" style="font-size:28px;font-weight:800;margin-top:2px">--:--:--</div><div id="hubClockSub" style="font-size:12.5px;font-weight:700;opacity:.96;margin-top:2px">Estado fichaje</div></div>'+
-        '<span class="badge b-ok">'+fmtH(res.totalHoras)+' mes</span>'+
+        '<span class="badge b-ok">'+fmtH(res.totalHoras)+'</span>'+
       '</div>'+
+      '<div class="tot-box" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.18)"><div class="tot-cell"><small>⏱️ Trabajo acumulado</small><b id="hubTrabVivo" style="color:#86efac">'+fmtSecHms(stVivo.trabajoSec)+'</b></div><div class="tot-cell"><small>⏸️ Descansos acumulados</small><b id="hubDescVivo" style="color:#fcd34d">'+fmtSecHms(stVivo.descansoSec)+'</b></div></div>'+
       '<div class="live-meta"><div><small>Obra</small><b id="hubLiveObra">'+hh(ctx.obra||'Sin obra asignada')+'</b></div><div><small>Cliente</small><b id="hubLiveCliente">'+hh(ctx.cliente||'Sin cliente asignado')+'</b></div></div>'+
       (!D.activo
         ?'<button class="btn ok" onclick="ficharEntrada()">▶ Fichar entrada ahora</button>'
         :'<div class="grid2"><button class="btn warn" onclick="ficharDescanso()">'+(D.activo.descInicio?'▶ Fin descanso':'⏸ Descanso')+'</button><button class="btn bad" onclick="ficharSalida()">⏹ Fichar salida</button></div>')+
     '</div>'+
     '<div class="card">'+
-      '<h2>Tu salario y resumen ('+mes+')</h2>'+
-      '<div class="tot-box">'+
-        '<div class="tot-cell"><small>Tu salario total</small><b style="color:#86efac">'+fmtE(res.ingresoPersonal)+'</b></div>'+
-        '<div class="tot-cell"><small>Comisión trab.</small><b style="color:#34d399">'+fmtE(res.comisionTrabajadoresMesEur)+'</b></div>'+
-        '<div class="tot-cell"><small>Facturación partes</small><b style="color:#c4b5fd">'+fmtE(res.facturacionPartes)+'</b></div>'+
-        '<div class="tot-cell"><small>Gastos + Facturas</small><b style="color:#fca5a5">'+fmtE(res.gastosTotales)+'</b></div>'+
-      '</div>'+
-      renderGraficaDesgloseSalario(res)+
-      '<div class="chart-box">'+
-        '<div class="bar-row"><div class="bar-head"><span>Tu salario total</span><b>'+fmtE(res.ingresoPersonal)+' ('+wPer+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wPer+'%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div></div></div>'+
-        '<div class="bar-row"><div class="bar-head"><span>Facturación partes</span><b>'+fmtE(res.facturacionPartes)+' ('+wFac+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wFac+'%;background:linear-gradient(90deg,#7c3aed,#c084fc)"></div></div></div>'+
-        '<div class="bar-row"><div class="bar-head"><span>Gastos + Facturas</span><b>'+fmtE(res.gastosTotales)+' ('+wGas+'%)</b></div><div class="bar-track"><div class="bar-fill" style="width:'+wGas+'%;background:linear-gradient(90deg,#e11d48,#fb7185)"></div></div></div>'+
-      '</div>'+
+      '<button class="collapse-head" onclick="toggleSalarioHub()">'+
+        '<div style="min-width:0"><div style="font-size:16px;font-weight:800">💶 Tu salario y resumen</div><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(etiquetaPeriodo)+' · '+fmtE(res.ingresoPersonal)+' · Pulsa para '+(HUB_SALARIO_ABIERTO?'recoger':'ver')+'</div></div>'+
+        '<span class="badge '+(HUB_SALARIO_ABIERTO?'b-ok':'b-info')+'">'+(HUB_SALARIO_ABIERTO?'▲ Recoger':'▼ Ver')+'</span>'+
+      '</button>'+
+      cuerpoSalarioAbierto+
     '</div>'+
     '<div class="tg">'+
-      '<button class="tl" style="--a:#16a34a;--b:#0d9488" onclick="ir(\'fichar\')"><div class="ic">⏱️</div><span class="bd">'+fmtH(res.totalHoras)+'</span><b>Fichar jornada</b><small>Múltiples tramos y faltas</small><i class="gl">⏱️</i></button>'+
-      '<button class="tl" style="--a:#dc2626;--b:#9333ea" onclick="ir(\'calendario\')"><div class="ic">🗓️</div><span class="bd">'+fmtD(vac.disponibles)+'</span><b>Vacaciones y permisos</b><small>30d/año + cálculo auto</small><i class="gl">🗓️</i></button>'+
+      '<button class="tl" style="--a:#16a34a;--b:#0d9488" onclick="ir(\'fichar\')"><div class="ic">⏱️</div><span class="bd">'+fmtH(res.totalHoras)+'</span><b>Fichar jornada</b><small>Trabajo, descansos y fecha</small><i class="gl">⏱️</i></button>'+
+      '<button class="tl" style="--a:#dc2626;--b:#9333ea" onclick="ir(\'calendario\')"><div class="ic">🗓️</div><span class="bd">'+fmtD(vac.disponibles)+'</span><b>Vacaciones y permisos</b><small>30d/año · resta faltas</small><i class="gl">🗓️</i></button>'+
       '<button class="tl" style="--a:#2563eb;--b:#7c3aed" onclick="ir(\'partes\')"><div class="ic">📋</div><span class="bd">'+D.partes.length+'</span><b>Partes</b><small>Logo, izq/der y WhatsApp</small><i class="gl">📋</i></button>'+
       '<button class="tl" style="--a:#4f46e5;--b:#8b5cf6" onclick="ir(\'partidas\')"><div class="ic">📊</div><span class="bd">'+D.partidas.length+'</span><b>Partidas</b><small>Desplegable, escribir y avisos</small><i class="gl">📊</i></button>'+
       '<button class="tl" style="--a:#0284c7;--b:#38bdf8" onclick="ir(\'material\')"><div class="ic">📦</div><span class="bd">'+D.catalogo.length+'</span><b>Albaranes y catálogo</b><small>Escanea y busca con foto</small><i class="gl">📦</i></button>'+
@@ -1750,7 +1811,7 @@ async function guardarPerfilYAjustes(){
     precioKm:num('ajKm',0.26),comisionTrabajadorMes:num('ajComMes',30),
     comisionTrabajadorObra:num('ajComObra',0),descDefaultMin:num('ajDescMin',60),
     almuerzoDescuentoHoras:num('ajAlmHoras',0.5),vacacionesBaseAnio:num('ajVacBase',30),
-    vacacionesPorMesTrabajado:num('ajVacMes',2.5),descuentoFaltaNoJustificada:num('ajDescFalta',1),
+    vacacionesPorMesTrabajado:0,descuentoFaltaNoJustificada:num('ajDescFalta',1),
     avisos:{partidas:!!($('avPartidas')&&$('avPartidas').checked),fiestas:!!($('avFiestas')&&$('avFiestas').checked),partesPendientes:!!($('avPartesPend')&&$('avPartesPend').checked)}
   };
   if($('pfUser').value.trim())D.acceso.usuario=$('pfUser').value.trim();
@@ -1764,9 +1825,9 @@ function pintaPerfil(){
   const p=D.perfil,a=D.ajustes,av=a.avisos||{partidas:true,fiestas:true,partesPendientes:true};
   const kbUsados=Math.round((new Blob([JSON.stringify(D)]).size)/1024);
   $('s-perfil').innerHTML=
-    '<h1>Perfil y ajustes</h1><div class="sub">Espacio usado: <b>'+kbUsados+' KB</b> · Vacaciones año: <b>'+fmtD(a.vacacionesBaseAnio||30)+'</b> · Comisión trab./mes: <b>'+fmtE(a.comisionTrabajadorMes)+'</b>.</div>'+
+    '<h1>Perfil y ajustes</h1><div class="sub">Espacio usado: <b>'+kbUsados+' KB</b> · Vacaciones año: <b>'+fmtD(a.vacacionesBaseAnio!=null?a.vacacionesBaseAnio:30)+'</b> · Comisión trab./mes: <b>'+fmtE(a.comisionTrabajadorMes)+'</b>.</div>'+
     '<div class="card"><div class="grid2"><div class="sub-card" style="text-align:center"><div style="display:flex;justify-content:center">'+perfilAvatarBoxHtml()+'</div><b style="display:block;font-size:13px;margin-top:8px">Foto de perfil</b><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="btn ghost sm" onclick="$(\'fileFotoPerfil\').click()">Subir</button><button class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar</button></div></div><div class="sub-card" style="text-align:center"><div style="display:flex;justify-content:center">'+logoSvg()+'</div><b style="display:block;font-size:13px;margin-top:8px">Logo empresa</b><div style="display:flex;gap:6px;justify-content:center;margin-top:8px"><button class="btn ghost sm" onclick="$(\'fileLogo\').click()">Subir</button><button class="btn ghost sm" onclick="D.perfil.logo=\'\';guardar();pintaPerfil()">Quitar</button></div></div></div><input type="file" id="fileLogo" accept="image/*" style="display:none" onchange="subirImagenPerfil(this,\'logo\')"><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="subirImagenPerfil(this,\'fotoPerfil\')"><label>Nombre de la empresa</label><input id="pfEmp" value="'+ha(p.emp||'')+'"><div class="grid2"><div><label>Teléfono empresa</label><input id="pfTel" value="'+ha(p.tel||'')+'"></div><div><label>Tu nombre</label><input id="pfNom" value="'+ha(p.nom||'')+'"></div></div><div class="grid2"><div><label>CIF/NIF</label><input id="pfCif" value="'+ha(p.cif||'')+'"></div><div><label>Correo</label><input id="pfMail" value="'+ha(p.mail||'')+'"></div></div><label>Dirección</label><input id="pfDir" value="'+ha(p.dir||'')+'"></div>'+
-    '<div class="card"><h2>Ajustes, comisiones y avisos</h2><div class="grid3"><div><label>Salario base (€)</label><input id="ajSalBase" type="number" step="0.01" value="'+ha(a.salarioBaseMes)+'"></div><div><label>Horas mes</label><input id="ajHorasMes" type="number" value="'+ha(a.horasMesReferencia)+'"></div><div><label>Jornada (h)</label><input id="ajJorBase" type="number" step="0.5" value="'+ha(a.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Hora extra (€)</label><input id="ajPreExt" type="number" step="0.01" value="'+ha(a.precioHoraExtra)+'"></div><div><label>Plus noche (€/h)</label><input id="ajPlusNoc" type="number" step="0.01" value="'+ha(a.plusHoraNocturna)+'"></div><div><label>Plus festivo (€/h)</label><input id="ajPlusFes" type="number" step="0.01" value="'+ha(a.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Almuerzo (h)</label><input id="ajAlmHoras" type="number" step="0.25" value="'+ha(a.almuerzoDescuentoHoras)+'"></div><div><label>Media dieta (€)</label><input id="ajDieM" type="number" step="0.01" value="'+ha(a.precioDietaMedia)+'"></div><div><label>Dieta comp. (€)</label><input id="ajDieC" type="number" step="0.01" value="'+ha(a.precioDietaCompleta)+'"></div></div><div class="grid3"><div><label>Precio km (€)</label><input id="ajKm" type="number" step="0.01" value="'+ha(a.precioKm)+'"></div><div><label>Comisión / trab. mes (€)</label><input id="ajComMes" type="number" step="0.01" value="'+ha(a.comisionTrabajadorMes)+'"></div><div><label>Días / mes trabajado</label><input id="ajVacMes" type="number" step="0.5" value="'+ha(a.vacacionesPorMesTrabajado)+'"></div></div><div class="grid2"><div><label>Días vacac. al año</label><input id="ajVacBase" type="number" step="0.5" value="'+ha(a.vacacionesBaseAnio!=null?a.vacacionesBaseAnio:30)+'"></div><div><label>Dto. falta no justif. (días)</label><input id="ajDescFalta" type="number" step="0.5" value="'+ha(a.descuentoFaltaNoJustificada||1)+'"></div></div><input id="ajComObra" type="hidden" value="'+ha(a.comisionTrabajadorObra||0)+'"><input id="ajDescMin" type="hidden" value="'+ha(a.descDefaultMin)+'">'+
+    '<div class="card"><h2>Ajustes, comisiones y avisos</h2><div class="grid3"><div><label>Salario base (€)</label><input id="ajSalBase" type="number" step="0.01" value="'+ha(a.salarioBaseMes)+'"></div><div><label>Horas mes</label><input id="ajHorasMes" type="number" value="'+ha(a.horasMesReferencia)+'"></div><div><label>Jornada (h)</label><input id="ajJorBase" type="number" step="0.5" value="'+ha(a.jornadaBaseHoras)+'"></div></div><div class="grid3"><div><label>Hora extra (€)</label><input id="ajPreExt" type="number" step="0.01" value="'+ha(a.precioHoraExtra)+'"></div><div><label>Plus noche (€/h)</label><input id="ajPlusNoc" type="number" step="0.01" value="'+ha(a.plusHoraNocturna)+'"></div><div><label>Plus festivo (€/h)</label><input id="ajPlusFes" type="number" step="0.01" value="'+ha(a.plusFestivoFinde)+'"></div></div><div class="grid3"><div><label>Almuerzo (h)</label><input id="ajAlmHoras" type="number" step="0.25" value="'+ha(a.almuerzoDescuentoHoras)+'"></div><div><label>Media dieta (€)</label><input id="ajDieM" type="number" step="0.01" value="'+ha(a.precioDietaMedia)+'"></div><div><label>Dieta comp. (€)</label><input id="ajDieC" type="number" step="0.01" value="'+ha(a.precioDietaCompleta)+'"></div></div><div class="grid3"><div><label>Precio km (€)</label><input id="ajKm" type="number" step="0.01" value="'+ha(a.precioKm)+'"></div><div><label>Comisión / trab. mes (€)</label><input id="ajComMes" type="number" step="0.01" value="'+ha(a.comisionTrabajadorMes)+'"></div><div><label>Días vacac. al año</label><input id="ajVacBase" type="number" step="0.5" value="'+ha(a.vacacionesBaseAnio!=null?a.vacacionesBaseAnio:30)+'"></div></div><div class="grid2"><div><label>Dto. falta no justif. (días)</label><input id="ajDescFalta" type="number" step="0.5" value="'+ha(a.descuentoFaltaNoJustificada!=null?a.descuentoFaltaNoJustificada:1)+'"></div><div><label>Comisión / obra (€)</label><input id="ajComObra" type="number" step="0.01" value="'+ha(a.comisionTrabajadorObra||0)+'"></div></div><input id="ajDescMin" type="hidden" value="'+ha(a.descDefaultMin)+'">'+
     '<h3>Activar o desactivar avisos</h3><label class="sw"><input id="avPartidas" type="checkbox"'+(av.partidas?' checked':'')+'> Aviso partidas pendientes o a punto de terminar</label><label class="sw"><input id="avFiestas" type="checkbox"'+(av.fiestas?' checked':'')+'> Aviso por fiestas locales, nacionales o fines de semana</label><label class="sw"><input id="avPartesPend" type="checkbox"'+(av.partesPendientes?' checked':'')+'> Aviso por partes de trabajo pendientes de firma</label>'+
     '<h3>Acceso</h3><div class="grid2"><div><label>Usuario</label><input id="pfUser" value="'+ha(D.acceso.usuario||'admin')+'"></div><div><label>Nueva contraseña</label><input id="pfPass" type="password" placeholder="Opcional"></div></div><button class="btn pri" onclick="guardarPerfilYAjustes()">💾 Guardar todo</button></div>'+
     '<div class="card"><h2>Copia de seguridad y espacio</h2><div class="grid2"><button class="btn ok" onclick="exportarCopiaSeguridad()">⬇️ Descargar copia (.json)</button><button class="btn ghost" onclick="$(\'fileBackup\').click()">⬆️ Restaurar copia (.json)</button></div><input type="file" id="fileBackup" accept="application/json,.json" style="display:none" onchange="importarCopiaSeguridadInput(this)"><button class="btn warn" onclick="limpiarAdjuntosPesados()">🧹 Liberar espacio (quitar fotos/PDFs)</button><button class="btn ghost" onclick="cerrarSesion()">🔒 Cerrar sesión</button></div>';
