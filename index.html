@@ -2218,5 +2218,175 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(D.acceso && D.acceso.autenticado){pintaHub();tickReloj()}
 });
 </script>
+<script>
+/* Mejoras para Fichaje y Partes Pro. Va después del script principal. */
+(()=>{
+const num=v=>parseFloat(String(v).replace(',','.'));
+const envolver=(n,f)=>{const o=window[n];window[n]=(...a)=>f(o,...a)};
+
+/* 1. Poner 0 en un precio ya no vuelve al valor por defecto (1e-9 se muestra como 0) */
+const campos={ajEx:'precioHoraExtra',ajNoc:'plusHoraNocturna',ajFes:'plusFestivoFinde',ajDm:'precioDietaMedia',ajDc:'precioDietaCompleta',ajKm:'precioKm',ajComTrabMes:'comisionTrabajadorMes',ajAlm:'almuerzoDescuentoHoras',ajVacBase:'vacacionesBaseAnio',ajDescFalta:'descuentoFaltaNoJustificada'};
+envolver('guardarPerfil',o=>{
+  const ceros=Object.keys(campos).filter(id=>num($(id).value)===0);
+  o();ceros.forEach(id=>D.ajustes[campos[id]]=1e-9);
+  if(ceros.length){guardar();pintaPerfil()}
+});
+
+/* 2. Horas nocturnas minuto a minuto */
+window.calcularHorasNocturnasTramo=(a,b)=>{let m=0;for(let t=a;t<b;t+=60000)if(esHoraNocturna(new Date(t)))m+=Math.min(60000,b-t);return m/3600000};
+
+/* 3. Resumen: anual completo, extras por día (no por tramo) y sin contar dos veces fichaje y parte */
+const extrasDia=(dia,arr)=>{
+  const J=+D.ajustes.jornadaBaseHoras||8;let acum=0,ex=0;
+  arr.forEach(v=>{
+    const h=+v.horas||0;
+    if(!v.horasNormales){
+      if(v.festivo||esFestivoOFinde(dia))ex+=h;
+      else{let e=Math.max(0,acum+h-J)-Math.max(0,acum-J);if(v.nocturna)e=Math.max(e,Math.min(h,+v.horasNocturnas||h));ex+=e}
+    }
+    acum+=h;
+  });
+  return ex;
+};
+envolver('calcResumenPeriodo',(o,pref,anual)=>{
+  if(anual)pref=pref.slice(0,4);
+  const r=o(pref,anual),dias=new Set();
+  let exF=0,exP=0,hP=0;
+  r.fichajesList.forEach(([d,a])=>{dias.add(d);exF+=extrasDia(d,[].concat(a))});
+  const yo=(D.perfil.nom||'').trim().toLowerCase();
+  D.partes.forEach(p=>{
+    if(!p.fecha||dias.has(p.fecha)||(pref!=='ALL'&&!p.fecha.startsWith(pref)))return;
+    if(!p.yoEnObra&&!(p.trabajadores||[]).some(t=>yo&&(t.nombre||'').trim().toLowerCase()===yo))return;
+    const t=calcTotalesParte(p);hP+=t.horasPropias;exP+=t.horasExtraPropias;
+  });
+  const extras=(exF+exP)*(+D.ajustes.precioHoraExtra||0),dif=extras-r.extrasEur;
+  return Object.assign(r,{horasExtraFichadas:exF,horasExtraPartes:exP,totalHorasExtra:exF+exP,horasPartes:hP,totalHoras:r.horasFichadas+hP,extrasEur:extras,ingresoPersonal:r.ingresoPersonal+dif,balancePersonal:r.balancePersonal+dif});
+});
+
+/* 4. En un parte sin tu nombre, tus horas no son la suma de todo el equipo */
+envolver('calcTotalesParte',(o,p)=>{
+  const r=o(p),yo=(D.perfil.nom||'').trim().toLowerCase(),ts=p.trabajadores||[];
+  if(p.yoEnObra&&ts.length&&!ts.some(t=>(t.nombre||'').trim().toLowerCase()===yo)){
+    r.horasPropias=Math.max(...ts.map(t=>aplicarReglaAlmuerzoHoras(t.horas,t.sinAlmuerzo||t.sumarAlmuerzo)));
+    r.horasExtraPropias=calcHorasExtraFichaje(p.fecha,r.horasPropias,false,false,0,false);
+  }
+  return r;
+});
+
+/* 5. Vacaciones, permisos y faltas solo del año en curso (cuentan en el año en que empiezan) */
+envolver('calcEstadoVacacionesAutomatico',o=>{
+  const y=hoyStr().slice(0,4),todo=[D.vacaciones,D.permisos,D.ausencias];
+  D.vacaciones=todo[0].filter(v=>v.inicio.startsWith(y));D.permisos=todo[1].filter(v=>v.inicio.startsWith(y));D.ausencias=todo[2].filter(v=>v.fecha.startsWith(y));
+  try{return o()}finally{[D.vacaciones,D.permisos,D.ausencias]=todo}
+});
+
+/* 6. Partes: no se pierde lo escrito, el operario se ve seleccionado y las firmas no acumulan eventos */
+const parte=()=>D.partes.find(x=>String(x.id)===String(PRT_SEL));
+$('s-partes').addEventListener('input',e=>{if(/^prt(Cod|CliNom|CliCon|Obr|Ubi|Desc|Km|FirCliNom|FirTraNom|VerPrecios|YoEnObra)$/.test(e.target.id)){capturarParte(parte());guardar()}});
+['updTrabajadorParte','updMaterialParte'].forEach(n=>envolver(n,(o,...a)=>{capturarParte(parte());o(...a)}));
+envolver('pintaPartes',o=>{
+  o();const p=parte();if(!p)return;
+  document.querySelectorAll('#s-partes select[onchange*="trabId"]').forEach((s,i)=>s.value=p.trabajadores[i].trabId||'');
+});
+window.initFirmaCanvas=(id,campo)=>{
+  const cv=$(id),p=parte();if(!cv||!p)return;
+  const c=cv.getContext('2d');let on=false;
+  if(p[campo]){const im=new Image();im.onload=()=>c.drawImage(im,0,0,cv.width,cv.height);im.src=p[campo]}
+  const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.style.touchAction='none';
+  cv.onpointerdown=e=>{on=true;cv.setPointerCapture(e.pointerId);c.strokeStyle='#0f172a';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.moveTo(...pos(e))};
+  cv.onpointermove=e=>{if(on){c.lineTo(...pos(e));c.stroke()}};
+  cv.onpointerup=cv.onpointercancel=()=>{if(on){on=false;p[campo]=cv.toDataURL();guardar()}};
+};
+
+/* 7. Los apóstrofos en apartados y obras ya no rompen los botones */
+envolver('asegurarSeccionPersonalizada',(o,l,n)=>o(l,String(n||'').replace(/'/g,'’')));
+envolver('guardarObra',o=>{$('obrTit').value=$('obrTit').value.replace(/'/g,'’');o()});
+
+/* 8. CSV que Excel en español abre bien */
+const bajar=(nombre,filas)=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+filas.map(f=>f.map(x=>'"'+String(typeof x==='number'?x.toFixed(2).replace('.',','):x).replace(/"/g,'""')+'"').join(';')).join('\r\n')],{type:'text/csv'}));
+  a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
+window.descargarCsvInforme=()=>{
+  const r=calcResumenPeriodo(INF_MES,INF_ANUAL);
+  bajar('Informe-'+r.prefijo+'.csv',[['Concepto','Euros'],['Salario base',r.baseSalario],['Comisión trabajadores',r.comisionTrabajadoresMesEur],['Horas extra',r.extrasEur],['Dietas',r.dietasEur],['Nocturnas',r.plusNocEur],['Festivos y fines de semana',r.plusFesEur],['Total',r.ingresoPersonal],['Gastos y facturas',r.gastosTotales]]);
+};
+
+/* 9. Nuevo: añadir un fichaje olvidado y exportar fichajes */
+window.addFichajeManual=()=>{
+  const dia=$('manDia').value,e=$('manEnt').value,s=$('manSal').value;
+  if(!dia||!e||!s)return toast('Indica fecha, entrada y salida');
+  const ini=new Date(dia+'T'+e),fin=new Date(dia+'T'+s);if(fin<=ini)fin.setDate(fin.getDate()+1);
+  const desc=Math.max(0,num($('manDesc').value)||0),horas=(fin-ini)/3600000-desc/60;
+  if(horas<=0)return toast('El descanso es mayor que la jornada');
+  const noc=Math.min(horas,calcularHorasNocturnasTramo(+ini,+fin)),ctx=getContextoFichaje();
+  D.fichajes[dia]=[...getFichajesDiaArray(dia),{id:'fch-'+uid(),entrada:ini.toISOString(),salida:fin.toISOString(),horas,horasNocturnas:noc,descMin:desc,nocturna:noc>=.25,festivo:esFestivoOFinde(dia),dieta:$('manDieta').value,obra:ctx.obra,cliente:ctx.cliente}];
+  guardar();pintaFichar();toast('Fichaje añadido ✓');
+};
+window.csvFichajes=()=>bajar('Fichajes.csv',[['Fecha','Entrada','Salida','Horas','Dieta','Obra'],...Object.keys(D.fichajes).sort().flatMap(d=>getFichajesDiaArray(d).map(v=>[fdl(d),hm(v.entrada),hm(v.salida),+v.horas||0,dietaTxt(v.dieta),v.obra||'']))]);
+envolver('pintaFichar',o=>{
+  o();
+  $('s-fichar').insertAdjacentHTML('beforeend','<div class="card"><h2>Añadir fichaje olvidado</h2><label>Fecha</label><input id="manDia" type="date" value="'+hoyStr()+'"><div class="grid2"><div><label>Entrada</label><input id="manEnt" type="time" value="08:00"></div><div><label>Salida</label><input id="manSal" type="time" value="17:00"></div></div><label>Descanso (minutos)</label><input id="manDesc" type="number" min="0" value="60"><label>Dieta</label><select id="manDieta"><option value="">Sin dieta</option><option value="m">Media dieta</option><option value="c">Dieta completa</option></select><button type="button" class="btn pri" onclick="addFichajeManual()">Añadir fichaje</button><button type="button" class="btn ghost" onclick="csvFichajes()">Exportar fichajes (CSV)</button></div>');
+});
+})();
+
+/* Diseño tipo albaranes: pestañas, carpetas y vista de partes */
+(()=>{
+const envolver=(n,f)=>{const o=window[n];window[n]=(...a)=>f(o,...a)};
+const VISTA={};
+
+/* Pestañas: listado y formulario por separado */
+function pestañas(s,nombres){
+  const el=$('s-'+s),cards=[...el.querySelectorAll(':scope > .card')].slice(-nombres.length);
+  if(cards.length<2)return;
+  const nav=document.createElement('div');nav.className='chips';nav.style.marginBottom='12px';
+  const ver=n=>{VISTA[s]=n;cards.forEach((c,i)=>c.style.display=i===n?'':'none');[...nav.children].forEach((b,i)=>b.classList.toggle('on',i===n))};
+  nombres.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ver(i);nav.appendChild(b)});
+  el.insertBefore(nav,cards[0]);ver(VISTA[s]||0);
+}
+/* [pantalla, pintar, nombres, posición del formulario, guardar, editar] */
+[['clientes','pintaClientes',['📁 Clientes','➕ Añadir'],1,'guardarCliente','editarCliente'],
+ ['obras','pintaObras',['➕ Añadir','📁 Obras'],0,'guardarObra','editarObra'],
+ ['gastos','pintaGastos',['➕ Añadir','📁 Historial'],0,'guardarGasto','editarGastoItem'],
+ ['facturas','pintaFacturas',['➕ Añadir','📁 Guardadas'],0,'guardarFactura','editarFacturaItem'],
+ ['trabajadores','pintaTrabajadores',['➕ Añadir','📁 Equipo'],0,'guardarTrabajador','editarTrabajador'],
+ ['partes','pintaPartes',['📁 Partes','✏️ Editar parte'],1]
+].forEach(([s,pintar,nombres,form,guarda,edita])=>{
+  if(!(s in VISTA))VISTA[s]=0;
+  envolver(pintar,o=>{o();pestañas(s,nombres)});
+  if(edita)envolver(edita,(o,id)=>{VISTA[s]=form;o(id)});
+  if(guarda)envolver(guarda,o=>{const antes=VISTA[s];VISTA[s]=1-form;o();if($('toast').textContent.match(/^(Escribe|Completa)/)){VISTA[s]=antes;pestañas(s,[])}});
+});
+['nuevoParte','seleccionarParte'].forEach(n=>envolver(n,(o,...a)=>{VISTA.partes=1;o(...a);scrollTo(0,0)}));
+
+/* Carpetas por apartado, como el catálogo */
+[['renderListaClientesFiltrada','cliListaResultados'],['renderListaPartesFiltrada','prtListaResultados'],['renderListaObrasFiltrada','obrListaResultados'],['renderListaGastosFiltrada','gasListaResultados'],['renderListaTrabajadoresFiltrada','traListaResultados'],['renderListaHerramientasFiltrada','herListaResultados']].forEach(([fn,id])=>envolver(fn,o=>{
+  o();const box=$(id);if(!box)return;
+  const grupos={};
+  box.querySelectorAll(':scope > .list-item').forEach(it=>{
+    const b=[...it.querySelectorAll('.b-info')].find(x=>!/^(Media|\d+ ud$)/.test(x.textContent));
+    const k=b?b.textContent:'Otros';(grupos[k]=grupos[k]||[]).push(it);
+  });
+  Object.keys(grupos).sort().forEach(k=>{
+    const d=document.createElement('div');d.className='sub-card';
+    d.innerHTML='<div style="display:flex;justify-content:space-between"><b>📁 '+hh(k)+'</b><span class="badge b-info">'+grupos[k].length+'</span></div>';
+    grupos[k].forEach(it=>d.appendChild(it));box.appendChild(d);
+  });
+}));
+
+/* Ver parte: documento completo, adaptado al móvil, con botón Atrás */
+window.abrirParteParaVer=id=>{
+  const p=D.partes.find(x=>String(x.id)===String(id));if(!p)return;
+  if(String(PRT_SEL)===String(id)&&$('prtCod')){capturarParte(p);guardar()}
+  const doc=construirHtmlParteImprimible(p).replace('</style>','.no-print{display:none}@media screen and (max-width:600px){.sheet{width:100%;min-height:0;padding:10px}.hdr,.cli-box{grid-template-columns:1fr}.logo-big{width:64px;height:64px}}</style>');
+  abrirModalConAtras('Parte '+p.codigo,'<iframe id="verPrt" style="width:100%;height:68vh;border:0;border-radius:12px;background:#fff"></iframe><div class="grid2"><button type="button" class="btn pri" id="verDesc">⬇️ Descargar</button><button type="button" class="btn ok" id="verComp">📤 Compartir</button></div>');
+  $('verPrt').srcdoc=doc;
+  $('verDesc').onclick=()=>descargarArchivoParteHtml(p);
+  $('verComp').onclick=()=>compartirParte(p.id);
+};
+})();
+</script>
 </body>
 </html>
