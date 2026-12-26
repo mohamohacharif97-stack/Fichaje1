@@ -33,10 +33,10 @@ body{
 #storageBanner.on{display:block}
 .screen{
   display:none;padding:14px 10px;max-width:860px;width:100%;margin:0 auto;
-  animation:fade .22s ease;overflow-x:hidden
+  animation:fade .28s ease;overflow-x:hidden
 }
 .screen.on{display:block}
-@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes spinRing{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 h1{font-size:20px;margin:0 0 4px;letter-spacing:-.02em;text-align:center;overflow-wrap:anywhere;word-break:break-word}
 h2{font-size:16px;margin:0 0 10px;text-align:center;overflow-wrap:anywhere;word-break:break-word}
@@ -55,6 +55,7 @@ h3{font-size:12px;color:var(--sub);margin:14px 0 6px;font-weight:700;text-transf
   text-align:center;overflow-wrap:anywhere;word-break:break-word;text-decoration:none
 }
 .btn:active{transform:scale(.98)}
+.seg button:active,.chips button:active,.tipo-btn:active,.btn-nuevo:active,#bar button:active,.view-btn:active{transform:scale(.97)}
 .btn.sm{display:inline-flex;width:auto;max-width:100%;padding:7px 10px;font-size:12px;margin-top:0;border-radius:11px}
 .pri{background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 8px 20px rgba(108,140,255,.32)}
 .ok{background:linear-gradient(90deg,#16a34a,#22c55e)}
@@ -65,6 +66,21 @@ h3{font-size:12px;color:var(--sub);margin:14px 0 6px;font-weight:700;text-transf
   flex:none;background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.34);
   color:#fda4af;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:12px;font-weight:600
 }
+/* Zona táctil cómoda para borrar/editar/ver */
+.del,.edit-btn,.view-btn{min-height:36px;min-width:36px;padding:9px 12px}
+/* Carrusel de tarjetas: se desliza con el dedo, gira (coverflow) y rota */
+.carrusel{position:relative}
+.carrusel-pista{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:10px 4px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:stretch}
+.carrusel-pista::-webkit-scrollbar{display:none}
+.carrusel-item{flex:0 0 min(88vw,380px);scroll-snap-align:center;min-width:0;transition:transform .35s ease,opacity .35s ease;will-change:transform}
+.carrusel-item>.ent-card,.carrusel-item>.idcard-wrap{height:100%}
+.carrusel-nav{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.carrusel-flecha{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:20px;line-height:1;cursor:pointer}
+.carrusel-flecha:active{transform:scale(.92)}
+.carrusel-puntos{flex:1;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-width:0}
+.carrusel-puntos button{width:8px;height:8px;border-radius:99px;border:0;background:#475569;padding:0;cursor:pointer;transition:width .25s ease,background .25s ease}
+.carrusel-puntos button.on{width:22px;background:#fff}
+@media (prefers-reduced-motion:reduce){.carrusel-pista{scroll-behavior:auto}.carrusel-item{transition:none}}
 .edit-btn{
   flex:none;background:rgba(108,140,255,.18);border:1px solid rgba(108,140,255,.38);
   color:#bfdbfe;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:12px;font-weight:600
@@ -305,8 +321,17 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 #loginOverlay.hidden{display:none}
 .login-card{
   max-width:400px;width:100%;background:linear-gradient(165deg,rgba(31,39,79,.96),rgba(18,23,49,.98));
-  border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 18px 42px rgba(0,0,0,.45)
+  border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 18px 42px rgba(0,0,0,.45);
+  animation:loginEntra .45s ease
 }
+.login-logo{width:104px;height:104px;margin:2px auto 10px;border-radius:24px;background:#fff;padding:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.35);overflow:hidden;animation:loginLogo .55s ease}
+.login-logo img,.login-logo svg{width:100%;height:100%;object-fit:contain;border-radius:12px}
+.login-titulo{font-size:22px;text-align:center;margin:0 0 2px}
+.login-sub{text-align:center;color:var(--sub);font-size:13px;margin-bottom:10px}
+.login-ayuda{text-align:center;margin-bottom:8px}
+.login-card .btn{width:100%;margin-top:10px}
+@keyframes loginLogo{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes loginEntra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #bar{
   position:fixed;left:0;right:0;bottom:0;display:none;gap:10px;
   padding:10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -336,6 +361,7 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
   background:rgba(244,63,94,.12);
   border:1px solid rgba(244,63,94,.32);
   text-align:center
+}
 /* ===== v25.1 — Tarjetas, grupos, visor PDF y panel ===== */
 .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;width:100%;max-width:100%;margin:8px auto 0}
 @media(min-width:700px){.cards-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
@@ -385,6 +411,9 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 #visorPdfBar button{flex:none;border:0;border-radius:11px;padding:9px 12px;font-size:13px;font-weight:700;color:#fff;background:var(--c2);cursor:pointer}
 #visorPdfBar button.pri{background:linear-gradient(90deg,var(--acc),var(--acc2))}
 #visorPdfFrame{flex:1;border:0;width:100%;background:#fff}
+#visorPdfBarBaja{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(13,17,38,.97);border-top:1px solid var(--line)}
+#visorPdfBarBaja button{flex:1;border:0;border-radius:11px;padding:13px 12px;font-size:15px;font-weight:700;color:#fff;background:var(--c2);cursor:pointer}
+#visorPdfBarBaja button.pri{background:linear-gradient(90deg,var(--acc),var(--acc2))}
 .hub-sec{font-size:13px;font-weight:800;margin:16px 0 6px;text-align:left;letter-spacing:.02em}
 .search-global{position:relative;width:100%;max-width:100%}
 .search-global input{padding-left:36px}
@@ -418,8 +447,6 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 .ficha-sec > h3{text-align:left;margin:10px 0 6px}
 .avatar-iniciales{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#6d28d9);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff;flex:none}
 @media(max-width:360px){.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{min-height:96px}}
-
-}
 
 /* ===== v25.2 — Botones "Nuevo" grandes, selector de tipo y gráficas de evolución ===== */
 .btn-nuevo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:800;color:#fff;margin:0 0 12px;cursor:pointer;background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 8px 18px rgba(108,140,255,.35);transition:transform .12s}
@@ -466,6 +493,25 @@ img,svg,canvas,iframe,video{max-width:100%}
 .dia-tile .l{font-size:12px}
 .dia-tile .s{font-size:11px}
 .dia-bar{height:5px;margin-top:5px}
+/* ===== v25.8 — Resumen de hoy: lista compacta de filas finas ===== */
+/* De 6 cuadrados de 96 px a 6 filas finas de ~46 px en una sola tarjeta */
+.dia-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.dia-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;border:1px solid var(--line);border-radius:12px;padding:5px 10px;background:linear-gradient(165deg,rgba(255,255,255,.06),rgba(255,255,255,.02));cursor:pointer;color:var(--txt);font-family:inherit;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.dia-row.activo{outline:2px solid var(--acc);outline-offset:-1px}
+.dia-row .ric{width:32px;height:32px;flex:none;border-radius:9px;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1}
+.dia-row .rtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.dia-row .rl{font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dia-row .rs{font-size:11px;color:var(--sub);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dia-row .rbar{display:block;height:3px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:3px}
+.dia-row .rbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#60a5fa)}
+.dia-row .rn{flex:none;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dia-row.dia-g1{background:linear-gradient(160deg,rgba(22,163,74,.30),rgba(13,148,136,.12))}
+.dia-row.dia-g2{background:linear-gradient(160deg,rgba(217,119,6,.30),rgba(234,88,12,.12))}
+.dia-row.dia-g3{background:linear-gradient(160deg,rgba(37,99,235,.30),rgba(124,58,237,.12))}
+.dia-row.dia-g4{background:linear-gradient(160deg,rgba(2,132,199,.30),rgba(56,189,248,.12))}
+.dia-row.dia-g5{background:linear-gradient(160deg,rgba(225,29,72,.30),rgba(249,115,22,.12))}
+.dia-row.dia-g6{background:linear-gradient(160deg,rgba(124,58,237,.30),rgba(168,85,247,.12))}
+.dia-list .dia-detalle{margin:0}
 /* Módulos de Inicio al mismo tamaño que los cuadrados */
 .tl{min-height:96px;border-radius:16px}
 /* Cuadrados del resumen de horas: misma medida que los de Resumen de hoy */
@@ -551,7 +597,9 @@ img,svg,canvas,iframe,video{max-width:100%}
 
 /* ===== v25.7 — Tarjetas de acceso estilo ID (foto de referencia) ===== */
 .idcard-wrap{grid-column:1/-1;margin:0 auto 12px;width:100%;max-width:100%}
-.idcard{background:#fff;color:#0f172a;border-radius:14px;overflow:hidden;border-top:5px solid #0f172a;border-bottom:5px solid #0f172a;box-shadow:0 10px 24px rgba(0,0,0,.4);margin:0 auto 12px;width:100%;max-width:100%;text-align:left;cursor:pointer}
+.idcard{background:#fff;color:#0f172a;border-radius:14px;overflow:hidden;position:relative;border-top:5px solid #0f172a;border-bottom:5px solid #0f172a;box-shadow:0 10px 24px rgba(0,0,0,.4);margin:0 auto 12px;width:100%;max-width:100%;text-align:left;cursor:pointer}
+.idcard-wm{position:absolute;left:50%;top:50%;width:72%;max-width:300px;transform:translate(-50%,-50%);opacity:.08;pointer-events:none;z-index:0;object-fit:contain}
+.idcard-head,.idcard-ref,.idcard-contra,.idcard-nombre,.idcard-cat,.idcard-body,.idcard-maquinas,.idcard-pie{position:relative;z-index:1}
 .idcard-wrap .idcard{margin-bottom:0}
 .idcard-wrap.abierto .idcard{border-radius:14px 14px 0 0}
 .idcard-head{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
@@ -565,41 +613,86 @@ img,svg,canvas,iframe,video{max-width:100%}
 .idcard-nombre .n{font-size:20px;font-weight:800;color:#0f172a;line-height:1.15;overflow-wrap:anywhere;word-break:break-word}
 .idcard-nombre .dni{font-size:16px;font-weight:800;color:#0f172a;white-space:nowrap;flex:none}
 .idcard-cat{padding:2px 14px 10px;font-size:12px;font-weight:700;color:#334155;text-transform:uppercase;overflow-wrap:anywhere}
-.idcard-body{display:grid;grid-template-columns:96px minmax(0,1fr) 104px;gap:10px;padding:4px 14px 14px;align-items:start}
-.idcard-foto{width:96px;height:112px;object-fit:cover;border-radius:6px;background:#e2e8f0;display:block}
-.idcard-foto-ph{width:96px;height:112px;border-radius:6px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:34px;color:#64748b}
+.idcard-body{display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;padding:4px 12px 12px;align-items:start}
+.idcard-col-izq{display:flex;flex-direction:column;gap:8px;min-width:0}
+.idcard-foto{width:80px;height:96px;object-fit:cover;border-radius:6px;background:#e2e8f0;display:block}
+.idcard-foto-ph{width:80px;height:96px;border-radius:6px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:34px;color:#64748b}
 .idcard-badges{display:flex;flex-direction:column;gap:6px;min-width:0}
-.idcard-grupo{display:flex;align-items:center;gap:4px}
+.idcard-grupo{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .idcard-grupo-lbl{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5px;font-weight:800;color:#64748b;letter-spacing:.03em;flex:none}
 .idcard-badge{width:48px;height:48px;flex:none;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:8.5px;font-weight:800;color:#fff;text-align:center;padding:3px 2px;line-height:1.1;overflow:hidden}
 .idcard-badge .ic{font-size:18px;line-height:1}
 .idcard-badge.gris{background:#94a3b8}
 .idcard-badge.rosa{background:#e11d48}
 .idcard-badge.azul{background:#93c5fd;color:#0f172a}
+.idcard-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1.3;color:#fff;background:#2563eb;max-width:100%;text-align:left}
+.idcard-chip .ic{font-size:15px;flex:none;line-height:1}
+.idcard-chip.gris{background:#64748b}.idcard-chip.rosa{background:#db2777}.idcard-chip.azul{background:#2563eb}
+.idcard-maquinas{padding:2px 12px 10px;position:relative;z-index:1}
+.idcard-maquinas-lbl{display:block;font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.idcard-chips{display:flex;flex-wrap:wrap;gap:6px}
+.idcard.grande .idcard-chip{font-size:13.5px;padding:8px 11px}
+.idcard.grande .idcard-maquinas{padding:2px 16px 12px}
+@media(max-width:360px){.idcard-chip{font-size:11.5px;padding:6px 8px}.idcard-maquinas{padding:2px 10px 8px}}
 .idcard-badge.verde{background:#16a34a}
 .idcard-badge.teal{background:#0d9488}
-.idcard-qr{width:104px;height:104px;flex:none}
+.idcard-qr{width:80px;height:80px;flex:none}
 .idcard-qr svg{width:100%;height:100%;display:block}
-.idcard-qr-fallo{width:104px;height:104px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;color:#64748b;padding:6px}
+.idcard-qr-fallo{width:80px;height:80px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;color:#64748b;padding:6px}
 .idcard-datos{font-size:12.5px;color:#334155;line-height:1.55;overflow-wrap:anywhere;word-break:break-word;min-width:0}
 .idcard-datos b{color:#0f172a}
 .idcard-datos .fila{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #e2e8f0}
 .idcard-datos .fila:last-child{border-bottom:0}
 .idcard-datos .fila small{color:#64748b;flex:none}
-.idcard-datos .fila b{text-align:right}
+.idcard-datos .fila b{text-align:right;white-space:nowrap;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.idcard-datos .fila b.largo{font-size:11px}
+.idcard-datos .fila-btn{cursor:pointer}
 .idcard-pie{padding:0 14px 12px;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.idcard-pie span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .idcard-pie b{color:#0f172a}
 .idcard-chev{font-size:12px;color:#64748b;flex:none;transition:transform .18s}
 .idcard-detalle{display:none;background:linear-gradient(165deg,rgba(31,39,79,.96),rgba(20,25,54,.97));border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:10px 12px}
 .idcard-wrap.abierto .idcard-detalle{display:block}
 .idcard-wrap.abierto .idcard-chev{transform:rotate(180deg)}
-.idcard.grande .idcard-body{grid-template-columns:120px minmax(0,1fr) 140px}
-.idcard.grande .idcard-foto,.idcard.grande .idcard-foto-ph{width:120px;height:140px}
-.idcard.grande .idcard-qr,.idcard.grande .idcard-qr-fallo{width:140px;height:140px}
+.idcard.grande .idcard-body{grid-template-columns:100px minmax(0,1fr)}
+.idcard.grande .idcard-foto,.idcard.grande .idcard-foto-ph{width:100px;height:120px}
+.idcard.grande .idcard-qr,.idcard.grande .idcard-qr-fallo{width:100px;height:100px}
 .idcard.grande .idcard-nombre .n{font-size:23px}
 .idcard.grande .idcard-emp{font-size:18px}
 .idcard.grande .idcard-chev{display:none}
-@media(max-width:360px){.idcard-body{grid-template-columns:84px minmax(0,1fr) 88px;gap:8px}.idcard-foto,.idcard-foto-ph{width:84px;height:98px}.idcard-qr,.idcard-qr-fallo{width:88px;height:88px}.idcard-badge{width:42px;height:42px}}
+@media(max-width:360px){.idcard-body{grid-template-columns:72px minmax(0,1fr);gap:8px}.idcard-foto,.idcard-foto-ph{width:72px;height:88px}.idcard-qr,.idcard-qr-fallo{width:72px;height:72px}.idcard-badge{width:42px;height:42px}}
+
+/* ===== v25.9 — Movimiento suave + pulido general ===== */
+/* Desplazamiento suave en toda la app */
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+/* Apertura suave de tarjetas, desplegables y modales */
+@keyframes desplegar{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ent-card.abierto .ent-detalle{display:block;animation:desplegar .28s ease}
+.her-big.abierto .her-detalle{display:block;animation:desplegar .28s ease}
+.idcard-wrap.abierto .idcard-detalle{display:block;animation:desplegar .28s ease}
+.dia-list .dia-detalle{animation:desplegar .28s ease}
+.collapse-body{animation:desplegar .25s ease}
+#modal .card{animation:desplegar .25s ease}
+#modal .sheet{animation:desplegar .25s ease}
+/* Respuesta tactil suave en tarjetas y botones */
+.ent-card,.her-big,.idcard,.dia-row,.mini-chart,.aj-sec,.parte-card{transition:transform .15s ease,box-shadow .15s ease}
+.ent-card:active,.her-big:active,.idcard:active,.parte-card:active{transform:scale(.985)}
+/* Zonas tactiles comodas para el dedo */
+.del,.edit-btn,.view-btn,.btn.sm{padding:9px 12px;min-height:36px}
+.seg button{padding:9px 14px}
+.chips button{padding:10px 9px}
+.list-item{min-height:44px}
+/* Formularios: texto a 16 px para que el iPhone no haga zoom al tocar un campo */
+input,select,textarea{font-size:16px}
+input[type=date],input[type=time],input[type=month]{font-size:14px}
+/* Estados vacios bonitos */
+.vacio{border:1px dashed rgba(255,255,255,.22);border-radius:16px;padding:22px 14px;margin:10px auto;text-align:center;background:rgba(255,255,255,.03)}
+.vacio .vi{font-size:34px;line-height:1;margin-bottom:8px}
+.vacio b{display:block;font-size:15px}
+.vacio span{display:block;font-size:12.5px;color:var(--sub);margin-top:4px;line-height:1.45}
+/* Cabeceras de seccion coherentes dentro de las tarjetas */
+.card > h2{margin-bottom:8px}
 
 </style>
 </head>
@@ -609,14 +702,10 @@ img,svg,canvas,iframe,video{max-width:100%}
 
 <div id="loginOverlay">
   <div class="login-card">
-    <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px">
-      <div class="logo-box" id="loginLogoBox"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg></div>
-      <div style="min-width:0;text-align:left">
-        <h1 style="font-size:19px;margin:0;text-align:left">Iniciar sesión</h1>
-        <div class="sub" style="margin:0;font-size:12px;text-align:left">Fichaje y Partes Pro</div>
-      </div>
-    </div>
-    <div class="sub" style="margin-bottom:8px">Introduce tu usuario y contraseña para acceder.</div>
+    <div class="login-logo" id="loginLogoBox"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#1d4ed8"/><path d="M22 6 10 22h9l-2 12 13-16h-9z" fill="#fff"/></svg></div>
+    <h1 class="login-titulo">Fichaje y Partes Pro</h1>
+    <div class="login-sub" id="loginEmpresa">Electricidad e Instalaciones Ibra S.L.</div>
+    <div class="sub login-ayuda">Introduce tu usuario y contraseña para acceder.</div>
     <label for="lgUser">Usuario</label>
     <input id="lgUser" type="text" autocomplete="username" placeholder="Usuario">
     <label for="lgPass">Contraseña</label>
@@ -780,7 +869,7 @@ function datosIniciales(){
   const hoy=hoyStr(),yr=hoy.slice(0,4);
   return {
     acceso:{usuario:'admin',passHash:hashPassSync('1234'),autenticado:false},
-    perfil:{nom:'Alejandro Gómez',dni:'48551122X',emp:'Instalaciones Gómez S.L.',cif:'B12345678',dir:'C/ Mayor 10, Elche (Alicante)',tel:'655 001 122',mail:'info@instalacionesgomez.es',logo:'',fotoPerfil:''},
+    perfil:{nom:'Alejandro Gómez',dni:'48551122X',emp:'Instalaciones Gómez S.L.',cif:'B12345678',dir:'C/ Mayor 10, Elche (Alicante)',tel:'655 001 122',mail:'info@instalacionesgomez.es',logo:'',fotoPerfil:'',categoria:'',oficios:'',art19:false,maquinas:[],maquinasMano:[]},
     responsable:{obrasAsignadas:['obr-1'],obrasLlevando:['obr-1']},
     ajustes:{salarioBaseMes:1600,horasMesReferencia:160,jornadaBaseHoras:8,precioHoraExtra:15,plusHoraNocturna:4,plusFestivoFinde:6,precioDietaMedia:15,precioDietaCompleta:30,precioKm:0.26,comisionTrabajadorMes:30,comisionTrabajadorObra:0,descDefaultMin:60,almuerzoDescuentoHoras:0.5,vacacionesBaseAnio:30,vacacionesPorMesTrabajado:0,descuentoFaltaNoJustificada:1,avisos:{partidas:true,fiestas:true,partesPendientes:true}},
     seccionesCatalogo:['Mangueras','Cable','Cuadros y protecciones','Tornillería y fijación','Régimen','Otros'],
@@ -937,6 +1026,7 @@ function normalizarDatosCargados(raw){
   /* --- Migración v25.1: nuevos campos sin borrar datos existentes --- */
   if(!Array.isArray(obj.papelera))obj.papelera=[];
   if(!Array.isArray(obj.actividad))obj.actividad=[];
+  if(obj.perfil){obj.perfil.categoria=obj.perfil.categoria||'';obj.perfil.oficios=obj.perfil.oficios||'';obj.perfil.art19=!!obj.perfil.art19;obj.perfil.maquinas=Array.isArray(obj.perfil.maquinas)?obj.perfil.maquinas:[];obj.perfil.maquinasMano=Array.isArray(obj.perfil.maquinasMano)?obj.perfil.maquinasMano.filter(m=>m&&m.nombre):[];}
   const mapaEstadoHerr={ 'En obra':'Asignada','Disponible':'Disponible','Asignada':'Asignada','Averiada':'Averiada','En reparación':'En reparación','Fuera de servicio':'Fuera de servicio' };
   obj.herramientas=obj.herramientas.map(h=>{
     const base=Object.assign({marca:'',modelo:'',numSerie:'',fechaAdquisicion:'',estado:'Disponible',responsable:'',historial:[]},h);
@@ -944,7 +1034,7 @@ function normalizarDatosCargados(raw){
     if(!Array.isArray(base.historial))base.historial=[];
     return base;
   });
-  obj.trabajadores=obj.trabajadores.map(tr=>Object.assign({email:'',especialidad:'',categoria:'',oficios:'',art19:false,maquinas:[]},tr,{maquinas:Array.isArray(tr.maquinas)?tr.maquinas:[]}));
+  obj.trabajadores=obj.trabajadores.map(tr=>Object.assign({email:'',especialidad:'',categoria:'',oficios:'',art19:false,maquinas:[],maquinasMano:[]},tr,{maquinas:Array.isArray(tr.maquinas)?tr.maquinas:[],maquinasMano:Array.isArray(tr.maquinasMano)?tr.maquinasMano.filter(m=>m&&m.nombre):[]}));
   let _maxOb=0;obj.obras.forEach(o=>{const n=parseInt(String(o.codigo||'').replace(/\D/g,''),10);if(!isNaN(n))_maxOb=Math.max(_maxOb,n)});
   obj.obras=obj.obras.map(o=>{
     const base=Object.assign({codigo:'',fechaFin:'',responsable:'',trabajadoresIds:[],fotos:[],documentos:[],lat:'',lng:'',empresaContrata:'',ciudad:'Elche'},o);
@@ -1123,7 +1213,7 @@ function syncLoginOverlay(){
     ov.classList.remove('hidden');
     if($('lgUser')&&!$('lgUser').value)$('lgUser').value=D.acceso.usuario||'admin';
     if($('lgPass'))$('lgPass').value='';
-    if($('loginLogoBox'))$('loginLogoBox').innerHTML=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Logo" style="width:100%;height:100%;object-fit:cover;border-radius:10px">':defaultIconSvgHtml();
+    if($('loginLogoBox'))$('loginLogoBox').innerHTML=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Logo" style="width:100%;height:100%;object-fit:contain">':defaultIconSvgHtml();if($('loginEmpresa'))$('loginEmpresa').textContent=D.perfil.emp||'Electricidad e Instalaciones Ibra S.L.';
   }
   resetearEscalaPantalla();
 }
@@ -1216,8 +1306,8 @@ function verClienteFicha(id){
   const obrasCli=D.obras.filter(o=>o.clienteId===c.id||(o.cliente&&o.cliente.toLowerCase()===c.nombre.toLowerCase()));
   const partesCli=D.partes.filter(p=>p.clienteId===c.id||(p.cliente&&p.cliente.toLowerCase()===c.nombre.toLowerCase()));
   const obrasHtml=obrasCli.length
-    ? obrasCli.map(o=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(o.titulo)+'</b><div class="sub" style="text-align:left;margin:0;font-size:11.5px">'+fdl(o.fecha)+(o.dir?' · '+hh(o.dir):'')+'</div></div><span class="badge b-info">'+hh(o.apartado||o.estado||'Obra')+'</span></div>').join('')
-    : '<div class="sub" style="margin:4px 0">Sin obras registradas.</div>';
+    ? obrasCli.map(o=>'<div class="list-item" style="padding:6px 2px"><div onclick="verObraItem(\''+ha(o.id)+'\')"><b>'+hh(o.titulo)+'</b><div class="sub" style="text-align:left;margin:0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+hh(o.codigo||'')+(o.codigo?' · ':'')+fdl(o.fecha)+(o.fechaFin?' → '+fdl(o.fechaFin):'')+'</div></div><span class="badge '+(o.estado==='En curso'?'b-ok':o.estado==='Terminada'?'b-info':o.estado==='Pendiente'?'b-pen':'b-info')+'">'+hh(o.estado||'En curso')+'</span><button class="view-btn" onclick="verObraItem(\''+ha(o.id)+'\')">Ver</button></div>').join('')
+    : '<div class="vacio"><div class="vi">🏗️</div><b>Aún no tiene obras</b><span>Este cliente todavía no tiene ninguna obra.</span></div>';
   const partesHtml=partesCli.length
     ? partesCli.map(p=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(p.codigo)+'</b> · '+hh(p.obra||'-')+'<div class="sub" style="text-align:left;margin:0;font-size:11.5px">'+fdl(p.fecha)+'</div></div><button class="view-btn" id="openPrtFromCli_'+ha(p.id)+'">Abrir</button></div>').join('')
     : '<div class="sub" style="margin:4px 0">Sin partes registrados.</div>';
@@ -1242,13 +1332,22 @@ function verClienteFicha(id){
     if(b)b.onclick=()=>{cerrar();PRT_SEL=p.id;PRT_VISTA='crear';ir('partes')};
   });
 }
+async function compartirDocumentoFestivos(){
+  const doc=D.festivosDoc;if(!doc||!doc.dataUrl)return;
+  try{
+    const resp=await fetch(doc.dataUrl);
+    const blob=await resp.blob();
+    const file=new File([blob],doc.name||'documento',{type:blob.type||doc.type||'application/octet-stream'});
+    await compartirArchivo(file,doc.name||'Documento','');
+  }catch(e){window.open(doc.dataUrl,'_blank','noopener')}
+}
 function verDocFestivosModal(){
   const doc=D.festivosDoc;if(!doc||!doc.dataUrl)return;
   const isPdf=/pdf/i.test(doc.type||'')||/\.pdf$/i.test(doc.name||'');
   const body=isPdf
     ?'<iframe src="'+ha(doc.dataUrl)+'" style="width:100%;height:68vh;border:0;border-radius:12px;background:#fff"></iframe>'
     :'<img src="'+ha(doc.dataUrl)+'" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#fff">';
-  abrirModalConAtras(doc.name||'Calendario de fiestas','<div class="card">'+body+'<a class="btn pri" href="'+ha(doc.dataUrl)+'" download="'+ha(doc.name||'fiestas')+'">⬇️ Descargar</a></div>');
+  abrirModalConAtras(doc.name||'Calendario de fiestas','<div class="card">'+body+'<button class="btn pri" onclick="compartirDocumentoFestivos()">⬇️ Descargar / Guardar</button></div>');
 }
 
 function ir(n,skipHis){
@@ -1265,6 +1364,7 @@ function ir(n,skipHis){
   const map={hub:pintaHub,fichar:pintaFichar,calendario:pintaCalendario,partes:pintaPartes,partidas:pintaPartidas,clientes:pintaClientes,obras:pintaObras,trabajadores:pintaTrabajadores,herramientas:pintaHerramientas,material:pintaMaterial,gastos:pintaGastos,facturas:pintaFacturas,informes:pintaInformes,perfil:pintaPerfil};
   if(map[n])map[n]();
   resetearEscalaPantalla();
+  inicializarCarruseles();
 }
 function atras(){const prev=HIS.pop();if(!prev)return ir('hub');ir(prev,true)}
 
@@ -1717,12 +1817,13 @@ function renderResultadosPartidas(){
     [['Activa','🟢 Activas'],['Pendiente','🟡 Pendientes'],['Terminada','🔵 Terminadas'],['Parada','🔴 Paradas']].forEach(([est,ti])=>{
       const g=filtradas.filter(p=>estadoPartida(p)===est);
       if(!g.length)return;
-      h+='<div class="grupo-titulo">'+ti+' ('+g.length+')</div><div class="sub" style="text-align:left;margin:0 0 6px">'+resumenGrupoPartidas(g,est)+'</div>'+g.map(filaPartida).join('');
+      h+='<div class="grupo-titulo">'+ti+' ('+g.length+')</div><div class="sub" style="text-align:left;margin:0 0 6px">'+resumenGrupoPartidas(g,est)+'</div>'+carruselHtml('partidas-'+est,g.map(filaPartida));
     });
   }else{
     h+='<div class="sub">No hay partidas que coincidan.</div>';
   }
   box.innerHTML=h;
+  inicializarCarruseles();
 }
 function pintaPartidas(){
   const obraOpts='<option value="">— Seleccionar obra —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'">'+hh(o.titulo)+'</option>').join('');
@@ -1935,14 +2036,14 @@ function pintaHub(){
     htmlBusca+
     '<div class="card" style="background:linear-gradient(135deg,#1d4ed8,#6d28d9)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer" onclick="ir(\'fichar\')"><div style="min-width:0"><div style="font-size:11.5px;opacity:.92">⏱️ FICHAJE EN VIVO</div><div id="hubClock" style="font-size:28px;font-weight:800;margin-top:2px">--:--:--</div><div id="hubClockSub" style="font-size:12.5px;font-weight:700;opacity:.96;margin-top:2px">Estado fichaje</div></div><span class="badge b-ok">'+fmtH(res.totalHoras)+'</span></div><div class="hora-grid" style="margin-top:10px"><div class="hora-tile hora-g1"><span class="hic">⏱️</span><span class="hv" id="hubTrabVivo" style="color:#86efac">'+fmtSecHms(stVivo.trabajoSec)+'</span><span class="hl">Trabajo acumulado</span></div><div class="hora-tile hora-g2"><span class="hic">⏸️</span><span class="hv" id="hubDescVivo" style="color:#fcd34d">'+fmtSecHms(stVivo.descansoSec)+'</span><span class="hl">Descansos acumulados</span></div></div><div class="live-meta"><div><small>Obra</small><b id="hubLiveObra">'+hh(ctx.obra||'Sin obra asignada')+'</b></div><div><small>Cliente</small><b id="hubLiveCliente">'+hh(ctx.cliente||'Sin cliente asignado')+'</b></div></div>'+(!D.activo?'<button class="btn ok" onclick="ficharEntrada()">▶ Fichar entrada ahora</button>':'<div class="grid2"><button class="btn warn" onclick="ficharDescanso()">'+(D.activo.descInicio?'▶ Fin descanso':'⏸ Descanso')+'</button><button class="btn bad" onclick="ficharSalida()">⏹ Fichar salida</button></div>')+'</div>'+
     '<div class="card"><button class="collapse-head" onclick="toggleSalarioHub()"><div style="min-width:0"><div style="font-size:16px;font-weight:800">💶 Tu salario y resumen</div><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(HUB_MES_SEL==='ALL'?'Todos los meses ('+res.mesesActivos+'m)':HUB_MES_SEL)+' · '+fmtE(res.ingresoPersonal)+' · Pulsa para '+(HUB_SALARIO_ABIERTO?'recoger':'ver')+'</div></div><span class="badge '+(HUB_SALARIO_ABIERTO?'b-ok':'b-info')+'">'+(HUB_SALARIO_ABIERTO?'▲ Recoger':'▼ Ver')+'</span></button>'+cuerpoSalarioAbierto+'</div>'+
-'</div>'+'<div class="card"><button class="collapse-head" onclick="HUB_RESUMEN_ABIERTO=!HUB_RESUMEN_ABIERTO;pintaHub()"><span style="font-size:16px;font-weight:800">📊 Resumen de hoy</span><span class="chev'+(HUB_RESUMEN_ABIERTO?'':' cerrado')+'">⌃</span></button><div class="sub" style="margin-bottom:4px">Toca un cuadrado para ver el detalle · Toca otra vez para cerrar</div>'+(HUB_RESUMEN_ABIERTO?'<div class="dia-grid">'+
-      '<button type="button" class="dia-tile dia-g1'+(DIA_ABIERTO==='fichaje'?' activo':'')+'" onclick="toggleDiaTile(\'fichaje\')"><span class="ic">⏱️</span><span class="n">'+fmtH(res.totalHoras)+'</span><span class="l">Fichaje hoy</span><span class="s">'+(stVivo.activo?'Fichando ahora':'Sin fichar')+'</span><span class="dia-bar"><i style="width:' + pctFich + '%"></i></span></button>'+
-      '<button type="button" class="dia-tile dia-g2'+(DIA_ABIERTO==='obras'?' activo':'')+'" onclick="toggleDiaTile(\'obras\')"><span class="ic">🏗️</span><span class="n">'+obrasActivas.length+'</span><span class="l">Obras activas</span><span class="s">'+obrasPend.length+' pendientes</span><span class="dia-bar"><i style="width:' + pctObras + '%"></i></span></button>'+
-      '<button type="button" class="dia-tile dia-g3'+(DIA_ABIERTO==='partes'?' activo':'')+'" onclick="toggleDiaTile(\'partes\')"><span class="ic">📋</span><span class="n">'+partesPend.length+'</span><span class="l">Partes sin firmar</span><span class="s">'+partesFirm.length+' firmados</span><span class="dia-bar"><i style="width:' + pctPartes + '%"></i></span></button>'+
-      '<button type="button" class="dia-tile dia-g4'+(DIA_ABIERTO==='herramientas'?' activo':'')+'" onclick="toggleDiaTile(\'herramientas\')"><span class="ic">🛠️</span><span class="n">'+herrDisp+'</span><span class="l">Herram. disponibles</span><span class="s">'+herrAsig+' asignadas · '+herrAver+' averiadas</span><span class="dia-bar"><i style="width:' + pctHerr + '%"></i></span></button>'+
-      '<button type="button" class="dia-tile dia-g5'+(DIA_ABIERTO==='gastos'?' activo':'')+'" onclick="toggleDiaTile(\'gastos\')"><span class="ic">💶</span><span class="n">'+fmtE(gastosMes)+'</span><span class="l">Gastos este mes</span><span class="s">'+D.gastos.length+' gastos en total</span><span class="dia-bar"><i style="width:' + pctGastos + '%"></i></span></button>'+
-      '<button type="button" class="dia-tile dia-g6'+(DIA_ABIERTO==='avisos'?' activo':'')+'" onclick="toggleDiaTile(\'avisos\')"><span class="ic">⚠️</span><span class="n">'+(averiasPend.length+mantProx.length+facPend.length)+'</span><span class="l">Avisos</span><span class="s">'+averiasPend.length+' averías · '+facPend.length+' facturas</span><span class="dia-bar"><i style="width:' + pctAvisos + '%"></i></span></button>'+
-    '</div>'+(DIA_ABIERTO?renderDiaDetalle():''):'')+
+'</div>'+'<div class="card"><button class="collapse-head" onclick="HUB_RESUMEN_ABIERTO=!HUB_RESUMEN_ABIERTO;pintaHub()"><span style="font-size:16px;font-weight:800">📊 Resumen de hoy</span><span class="chev'+(HUB_RESUMEN_ABIERTO?'':' cerrado')+'">⌃</span></button><div class="sub" style="margin-bottom:4px">Toca una fila para ver el detalle · Toca otra vez para cerrar</div>'+(HUB_RESUMEN_ABIERTO?'<div class="dia-list">'+
+      '<button type="button" class="dia-row dia-g1'+(DIA_ABIERTO==='fichaje'?' activo':'')+'" onclick="toggleDiaTile(\'fichaje\')"><span class="ric">⏱️</span><span class="rtxt"><span class="rl">Fichaje hoy</span><span class="rs">'+(stVivo.activo?'Fichando ahora':'Sin fichar')+'</span><span class="rbar"><i style="width:' + pctFich + '%"></i></span></span><span class="rn">'+fmtH(res.totalHoras)+'</span></button>'+(DIA_ABIERTO==='fichaje'?renderDiaDetalle():'')+
+      '<button type="button" class="dia-row dia-g2'+(DIA_ABIERTO==='obras'?' activo':'')+'" onclick="toggleDiaTile(\'obras\')"><span class="ric">🏗️</span><span class="rtxt"><span class="rl">Obras activas</span><span class="rs">'+obrasPend.length+' pendientes</span><span class="rbar"><i style="width:' + pctObras + '%"></i></span></span><span class="rn">'+obrasActivas.length+'</span></button>'+(DIA_ABIERTO==='obras'?renderDiaDetalle():'')+
+      '<button type="button" class="dia-row dia-g3'+(DIA_ABIERTO==='partes'?' activo':'')+'" onclick="toggleDiaTile(\'partes\')"><span class="ric">📋</span><span class="rtxt"><span class="rl">Partes sin firmar</span><span class="rs">'+partesFirm.length+' firmados</span><span class="rbar"><i style="width:' + pctPartes + '%"></i></span></span><span class="rn">'+partesPend.length+'</span></button>'+(DIA_ABIERTO==='partes'?renderDiaDetalle():'')+
+      '<button type="button" class="dia-row dia-g4'+(DIA_ABIERTO==='herramientas'?' activo':'')+'" onclick="toggleDiaTile(\'herramientas\')"><span class="ric">🛠️</span><span class="rtxt"><span class="rl">Herramientas</span><span class="rs">'+herrAsig+' asignadas · '+herrAver+' averiadas</span><span class="rbar"><i style="width:' + pctHerr + '%"></i></span></span><span class="rn">'+herrDisp+'</span></button>'+(DIA_ABIERTO==='herramientas'?renderDiaDetalle():'')+
+      '<button type="button" class="dia-row dia-g5'+(DIA_ABIERTO==='gastos'?' activo':'')+'" onclick="toggleDiaTile(\'gastos\')"><span class="ric">💶</span><span class="rtxt"><span class="rl">Gastos este mes</span><span class="rs">'+D.gastos.length+' gastos en total</span><span class="rbar"><i style="width:' + pctGastos + '%"></i></span></span><span class="rn">'+fmtE(gastosMes)+'</span></button>'+(DIA_ABIERTO==='gastos'?renderDiaDetalle():'')+
+      '<button type="button" class="dia-row dia-g6'+(DIA_ABIERTO==='avisos'?' activo':'')+'" onclick="toggleDiaTile(\'avisos\')"><span class="ric">⚠️</span><span class="rtxt"><span class="rl">Avisos</span><span class="rs">'+averiasPend.length+' averías · '+facPend.length+' facturas</span><span class="rbar"><i style="width:' + pctAvisos + '%"></i></span></span><span class="rn">'+(averiasPend.length+mantProx.length+facPend.length)+'</span></button>'+(DIA_ABIERTO==='avisos'?renderDiaDetalle():'')+
+    '</div>':'')+
     '<div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="ir(\'partes\');elegirTipoParte()">＋ Crear parte</button><button class="btn ghost" onclick="ir(\'gastos\');GAS_VISTA=\'nuevo\';pintaGastos()">＋ Nuevo gasto</button></div>'+
     '</div>'+'<div class="card"><button class="collapse-head" onclick="HUB_COMO_ABIERTO=!HUB_COMO_ABIERTO;pintaHub()"><span style="font-size:16px;font-weight:800">📊 Cómo va todo</span><span class="chev'+(HUB_COMO_ABIERTO?'':' cerrado')+'">⌃</span></button><div class="sub" style="margin-bottom:6px">Gastos, facturación, horas y partes · Toca una gráfica para verla en grande</div>'+(HUB_COMO_ABIERTO?renderEvolucionHub(6):'')+'</div>'+pendHtml+
     '<div class="tg">'+
@@ -2350,6 +2451,169 @@ function verFacturaItem(id){
   );
   if($('mEditFac'))$('mEditFac').onclick=()=>{cerrar();editarFacturaItem(id)};
 }
+/* ===== PDF de verdad para facturas (sin librerías: se construye el archivo PDF a mano) ===== */
+const PDF_WINANSI_EXTRA={'\u2014':0x97,'\u2013':0x96,'\u2026':0x85,'\u201C':0x93,'\u201D':0x94,'\u2018':0x91,'\u2019':0x92,'\u2022':0x95,'\u20AC':0x80,'\u2122':0x99,'\u2039':0x8B,'\u203A':0x9B};
+function pdfStr(s){
+  const str=String(s==null?'':s);
+  let out='(';
+  for(const ch of str){
+    if(ch==='(')out+='\\(';
+    else if(ch===')')out+='\\)';
+    else if(ch==='\\')out+='\\\\';
+    else{
+      const c=ch.codePointAt(0);
+      if(c>=32&&c<=126)out+=ch;
+      else if(c>=160&&c<=255)out+=String.fromCharCode(c);
+      else if(PDF_WINANSI_EXTRA[ch]!=null)out+=String.fromCharCode(PDF_WINANSI_EXTRA[ch]);
+      else out+='?';
+    }
+  }
+  return out+')';
+}
+function pdfAncho(str,tam){
+  const s=String(str==null?'':str);let w=0;
+  for(const ch of s){
+    const c=ch.codePointAt(0);
+    if(c>=48&&c<=57)w+=556;
+    else if(ch==='.'||ch===','||ch===' '||ch===':'||ch==='/'||ch==='-')w+=278;
+    else if(ch==='('||ch===')')w+=333;
+    else if(ch==='€')w+=556;
+    else if(ch==='%'||ch==='+'||ch==='=')w+=833;
+    else if(c>=65&&c<=90)w+=667;
+    else w+=556;
+  }
+  return w*tam/1000;
+}
+function pdfCortar(str,tam,maxAncho){
+  let s=String(str==null?'':str);
+  if(pdfAncho(s,tam)<=maxAncho)return s;
+  while(s.length>1&&pdfAncho(s+'…',tam)>maxAncho)s=s.slice(0,-1);
+  return s+'…';
+}
+function pdfPartirLineas(str,tam,maxAncho,maxLineas){
+  const palabras=String(str==null?'':str).split(/\s+/).filter(Boolean);
+  const lineas=[];let actual='';
+  for(const pal of palabras){
+    const prueba=actual?actual+' '+pal:pal;
+    if(pdfAncho(prueba,tam)<=maxAncho){actual=prueba;continue}
+    if(actual)lineas.push(actual);
+    actual=pdfAncho(pal,tam)>maxAncho?pdfCortar(pal,tam,maxAncho):pal;
+  }
+  if(actual)lineas.push(actual);
+  if(lineas.length>maxLineas){
+    const rec=lineas.slice(0,maxLineas);
+    rec[maxLineas-1]=pdfCortar(rec[maxLineas-1],tam,maxAncho);
+    return rec;
+  }
+  return lineas.length?lineas:[''];
+}
+function pdfFechaCorta(fecha){
+  const s=String(fecha||'');const p=s.split('-');
+  return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s;
+}
+function generarPdfFactura(f){
+  const M=40,R=555,W=595,H=842;
+  const emp=D.perfil.emp||D.perfil.nom||'Mi empresa';
+  const lineas=(f.lineas||[]).length?f.lineas:[{concepto:f.concepto||'Servicios',unidades:1,precio:(+f.base||0)}];
+  const base=+f.base||0,desc=+f.descuento||0,iva=+f.iva||0,ret=+f.retencion||0,total=+f.total||0;
+  const paginas=[];
+  let pg=null;
+  function txt(x,y,fuente,tam,str,alinear){
+    let xx=x;
+    if(alinear==='r')xx=x-pdfAncho(str,tam);
+    else if(alinear==='c')xx=x-pdfAncho(str,tam)/2;
+    pg.ops.push('BT /'+fuente+' '+tam+' Tf 1 0 0 1 '+xx.toFixed(1)+' '+y.toFixed(1)+' Tm '+pdfStr(str)+' Tj ET');
+  }
+  function regla(){pg.ops.push('0.65 0.70 0.78 RG 0.8 w '+M+' '+pg.y+' m '+R+' '+pg.y+' l S')}
+  function rect(x,y,w,h,r,g,b){pg.ops.push(r+' '+g+' '+b+' rg '+x+' '+y+' '+w+' '+h+' re f')}
+  function nuevaPagina(continuacion){
+    if(pg)paginas.push(pg.ops.join('\n'));
+    pg={ops:[],y:H-46};
+    if(continuacion){txt(M,pg.y,'F2',10,'FACTURA '+(f.numero||'')+' (cont.)');pg.y-=14;regla();pg.y-=16}
+  }
+  function espacio(necesario){if(pg.y-necesario<56){nuevaPagina(true);return true}return false}
+  function cabeceraTabla(){
+    espacio(40);
+    rect(M,pg.y-13,515,16,0.95,0.96,0.98);
+    txt(M+6,pg.y-2,'F2',9,'CONCEPTO');
+    txt(378,pg.y-2,'F2',9,'UDS','r');
+    txt(468,pg.y-2,'F2',9,'PRECIO','r');
+    txt(R,pg.y-2,'F2',9,'IMPORTE','r');
+    pg.y-=18;
+    pg.ops.push('0.65 0.70 0.78 RG 0.5 w '+M+' '+pg.y+' m '+R+' '+pg.y+' l S');
+  }
+  nuevaPagina(false);
+  const y0=pg.y;
+  let yI=y0;
+  txt(M,yI,'F2',15,emp);yI-=18;
+  [D.perfil.dir,(D.perfil.tel?('Tel. '+D.perfil.tel):''),(D.perfil.mail||''),(D.perfil.cif?('CIF: '+D.perfil.cif):'')].filter(Boolean).forEach(l=>{txt(M,yI,'F1',9.5,l);yI-=12});
+  let yD=y0;
+  txt(R,yD,'F2',17,'FACTURA','r');yD-=20;
+  txt(R,yD,'F1',11,'Nº '+(f.numero||''),'r');yD-=14;
+  txt(R,yD,'F1',10,'Fecha: '+pdfFechaCorta(f.fecha),'r');yD-=13;
+  if(f.estado){txt(R,yD,'F1',10,'Estado: '+f.estado,'r');yD-=13}
+  if(f.fechaVencimiento){txt(R,yD,'F1',10,'Vencimiento: '+pdfFechaCorta(f.fechaVencimiento),'r');yD-=13}
+  pg.y=Math.min(yI,yD)-6;regla();pg.y-=16;
+  txt(M,pg.y,'F2',10,'CLIENTE');pg.y-=13;
+  txt(M,pg.y,'F1',10,pdfCortar(f.cliente||'—',10,515));pg.y-=12;
+  if(f.obra){txt(M,pg.y,'F1',10,pdfCortar('Obra: '+f.obra,10,515));pg.y-=12}
+  pg.y-=6;
+  cabeceraTabla();
+  for(const l of lineas){
+    const imp=(+l.unidades||1)*(+l.precio||0);
+    const filasTxt=pdfPartirLineas(l.concepto||'-',9,290,2);
+    const alto=Math.max(16,filasTxt.length*12+4);
+    if(espacio(alto+4))cabeceraTabla();
+    filasTxt.forEach((t,idx)=>{txt(M+6,pg.y-2-idx*12,'F1',9,t)});
+    txt(378,pg.y-2,'F1',9,String(+l.unidades||1),'r');
+    txt(468,pg.y-2,'F1',9,fmtE(+l.precio||0),'r');
+    txt(R,pg.y-2,'F1',9,fmtE(imp),'r');
+    pg.y-=alto;
+    pg.ops.push('0.85 0.88 0.92 RG 0.5 w '+M+' '+pg.y+' m '+R+' '+pg.y+' l S');
+  }
+  pg.y-=10;
+  function filaTotal(etiqueta,valorTxt,negrita){
+    espacio(18);
+    txt(380,pg.y,negrita?'F2':'F1',negrita?12:10,etiqueta);
+    txt(R,pg.y,negrita?'F2':'F1',negrita?12:10,valorTxt,'r');
+    pg.y-=15;
+  }
+  filaTotal('Base',fmtE(base),false);
+  if(desc)filaTotal('Descuento','-'+fmtE(desc),false);
+  filaTotal('IVA',fmtE(iva),false);
+  if(ret)filaTotal('Retención','-'+fmtE(ret),false);
+  regla();pg.y-=16;
+  txt(380,pg.y,'F2',12,'TOTAL');
+  txt(R,pg.y,'F2',12,fmtE(total),'r');
+  pg.y-=26;
+  if(f.formaPago){txt(M,pg.y,'F1',10,'Forma de pago: '+f.formaPago);pg.y-=13}
+  if(f.fechaVencimiento){txt(M,pg.y,'F1',10,'Vencimiento: '+pdfFechaCorta(f.fechaVencimiento));pg.y-=13}
+  paginas.push(pg.ops.join('\n'));
+  const nPag=paginas.length;
+  const objs=[];
+  const kids=[];
+  for(let i=0;i<nPag;i++)kids.push((5+i*2)+' 0 R');
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+nPag+' >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  for(let i=0;i<nPag;i++){
+    objs[5+i*2]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(6+i*2)+' 0 R >>';
+    objs[6+i*2]='<< /Length '+paginas[i].length+' >>\nstream\n'+paginas[i]+'\nendstream';
+  }
+  const totalObj=4+nPag*2;
+  const bytes=[];
+  const pushAscii=s=>{for(let i=0;i<s.length;i++)bytes.push(s.charCodeAt(i)&0xFF)};
+  pushAscii('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const offsets=[0];
+  for(let n=1;n<=totalObj;n++){offsets[n]=bytes.length;pushAscii(n+' 0 obj\n'+objs[n]+'\nendobj\n')}
+  const xrefPos=bytes.length;
+  let xref='xref\n0 '+(totalObj+1)+'\n0000000000 65535 f \n';
+  for(let n=1;n<=totalObj;n++)xref+=String(offsets[n]).padStart(10,'0')+' 00000 n \n';
+  xref+='trailer\n<< /Size '+(totalObj+1)+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF';
+  pushAscii(xref);
+  return new File([new Uint8Array(bytes)],'Factura-'+(f.numero||'sin-numero').replace(/[^\w\-]+/g,'_')+'.pdf',{type:'application/pdf'});
+}
 async function compartirFactura(id){
   const f=D.facturas.find(x=>x.id===id);if(!f)return;
   const txt=[
@@ -2362,12 +2626,8 @@ async function compartirFactura(id){
     'Base: '+fmtE(f.base)+' · IVA: '+fmtE(f.iva),
     'TOTAL: '+fmtE(f.total)
   ].filter(Boolean).join('\n');
-  if(navigator.share){
-    try{await navigator.share({title:'Factura '+(f.numero||''),text:txt});toast('Factura compartida ✓');return}
-    catch(e){if(e&&e.name==='AbortError')return}
-  }
-  try{await navigator.clipboard.writeText(txt);toast('Factura copiada para compartir ✓')}
-  catch(e){toast('Listo para compartir')}
+  const pdfFile=generarPdfFactura(f);
+  await compartirArchivo(pdfFile,'Factura '+(f.numero||''),txt);
 }
 function delFactura(id){const f=D.facturas.find(x=>x.id===id);askConfirm('¿Eliminar factura? Quedará en la papelera y podrás recuperarla.',()=>{if(f)moverAPapelera('factura',f);if(EDIT_FAC_ID===id){EDIT_FAC_ID=null;FAC_TEMP_FOTO=''}D.facturas=D.facturas.filter(x=>x.id!==id);guardar();pintaFacturas()})}
 
@@ -2502,6 +2762,7 @@ function pintaGastos(){
   }
 
   $('s-gastos').innerHTML='<h1>Km, parking y recibos</h1><div class="sub">Total: <b>'+fmtE(D.gastos.reduce((s,g)=>s+(+g.importe||0),0))+'</b> · Nuevo gasto y lista con búsqueda, ver y editar.</div>'+navTabs+cuerpo;
+  inicializarCarruseles();
 }
 
 /* PARTES DE TRABAJO */
@@ -2715,6 +2976,7 @@ function abrirParteParaVer(id){
         '<button type="button" class="btn pri" onclick="descargarArchivoParteHtml(D.partes.find(x=>x.id===\''+ha(p.id)+'\'))">⬇️ Descargar / Imprimir HTML</button>'+
         '<button type="button" class="btn ok" onclick="compartirParte(\''+ha(p.id)+'\')">📤 Compartir</button>'+
       '</div>'+
+      '<button type="button" class="btn bad" style="width:100%;margin-top:10px" onclick="borrarParte(\''+ha(p.id)+'\')">🗑️ Borrar parte</button>'+
     '</div>'
   );
 }
@@ -2770,9 +3032,9 @@ function limpiarFirma(canvasId,campoFirma){const p=D.partes.find(x=>x.id===PRT_S
 function construirHtmlParteImprimible(p){
   const tot=calcTotalesParte(p),verPre=p.mostrarPrecios!==false;
   const logoImg=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Logo" style="width:100%;height:100%;object-fit:contain;display:block">':'<div style="width:100%;height:100%;background:#1b365d;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px">⚡</div>';
-  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Parte '+hh(p.codigo)+'</title><style>'+
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parte '+hh(p.codigo)+'</title><style>'+
     '*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#161d26;background:#eef2f6;font-size:11px;line-height:1.35}'+
-    '.sheet{width:210mm;min-height:297mm;margin:0 auto;padding:10mm 12mm;background:#fff;display:flex;flex-direction:column;justify-content:space-between}'+
+    '.sheet{width:100%;max-width:210mm;min-height:297mm;margin:0 auto;padding:10mm 12mm;background:#fff;display:flex;flex-direction:column;justify-content:space-between}'+
     '.top-part{display:flex;flex-direction:column;gap:9px}.hdr{display:grid;grid-template-columns:1.4fr 0.9fr;gap:12px;border-bottom:2px solid #283342;padding-bottom:9px;align-items:stretch}'+
     '.my-data{display:flex;align-items:center;gap:14px}.logo-big{width:108px;height:108px;flex-shrink:0;border:1.5px solid #283342;background:#f8fafc;padding:4px;overflow:hidden}'+
     '.my-info h1{font-size:15px;color:#1b365d;margin-bottom:3px}.my-info p{font-size:10.5px;margin-bottom:2px}'+
@@ -2788,7 +3050,7 @@ function construirHtmlParteImprimible(p){
     '.sig-foot{border-top:1px solid #283342;padding-top:3px;font-size:10px;color:#475569;display:flex;justify-content:space-between}'+
     '@page{size:A4 portrait;margin:10mm 12mm}@media print{body{background:#fff}.no-print{display:none!important}.sheet{width:100%;min-height:calc(297mm - 20mm);height:calc(297mm - 20mm);margin:0;padding:0}}'+
     '</style></head><body>'+
-    '<div class="no-print" style="width:210mm;margin:10px auto;display:flex;justify-content:space-between"><button onclick="history.back()" style="padding:8px 14px;font-size:13px;font-weight:700;background:#334155;color:#fff;border:0;border-radius:5px;cursor:pointer">‹ Atrás</button><button onclick="window.print()" style="padding:8px 16px;font-size:13px;font-weight:700;background:#1b365d;color:#fff;border:0;border-radius:5px;cursor:pointer">🖨️ Imprimir / Guardar PDF</button></div>'+
+    '<div class="no-print" style="width:100%;max-width:210mm;margin:10px auto;display:flex;justify-content:space-between"><button onclick="history.back()" style="padding:8px 14px;font-size:13px;font-weight:700;background:#334155;color:#fff;border:0;border-radius:5px;cursor:pointer">‹ Atrás</button><button onclick="window.print()" style="padding:8px 16px;font-size:13px;font-weight:700;background:#1b365d;color:#fff;border:0;border-radius:5px;cursor:pointer">🖨️ Imprimir / Guardar PDF</button></div>'+
     '<div class="sheet"><div class="top-part"><header class="hdr"><div class="my-data"><div class="logo-big">'+logoImg+'</div><div class="my-info"><h1>'+hh(D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</h1>'+(D.perfil.nom?'<p><b>Responsable:</b> '+hh(p.responsableNom||D.perfil.nom)+(p.responsableDni?' ('+hh(p.responsableDni)+')':'')+'</p>':'')+(p.responsableTel?'<p><b>Tel.:</b> '+hh(p.responsableTel)+'</p>':'')+(D.perfil.dir?'<p><b>Dirección:</b> '+hh(D.perfil.dir)+'</p>':'')+'</div></div><div class="meta-box"><div class="t">Parte de Trabajo</div><div class="r"><b>Código:</b><span>'+hh(p.codigo)+'</span></div><div class="r"><b>Apartado:</b><span>'+hh(p.apartado||'General')+'</span></div><div class="r"><b>Tipo:</b><span>'+hh(p.tipoParte||'diario')+'</span></div><div class="r"><b>Fecha:</b><span>'+fdl(p.fecha)+(p.modo==='semanal'?' → '+fdl(p.fechaFin):'')+'</span></div><div class="r"><b>Obra:</b><span>'+hh(p.obra||'-')+'</span></div></div></header><section class="cli-box"><div><b>Cliente:</b> '+hh(p.cliente||'-')+'</div><div><b>Contacto:</b> '+hh(p.contacto||'-')+'</div><div><b>Actuación ('+hh(p.apartado||'General')+'):</b> '+fdl(p.fechaActuacion||p.fecha)+' · '+hh(p.estadoActuacion||'Realizado')+'</div><div><b>Rol responsable:</b> '+hh(p.responsableRolObra||'')+'</div><div style="grid-column:1 / -1"><b>Ubicación:</b> '+hh(p.ubicacion||'-')+'</div></section><section class="box"><div class="box-h">Detalle de '+hh(p.apartado||'actuación')+' y descripción</div><div class="box-b">'+(p.detalleActuacion?'['+hh(p.apartado)+'] '+hh(p.detalleActuacion)+'\n\n':'')+hh(p.descripcion||'-')+'</div></section><section class="box"><div class="box-h">Trabajadores</div><table><thead><tr><th>Nombre</th><th>Horas</th><th>Dieta</th>'+(verPre?'<th class="num">Tarifa</th>':'')+'</tr></thead><tbody>'+(p.trabajadores||[]).map(t=>'<tr><td>'+hh(t.nombre)+'</td><td>'+fmtH(aplicarReglaAlmuerzoHoras(+t.horas||0,!!(t.sinAlmuerzo||t.sumarAlmuerzo)))+'</td><td>'+dietaTxt(t.dieta)+'</td>'+(verPre?'<td class="num">'+fmtE(t.precioHora||calcValorHoraOrdinaria())+'/h</td>':'')+'</tr>').join('')+'</tbody></table></section><section class="box"><div class="box-h">Materiales</div><table><thead><tr><th>Concepto</th><th>Unidades</th>'+(verPre?'<th class="num">Precio</th><th class="num">Subtotal</th>':'')+'</tr></thead><tbody>'+(p.materiales||[]).map(m=>'<tr><td>'+hh(m.concepto||'-')+'</td><td>'+(+m.unidades||0)+'</td>'+(verPre?'<td class="num">'+fmtE(m.precio||0)+'</td><td class="num">'+fmtE((+m.unidades||0)*(+m.precio||0))+'</td>':'')+'</tr>').join('')+'</tbody></table></section></div><footer class="fixed-bottom">'+(verPre?'<div class="tot-wrap"><table class="tot-tbl"><tbody><tr><td>Mano de obra</td><td class="num">'+fmtE(tot.totalManoObraEur)+'</td></tr><tr><td>Materiales</td><td class="num">'+fmtE(tot.totalMat)+'</td></tr><tr><td>Km ('+(+p.km||0)+' km)</td><td class="num">'+fmtE(tot.totalKmEur)+'</td></tr><tr><td>Dietas</td><td class="num">'+fmtE(tot.totalDietasEur)+'</td></tr><tr><td>Base imponible</td><td class="num">'+fmtE(tot.baseImponible)+'</td></tr><tr><td>IVA (21%)</td><td class="num">'+fmtE(tot.ivaEur)+'</td></tr><tr class="grand"><td>TOTAL</td><td class="num">'+fmtE(tot.granTotal)+'</td></tr></tbody></table></div>':'<div class="tot-wrap"><table class="tot-tbl"><tbody><tr><td>Km</td><td class="num">'+(+p.km||0)+' km</td></tr></tbody></table></div>')+'<div class="sigs"><div class="sig-card"><div class="sig-lbl">Firma responsable</div><div>'+(p.firmaTrabajador?'<img class="sig-img" src="'+p.firmaTrabajador+'">':'')+'</div><div class="sig-foot"><span>'+hh(p.firmanteTrabajador||p.responsableNom||'')+'</span><span></span></div></div><div class="sig-card"><div class="sig-lbl">Firma cliente</div><div>'+(p.firmaCliente?'<img class="sig-img" src="'+p.firmaCliente+'">':'')+'</div><div class="sig-foot"><span>'+hh(p.firmanteCliente||'')+'</span><span></span></div></div></div></footer></div></body></html>';
 }
 function construirTextoParteCompartir(p){
@@ -2801,18 +3063,12 @@ function construirTextoParteCompartir(p){
   if(verPre)lineas.push('TOTAL (IVA inc.): '+fmtE(tot.granTotal));
   return lineas.join('\n');
 }
-function descargarArchivoParteHtml(p){if(!p)return;capturarParte(p);guardar();const html=construirHtmlParteImprimible(p),blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(p.codigo||'parte')+'.html';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Parte descargado ✓')}
+async function descargarArchivoParteHtml(p){if(!p)return;capturarParte(p);guardar();const html=construirHtmlParteImprimible(p);const file=new File([html],(p.codigo||'parte')+'.html',{type:'text/html'});await compartirArchivo(file,'Parte '+p.codigo,'')}
 async function compartirParte(id){
   const p=D.partes.find(x=>x.id===id);if(!p)return;
   if(PRT_SEL===id && $('prtCod'))capturarParte(p);guardar();
   const txt=construirTextoParteCompartir(p),html=construirHtmlParteImprimible(p),file=new File([html],(p.codigo||'parte')+'.html',{type:'text/html'});
-  if(navigator.share){
-    try{
-      if(navigator.canShare && navigator.canShare({files:[file]})){await navigator.share({title:'Parte '+p.codigo,text:txt,files:[file]});toast('Parte compartido ✓');return}
-      await navigator.share({title:'Parte '+p.codigo,text:txt});toast('Parte compartido ✓');return;
-    }catch(e){if(e&&e.name==='AbortError')return}
-  }
-  try{await navigator.clipboard.writeText(txt);toast('Copiado al portapapeles ✓')}catch(e){descargarArchivoParteHtml(p)}
+  await compartirArchivo(file,'Parte '+p.codigo,txt);
 }
 
 function pintaPartes(){
@@ -2944,6 +3200,7 @@ function pintaPartes(){
     '<div class="card"><h2>Firmas</h2>'+(verPre?'<div class="tot-box"><div class="tot-cell"><small>Mano obra</small><b>'+fmtE(tot.totalManoObraEur)+'</b></div><div class="tot-cell"><small>Materiales</small><b>'+fmtE(tot.totalMat)+'</b></div><div class="tot-cell"><small>Km ('+(+p.km||0)+')</small><b>'+fmtE(tot.totalKmEur)+'</b></div><div class="tot-cell"><small>Total + IVA</small><b style="color:#86efac">'+fmtE(tot.granTotal)+'</b></div></div>':'')+'<div class="grid2"><div><label>Responsable / Trabajador</label><input id="prtFirTraNom" value="'+ha(p.firmanteTrabajador||p.responsableNom||D.perfil.nom||'')+'"><div class="sig-wrap"><canvas id="sigTra" width="560" height="220"></canvas></div><button type="button" class="btn ghost sm" style="margin-top:6px" onclick="limpiarFirma(\'sigTra\',\'firmaTrabajador\')">Borrar firma</button></div><div><label>Cliente</label><input id="prtFirCliNom" value="'+ha(p.firmanteCliente||p.contacto||'')+'"><div class="sig-wrap"><canvas id="sigCli" width="560" height="220"></canvas></div><button type="button" class="btn ghost sm" style="margin-top:6px" onclick="limpiarFirma(\'sigCli\',\'firmaCliente\')">Borrar firma</button></div></div><button type="button" class="btn ok" style="margin-top:14px" onclick="guardarYLimpiarFormularioParte()">💾 Guardar parte y cerrar formulario</button><button type="button" class="btn pri" onclick="abrirParteParaVer(\''+ha(p.id)+'\')">👁️ Ver / Imprimir parte</button><button type="button" class="btn ghost" onclick="compartirParte(\''+ha(p.id)+'\')">📤 Compartir parte</button><button type="button" class="btn bad" onclick="borrarParte(\''+ha(p.id)+'\')">🗑️ Borrar parte</button></div>';
   initFirmaCanvas('sigTra','firmaTrabajador');
   initFirmaCanvas('sigCli','firmaCliente');
+  inicializarCarruseles();
 }
 
 /* CLIENTES CON APARTADOS */
@@ -2981,6 +3238,7 @@ function pintaClientes(){
   });
   const apChips=['Todos',...D.apartadosClientes].map(ap=>'<button type="button" class="'+(CLI_APARTADO_SEL===ap?'on':'')+'" onclick="CLI_APARTADO_SEL=\''+ha(ap)+'\';pintaClientes()">'+hh(ap)+'</button>').join('');
   $('s-clientes').innerHTML='<h1>Clientes</h1><div class="sub">Apartados a tu medida, ficha completa y edición.</div>'+(CLI_FORM||EDIT_CLIENT_ID?'<div class="card"><h2>'+(EDIT_CLIENT_ID?'Editar cliente':'Nuevo cliente')+'</h2><div class="grid3"><div><label>Apartado</label><select id="cliAp">'+D.apartadosClientes.map(ap=>'<option value="'+ha(ap)+'"'+((ed.apartado||'General')===ap?' selected':'')+'>'+hh(ap)+'</option>').join('')+'</select></div><div><label>Nuevo apartado (opcional)</label><input id="cliApCustom" placeholder="Ej: Régimen..."></div><div><label>Nombre</label><input id="cliNom" value="'+ha(ed.nombre)+'"></div></div><div class="grid2"><div><label>CIF / NIF</label><input id="cliCif" value="'+ha(ed.cif)+'"></div><div><label>Persona de contacto</label><input id="cliCon" value="'+ha(ed.contacto)+'"></div></div><div class="grid2"><div><label>Teléfono</label><input id="cliTel" value="'+ha(ed.tel)+'"></div><div><label>Dirección</label><input id="cliDir" value="'+ha(ed.dir)+'"></div></div><div class="grid2"><div><label>Correo electrónico</label><input id="cliMail" type="email" value="'+ha(ed.email||'')+'" placeholder="cliente@empresa.com"></div><div><label>Logo (opcional)</label><input type="file" accept="image/*" onchange="adjuntarLogoClienteInput(this)"><div id="cliLogoPrev">'+(ed.logo?'<img class="adj-thumb" src="'+ha(ed.logo)+'">':'')+'</div></div></div><button class="btn pri" onclick="guardarCliente()">'+(EDIT_CLIENT_ID?'💾 Guardar cambios':'＋ Guardar cliente')+'</button>'+(EDIT_CLIENT_ID?'<button class="btn ghost" onclick="EDIT_CLIENT_ID=null;CLI_FORM=false;pintaClientes()">Cancelar edición</button>':'')+(EDIT_CLIENT_ID?'':'<button type="button" class="btn ghost" onclick="CLI_FORM=false;pintaClientes()">‹ Cancelar y volver a la lista</button>')+'</div>':'<button type="button" class="btn-nuevo" onclick="CLI_FORM=true;pintaClientes();scrollTo(0,0)">＋ Nuevo cliente</button>')+'<div class="card"><h2>Buscar clientes ('+filtrados.length+')</h2><input id="cliBuscar" value="'+ha(CLI_BUSCAR)+'" placeholder="🔍 Buscar cliente..." oninput="CLI_BUSCAR=this.value;pintaClientes();restaurarFoco(\'cliBuscar\')"><div class="chips">'+apChips+'</div><div class="grid2" style="margin-top:8px"><div><label>Crear nuevo apartado</label><input id="cliNuevoApInp" placeholder="Ej: Régimen..."></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" style="margin-top:0" onclick="addApartadoClienteCustom()">＋ Añadir apartado</button></div></div>'+renderGruposClientes(filtrados)+'</div></div>';
+  inicializarCarruseles();
 }
 
 /* OBRAS CON APARTADOS */
@@ -3058,6 +3316,7 @@ function pintaObras(){
   });
   const apChips=['Todos',...D.apartadosObras].map(ap=>'<button type="button" class="'+(OBR_APARTADO_SEL===ap?'on':'')+'" onclick="OBR_APARTADO_SEL=\''+ha(ap)+'\';pintaObras()">'+hh(ap)+'</button>').join('');
   $('s-obras').innerHTML='<h1>Obras y ubicación</h1><div class="sub">Apartados a tu medida, buscar, gráficas y mapa.</div>'+(OBR_FORM||EDIT_OBRA_ID?'<div class="card"><h2>'+(EDIT_OBRA_ID?'Editar obra':'Nueva obra')+'</h2><div class="grid3"><div><label>Apartado</label><select id="obrAp">'+D.apartadosObras.map(ap=>'<option value="'+ha(ap)+'"'+((ed.apartado||'Obra')===ap?' selected':'')+'>'+hh(ap)+'</option>').join('')+'</select></div><div><label>Nuevo apartado (opcional)</label><input id="obrApCustom" placeholder="Ej: Régimen..."></div><div><label>Título</label><input id="obrTit" value="'+ha(ed.titulo)+'"></div></div><div class="grid2"><div><label>Cliente</label><select id="obrCli">'+cliOpts+'</select></div><div><label>Contacto</label><input id="obrCon" value="'+ha(ed.contacto)+'"></div></div><div class="grid2"><div><label>Dirección</label><input id="obrDir" value="'+ha(ed.dir)+'"></div><div><label>Enlace Maps / Coordenadas</label><input id="obrUbi" value="'+ha(ed.ubicacion)+'"></div></div><div class="grid3"><div><label>Fecha</label><input id="obrFec" type="date" value="'+ha(ed.fecha)+'"></div><div><label>Hora</label><input id="obrHor" type="time" value="'+ha(ed.hora)+'"></div><div><label>Estado</label><select id="obrEst"><option'+(ed.estado==='En curso'?' selected':'')+'>En curso</option><option'+(ed.estado==='Pendiente'?' selected':'')+'>Pendiente</option><option'+(ed.estado==='Terminada'?' selected':'')+'>Terminada</option></select></div></div><div class="grid3"><div><label>Código (automático)</label><input id="obrCod" value="'+ha(ed.codigo||'')+'" placeholder="OB-001"></div><div><label>Fecha fin</label><input id="obrFecFin" type="date" value="'+ha(ed.fechaFin||'')+'"></div><div><label>Responsable</label><input id="obrResp" value="'+ha(ed.responsable||D.perfil.nom||'')+'" placeholder="Nombre del responsable"></div></div><div class="grid2"><div><label>Empresa que nos contrata</label><input id="obrContrata" value="'+ha(ed.empresaContrata||'')+'" placeholder="Ej: Morrabal"></div><div><label>Ciudad</label><input id="obrCiudad" value="'+ha(ed.ciudad||'Elche')+'" placeholder="Ej: Elche"></div></div><div class="card" style="margin:0 0 8px"><h3 style="margin:0 0 8px">Trabajadores asignados</h3><div class="chips">'+D.trabajadores.map(t=>'<label class="sw" style="display:inline-flex;margin:2px 6px 2px 0"><input type="checkbox" name="obrTrabChk" value="'+ha(t.id)+'" '+(((ed.trabajadoresIds||[]).includes(t.id))?'checked':'')+'> '+hh(t.nombre)+'</label>').join('')+'</div></div><div class="grid3"><div><label>Latitud (GPS)</label><input id="obrLat" inputmode="decimal" value="'+ha(ed.lat||'')+'" placeholder="38.269..."></div><div><label>Longitud (GPS)</label><input id="obrLng" inputmode="decimal" value="'+ha(ed.lng||'')+'" placeholder="-0.712..."></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" style="margin-top:0" onclick="usarMiUbicacionObra()">📍 Usar mi ubicación</button></div></div><label class="sw"><input id="obrYo" type="checkbox" '+(ed.yoEnObra?'checked':'')+'> Participo en esta obra</label><button class="btn pri" onclick="guardarObra()">'+(EDIT_OBRA_ID?'💾 Guardar cambios':'＋ Guardar obra')+'</button>'+(EDIT_OBRA_ID?'<button class="btn ghost" onclick="EDIT_OBRA_ID=null;OBR_FORM=false;pintaObras()">Cancelar edición</button>':'')+(EDIT_OBRA_ID?'':'<button type="button" class="btn ghost" onclick="OBR_FORM=false;pintaObras()">‹ Cancelar y volver a la lista</button>')+'</div>':'<button type="button" class="btn-nuevo" onclick="OBR_FORM=true;pintaObras();scrollTo(0,0)">＋ Nueva obra</button>')+'<div class="card"><h2>Buscar obras ('+filtradas.length+')</h2><input id="obrBuscar" value="'+ha(OBR_BUSCAR)+'" placeholder="🔍 Buscar obra, cliente o dirección..." oninput="OBR_BUSCAR=this.value;pintaObras();restaurarFoco(\'obrBuscar\')"><div class="chips">'+apChips+'</div><div class="grid2" style="margin-top:8px"><div><label>Crear nuevo apartado</label><input id="obrNuevoApInp" placeholder="Ej: Régimen..."></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" style="margin-top:0" onclick="addApartadoObraCustom()">＋ Añadir apartado</button></div></div>'+renderGruposObras(filtradas)+'</div></div>';
+  inicializarCarruseles();
 }
 
 /* TRABAJADORES CON FOTO DE TARJETA, DNI, TELÉFONO Y DOS APARTADOS */
@@ -3071,6 +3330,15 @@ function adjuntarFotoTrabajadorInput(inp){
   });
   inp.value='';
 }
+const MAQ_MANO_ICONOS=['🏗️','🚜','🛠️','🔧','⚙️','🔩','🪜','🧰','🔌','⚡','🚛','🪚','🔨','💧','🔥','📦'];
+let MAQ_MANO_LISTA=[];
+let MAQ_MANO_ICONO='⚙️';
+let MAQ_MANO_PARA='__ninguno__';
+function maqManoChipsHtml(){return MAQ_MANO_LISTA.length?MAQ_MANO_LISTA.map((m,i)=>'<span class="trab-check-pill" style="margin:0 4px 4px 0">'+(m.icono||'⚙️')+' '+hh(m.nombre)+' <button type="button" onclick="quitarMaqMano('+i+')" style="border:0;background:none;cursor:pointer;font-size:14px;line-height:1">✕</button></span>').join(''):'<div class="sub" style="margin:2px 0">Todavía no has añadido ninguna máquina a mano.</div>'}
+function renderMaqManoChips(){if($('maqManoChips'))$('maqManoChips').innerHTML=maqManoChipsHtml()}
+function renderMaqManoIconos(){if(!$('maqManoIconos'))return;$('maqManoIconos').innerHTML=MAQ_MANO_ICONOS.map(ic=>'<button type="button" class="'+(MAQ_MANO_ICONO===ic?'on':'')+'" onclick="MAQ_MANO_ICONO=\''+ic+'\';renderMaqManoIconos()">'+ic+'</button>').join('')}
+function anadirMaqMano(){const inp=$('maqManoNom');if(!inp)return;const n=inp.value.trim();if(!n)return toast('Escribe el nombre de la máquina');if(MAQ_MANO_LISTA.some(m=>(m.nombre||'').toLowerCase()===n.toLowerCase()))return toast('Esa máquina ya está en la lista');MAQ_MANO_LISTA.push({nombre:n,icono:MAQ_MANO_ICONO});inp.value='';renderMaqManoChips();toast('Máquina añadida ✓')}
+function quitarMaqMano(i){MAQ_MANO_LISTA.splice(i,1);renderMaqManoChips()}
 function guardarTrabajador(){
   const n=$('trabNom').value.trim();if(!n)return toast('Escribe el nombre');
   const dni=$('trabDni')?$('trabDni').value.trim():'';
@@ -3088,12 +3356,12 @@ function guardarTrabajador(){
   if(EDIT_TRAB_ID){
     const tr=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID);
     if(tr){
-      tr.nombre=n;tr.dni=dni;tr.tel=tel;tr.rol=rol;tr.obrasIds=checkedObras;tr.email=emailTr;tr.especialidad=espTr;tr.categoria=catTr;tr.oficios=ofiTr;tr.art19=art19Tr;tr.maquinas=maqTr;
+      tr.nombre=n;tr.dni=dni;tr.tel=tel;tr.rol=rol;tr.obrasIds=checkedObras;tr.email=emailTr;tr.especialidad=espTr;tr.categoria=catTr;tr.oficios=ofiTr;tr.art19=art19Tr;tr.maquinas=maqTr;tr.maquinasMano=MAQ_MANO_LISTA.slice();
       if(foto)tr.foto=foto;
     }
     EDIT_TRAB_ID=null;TRAB_TEMP_FOTO='';TRAB_VISTA='lista';guardar();pintaTrabajadores();toast('Trabajador actualizado ✓');return;
   }
-  D.trabajadores.unshift({id:'tr-'+uid(),nombre:n,dni,tel,rol,obrasIds:checkedObras,foto,email:emailTr,especialidad:espTr,categoria:catTr,oficios:ofiTr,art19:art19Tr,maquinas:maqTr});
+  D.trabajadores.unshift({id:'tr-'+uid(),nombre:n,dni,tel,rol,obrasIds:checkedObras,foto,email:emailTr,especialidad:espTr,categoria:catTr,oficios:ofiTr,art19:art19Tr,maquinas:maqTr,maquinasMano:MAQ_MANO_LISTA.slice()});
   TRAB_TEMP_FOTO='';TRAB_VISTA='lista';guardar();pintaTrabajadores();toast('Trabajador guardado ✓');
 }
 function editarTrabajador(id){
@@ -3105,6 +3373,8 @@ function delTrabajador(id){const tr=D.trabajadores.find(x=>x.id===id);askConfirm
 
 function pintaTrabajadores(){
   const ed=D.trabajadores.find(x=>x.id===EDIT_TRAB_ID)||{nombre:'',dni:'',tel:'',rol:'',obrasIds:[],foto:'',email:'',especialidad:'',categoria:'',oficios:'',art19:false,maquinas:[]};
+  if(TRAB_VISTA!=='nuevo')MAQ_MANO_PARA='__ninguno__';
+  if(TRAB_VISTA==='nuevo'&&MAQ_MANO_PARA!==EDIT_TRAB_ID){MAQ_MANO_LISTA=(ed.maquinasMano||[]).slice();MAQ_MANO_ICONO='⚙️';MAQ_MANO_PARA=EDIT_TRAB_ID}
   const fotoActual=TRAB_TEMP_FOTO||ed.foto||'';
   const navTabs=
     '<div class="chips" style="margin-bottom:12px">'+
@@ -3130,6 +3400,10 @@ function pintaTrabajadores(){
         '<div class="grid2"><div><label>Categoría / Tipo de oficial</label><input id="trabCat" value="'+ha(ed.categoria||'')+'" placeholder="Ej: 09 : Oficiales de 3ª y especialistas"></div><div><label>Oficios</label><input id="trabOfi" value="'+ha(ed.oficios||'')+'" placeholder="Ej: Electricidad, fontanería..."></div></div>'+
         '<label class="sw"><input id="trabArt19" type="checkbox" '+(ed.art19?'checked':'')+'> Art. 19 LPRL (formación en prevención de riesgos)</label>'+
         '<label>Máquinas autorizadas que puede usar</label><div class="trab-check-box">'+MAQUINAS_LISTA.map(m=>'<label class="trab-check-pill"><input type="checkbox" name="trabMaqChk" value="'+m+'" '+(((ed.maquinas||[]).includes(m))?'checked':'')+'> <span>'+(MAQUINAS_ICONOS[m]||'🧰')+' '+m+'</span></label>').join('')+'</div>'+
+        '<label style="margin-top:10px">Máquinas a mano (escribe el nombre y elige un dibujo)</label>'+
+        '<div id="maqManoChips" style="margin:4px 0 8px">'+maqManoChipsHtml()+'</div>'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="maqManoNom" placeholder="Ej: Andamio eléctrico" style="flex:1;min-width:160px"><button type="button" class="btn ok sm" onclick="anadirMaqMano()">＋ Añadir</button></div>'+
+        '<div class="chips" id="maqManoIconos" style="margin-top:8px">'+MAQ_MANO_ICONOS.map(ic=>'<button type="button" class="'+(MAQ_MANO_ICONO===ic?'on':'')+'" onclick="MAQ_MANO_ICONO=\''+ic+'\';renderMaqManoIconos()">'+ic+'</button>').join('')+'</div>' +
         '<div class="grid2"><div><label>DNI / NIE</label><input id="trabDni" value="'+ha(ed.dni)+'" placeholder="Ej: 48551122X"></div><div><label>Teléfono móvil</label><input id="trabTel" type="tel" value="'+ha(ed.tel)+'" placeholder="Ej: 622 334 455"></div></div>'+
         '<div class="grid2"><div><label>Correo electrónico</label><input id="trabMail" type="email" value="'+ha(ed.email||'')+'" placeholder="trabajador@correo.com"></div><div><label>Especialidad</label><input id="trabEsp" value="'+ha(ed.especialidad||'')+'" placeholder="Ej: Instalaciones, Mantenimiento..."></div></div>'+'<label>Obras donde está asignado</label>'+obrasChecksHtml+
         '<button type="button" class="btn pri" onclick="guardarTrabajador()">'+(EDIT_TRAB_ID?'💾 Guardar cambios':'＋ Guardar trabajador')+'</button>'+'<button type="button" class="btn ghost" onclick="TRAB_VISTA=\'lista\';EDIT_TRAB_ID=null;pintaTrabajadores()">‹ Cancelar y volver a la lista</button>'+
@@ -3148,6 +3422,7 @@ function pintaTrabajadores(){
   }
 
   $('s-trabajadores').innerHTML='<h1>Trabajadores</h1><div class="sub">Foto de tarjeta, DNI, teléfono móvil y obras asignadas · <b>'+fmtE(+D.ajustes.comisionTrabajadorMes||30)+'/mes</b> por cada trabajador con obra.</div>'+renderRecordatorioMensualTrabajadores()+navTabs+cuerpo;
+  inicializarCarruseles();
 }
 
 /* HERRAMIENTAS: AÑADIR, ASIGNAR A OBRA, APARTADOS A MEDIDA Y VER/EDITAR/BORRAR */
@@ -3248,10 +3523,11 @@ function pintaHerramientas(){
   }
 
   $('s-herramientas').innerHTML='<h1>Herramientas</h1><div class="sub">Añadir, asignar a obra, crear apartados y ver/editar.</div>'+navTabs+cuerpo;
+  inicializarCarruseles();
 }
 
 /* INFORMES */
-function descargarCsvPeriodo(res){const filas=[['Concepto','Valor'],['Periodo',res.esTodosMeses?'Todos los meses ('+res.mesesActivos+'m)':(res.esAnual?'Año '+res.prefijo:'Mes '+res.prefijo)],['Valor hora ordinaria',res.vHoraOrd.toFixed(2)],['Salario base',res.baseSalario.toFixed(2)],['Comision trabajadores con obra',res.comisionTrabajadoresMesEur.toFixed(2)],['Total horas',res.totalHoras.toFixed(2)],['Horas extra',res.totalHorasExtra.toFixed(2)],['Importe horas extra',res.extrasEur.toFixed(2)],['Dietas ('+res.dietasCount+')',res.dietasEur.toFixed(2)],['Plus nocturnas',res.plusNocEur.toFixed(2)],['Plus festivos/findes',res.plusFesEur.toFixed(2)],['Tu salario total',res.ingresoPersonal.toFixed(2)],['Facturacion partes',res.facturacionPartes.toFixed(2)],['Gastos y facturas',res.gastosTotales.toFixed(2)],['Balance personal',res.balancePersonal.toFixed(2)]],csv=filas.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='informe-'+(res.esTodosMeses?'todos-los-meses':res.prefijo)+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1200);toast('CSV descargado ✓')}
+function descargarCsvPeriodo(res){const filas=[['Concepto','Valor'],['Periodo',res.esTodosMeses?'Todos los meses ('+res.mesesActivos+'m)':(res.esAnual?'Año '+res.prefijo:'Mes '+res.prefijo)],['Valor hora ordinaria',res.vHoraOrd.toFixed(2)],['Salario base',res.baseSalario.toFixed(2)],['Comision trabajadores con obra',res.comisionTrabajadoresMesEur.toFixed(2)],['Total horas',res.totalHoras.toFixed(2)],['Horas extra',res.totalHorasExtra.toFixed(2)],['Importe horas extra',res.extrasEur.toFixed(2)],['Dietas ('+res.dietasCount+')',res.dietasEur.toFixed(2)],['Plus nocturnas',res.plusNocEur.toFixed(2)],['Plus festivos/findes',res.plusFesEur.toFixed(2)],['Tu salario total',res.ingresoPersonal.toFixed(2)],['Facturacion partes',res.facturacionPartes.toFixed(2)],['Gastos y facturas',res.gastosTotales.toFixed(2)],['Balance personal',res.balancePersonal.toFixed(2)]],csv=filas.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');compartirArchivo(new File(['\ufeff'+csv],'informe-'+(res.esTodosMeses?'todos-los-meses':res.prefijo)+'.csv',{type:'text/csv;charset=utf-8'}),'Informe CSV','')}
 function abrirInformeParaImprimirPdf(res){
   const html='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Informe '+hh(res.prefijo)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:20px;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left;font-size:13px}th{background:#f1f5f9}.num{text-align:right;font-weight:700}@media print{.no-print{display:none}}</style></head><body><div class="no-print" style="margin-bottom:14px;display:flex;gap:10px"><button onclick="history.back()" style="padding:8px 14px;font-weight:700;cursor:pointer">‹ Atrás</button><button onclick="window.print()" style="padding:8px 16px;font-weight:700;background:#1d4ed8;color:#fff;border:0;border-radius:6px;cursor:pointer">🖨️ Guardar como PDF / Imprimir</button></div><h1>Informe de actividad y salario</h1><div>Empresa: <b>'+hh(D.perfil.emp||D.perfil.nom||'')+'</b> · Periodo: <b>'+hh(res.esTodosMeses?'Todos los meses ('+res.mesesActivos+'m)':(res.esAnual?'Año '+res.prefijo:'Mes '+res.prefijo))+'</b></div><table><tbody><tr><td>Valor hora ordinaria</td><td class="num">'+fmtE(res.vHoraOrd)+'/h</td></tr><tr><td>Salario base</td><td class="num">'+fmtE(res.baseSalario)+'</td></tr><tr><td>Comisión trabajadores con obra ('+res.numTrabajadores+' × '+fmtE(D.ajustes.comisionTrabajadorMes)+')</td><td class="num">'+fmtE(res.comisionTrabajadoresMesEur)+'</td></tr><tr><td>Horas extra ('+fmtH(res.totalHorasExtra)+')</td><td class="num">'+fmtE(res.extrasEur)+'</td></tr><tr><td>Dietas ('+res.dietasCount+')</td><td class="num">'+fmtE(res.dietasEur)+'</td></tr><tr><td>Plus nocturnas ('+fmtH(res.horasNocturnasTotal)+')</td><td class="num">'+fmtE(res.plusNocEur)+'</td></tr><tr><td>Plus festivos / findes ('+fmtH(res.horasFestFindeTotal)+')</td><td class="num">'+fmtE(res.plusFesEur)+'</td></tr><tr><td><b>Tu salario total</b></td><td class="num">'+fmtE(res.ingresoPersonal)+'</td></tr><tr><td>Facturación partes</td><td class="num">'+fmtE(res.facturacionPartes)+'</td></tr><tr><td>Gastos y facturas</td><td class="num">'+fmtE(res.gastosTotales)+'</td></tr><tr><td><b>Balance personal</b></td><td class="num">'+fmtE(res.balancePersonal)+'</td></tr></tbody></table></body></html>';
   abrirModalConAtras('Informe '+res.prefijo,'<div class="card"><iframe srcdoc="'+ha(html)+'" style="width:100%;height:72vh;border:0;border-radius:12px;background:#fff"></iframe></div>');
@@ -3267,7 +3543,7 @@ function guardarPerfilAjustes(){
   const vT=(id,def)=>{const el=$(id);return el?el.value.trim():def};
   const vN=(id,def,min)=>{const el=$(id);if(!el)return def;const v=parseFloat(String(el.value||'').replace(',','.'));return isNaN(v)?def:Math.max(min==null?-Infinity:min,v)};
   const vC=id=>{const el=$(id);return el?el.checked:null};
-  if($('pfNom')){D.perfil.nom=vT('pfNom',D.perfil.nom);D.perfil.dni=vT('pfDni',D.perfil.dni);D.perfil.emp=vT('pfEmp',D.perfil.emp);D.perfil.cif=vT('pfCif',D.perfil.cif);D.perfil.dir=vT('pfDir',D.perfil.dir);D.perfil.tel=vT('pfTel',D.perfil.tel);D.perfil.mail=vT('pfMail',D.perfil.mail)}
+  if($('pfNom')){D.perfil.nom=vT('pfNom',D.perfil.nom);D.perfil.dni=vT('pfDni',D.perfil.dni);D.perfil.emp=vT('pfEmp',D.perfil.emp);D.perfil.cif=vT('pfCif',D.perfil.cif);D.perfil.dir=vT('pfDir',D.perfil.dir);D.perfil.tel=vT('pfTel',D.perfil.tel);D.perfil.mail=vT('pfMail',D.perfil.mail);D.perfil.urlTarjetas=vT('pfUrlTarjetas',D.perfil.urlTarjetas||'');D.perfil.categoria=vT('pfCat',D.perfil.categoria||'');D.perfil.oficios=vT('pfOfi',D.perfil.oficios||'');D.perfil.art19=!!($('pfArt19')&&$('pfArt19').checked);const pfMaq=document.querySelectorAll('input[name="pfMaqChk"]');if(pfMaq.length){D.perfil.maquinas=[...pfMaq].filter(el=>el.checked).map(el=>el.value)};if(MAQ_MANO_PARA==='__perfil__'){D.perfil.maquinasMano=MAQ_MANO_LISTA.slice()}}
   const asig=document.querySelectorAll('input[name="respObraAsig"]');if(asig.length){D.responsable.obrasAsignadas=[...asig].filter(el=>el.checked).map(el=>el.value)}
   const llev=document.querySelectorAll('input[name="respObraLlev"]');if(llev.length){D.responsable.obrasLlevando=[...llev].filter(el=>el.checked).map(el=>el.value)}
   D.ajustes.salarioBaseMes=vN('ajSalBase',D.ajustes.salarioBaseMes,0);
@@ -3294,7 +3570,7 @@ function guardarPerfilAjustes(){
   toast('Guardado ('+fmtE(calcValorHoraOrdinaria())+'/h) ✓');
 }
 
-function exportarCopiaJson(){const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='copia-partes-'+hoyStr()+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Copia descargada ✓')}
+async function exportarCopiaJson(){const file=new File([JSON.stringify(D,null,2)],'copia-partes-'+hoyStr()+'.json',{type:'application/json'});await compartirArchivo(file,'Copia de seguridad','Copia de seguridad de Fichaje y Partes Pro')}
 function importarCopiaJson(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=JSON.parse(r.result);if(!parsed||typeof parsed!=='object')return toast('Archivo no válido');askConfirm('¿Restaurar todos los datos desde esta copia?',()=>{D=normalizarDatosCargados(parsed);D.acceso.autenticado=true;guardar();aplicarIconoDocumento();ir('hub');toast('Copia restaurada ✓')})}catch(e){toast('Error al leer JSON')}};r.readAsText(f);inp.value=''}
 function borrarTodoDatos(){askConfirm('¿Borrar todos los datos y restaurar los de ejemplo?',()=>{try{localStorage.removeItem(K)}catch(e){}D=datosIniciales();D.acceso.autenticado=true;guardar();aplicarIconoDocumento();ir('hub');toast('Datos restaurados')})}
 
@@ -3328,8 +3604,20 @@ function pintaPerfilSeccion(secId){
   const obrasLlevChecks=(D.obras||[]).length?'<div class="trab-check-box">'+(D.obras||[]).map(o=>'<label class="trab-check-pill"><input type="checkbox" name="respObraLlev" value="'+ha(o.id)+'"'+((D.responsable.obrasLlevando||[]).includes(o.id)?' checked':'')+'> <span>'+hh(o.titulo)+'</span></label>').join('')+'</div>':'<div class="sub">Sin obras todavía.</div>';
   let titulo='',cuerpo='';
   if(secId==='datos'){
+    if(MAQ_MANO_PARA!=='__perfil__'){MAQ_MANO_LISTA=(D.perfil.maquinasMano||[]).slice();MAQ_MANO_ICONO='⚙️';MAQ_MANO_PARA='__perfil__'}
     titulo='👤 Mis datos y empresa';
-    cuerpo='<div class="card"><h2>Foto de perfil y datos de empresa / responsable</h2><div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:8px">'+perfilAvatarBoxHtml()+'<button type="button" class="btn pri sm" onclick="$(\'fileFotoPerfil\').click()">📷 Cambiar foto de perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar foto</button>':'')+'</div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="adjuntarFotoPerfilInput(this)"><div class="grid2"><div><label>Tu nombre (Responsable)</label><input id="pfNom" value="'+ha(p.nom)+'"></div><div><label>Tu DNI / NIF</label><input id="pfDni" value="'+ha(p.dni)+'"></div></div><div class="grid2"><div><label>Empresa</label><input id="pfEmp" value="'+ha(p.emp)+'"></div><div><label>CIF</label><input id="pfCif" value="'+ha(p.cif)+'"></div></div><div class="grid2"><div><label>Teléfono</label><input id="pfTel" value="'+ha(p.tel)+'"></div><div><label>Email</label><input id="pfMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pfDir" value="'+ha(p.dir)+'"></div><button class="btn pri" onclick="guardarPerfilAjustes()">💾 Guardar datos</button>';
+    cuerpo='<div class="card"><h2>Foto de perfil y datos de empresa / responsable</h2><div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:8px">'+perfilAvatarBoxHtml()+'<button type="button" class="btn pri sm" onclick="$(\'fileFotoPerfil\').click()">📷 Cambiar foto de perfil</button>'+(p.fotoPerfil?'<button type="button" class="btn ghost sm" onclick="D.perfil.fotoPerfil=\'\';guardar();pintaPerfil()">Quitar foto</button>':'')+'</div><input type="file" id="fileFotoPerfil" accept="image/*" style="display:none" onchange="adjuntarFotoPerfilInput(this)"><div class="grid2"><div><label>Tu nombre (Responsable)</label><input id="pfNom" value="'+ha(p.nom)+'"></div><div><label>Tu DNI / NIF</label><input id="pfDni" value="'+ha(p.dni)+'"></div></div><div class="grid2"><div><label>Empresa</label><input id="pfEmp" value="'+ha(p.emp)+'"></div><div><label>CIF</label><input id="pfCif" value="'+ha(p.cif)+'"></div></div><div class="grid2"><div><label>Teléfono</label><input id="pfTel" value="'+ha(p.tel)+'"></div><div><label>Email</label><input id="pfMail" value="'+ha(p.mail)+'"></div></div><label>Dirección</label><input id="pfDir" value="'+ha(p.dir)+'"></div><label>Dirección de la página de tarjetas (tarjeta.html)</label><input id="pfUrlTarjetas" placeholder="https://tu-dominio.com/tarjeta.html" value="'+ha(p.urlTarjetas||'')+'"><div class="sub" style="text-align:left;margin:2px 0 8px">Si está vacío, el QR enseña la ficha en texto. Para activar el enlace: sube el archivo tarjeta.html a tu web y pega aquí su dirección completa.</div>'+
+'<div class="grid2"><div><label>Categoría / Tipo de oficial</label><input id="pfCat" value="'+ha(p.categoria||'')+'" placeholder="Ej: Oficial 1ª"></div><div><label>Oficios</label><input id="pfOfi" value="'+ha(p.oficios||'')+'" placeholder="Ej: Electricidad, fontanería..."></div></div>'+
+'<label class="sw"><input id="pfArt19" type="checkbox" '+(p.art19?'checked':'')+'> Art. 19 LPRL (formación en prevención de riesgos)</label>'+
+'<label>Máquinas autorizadas que puedes usar</label><div class="trab-check-box">'+MAQUINAS_LISTA.map(m=>'<label class="trab-check-pill"><input type="checkbox" name="pfMaqChk" value="'+m+'" '+(((p.maquinas||[]).includes(m))?'checked':'')+'> <span>'+(MAQUINAS_ICONOS[m]||'🧰')+' '+m+'</span></label>').join('')+'</div>'+
+'<label style="margin-top:10px">Máquinas a mano (escribe el nombre y elige un dibujo)</label>'+
+'<div id="maqManoChips" style="margin:4px 0 8px">'+maqManoChipsHtml()+'</div>'+
+'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="maqManoNom" placeholder="Ej: Andamio eléctrico" style="flex:1;min-width:160px"><button type="button" class="btn ok sm" onclick="anadirMaqMano()">＋ Añadir</button></div>'+
+'<div class="chips" id="maqManoIconos" style="margin-top:8px">'+MAQ_MANO_ICONOS.map(ic=>'<button type="button" class="'+(MAQ_MANO_ICONO===ic?'on':'')+'" onclick="MAQ_MANO_ICONO=\''+ic+'\';renderMaqManoIconos()">'+ic+'</button>').join('')+'</div>'+
+'<button class="btn pri" onclick="guardarPerfilAjustes()">💾 Guardar datos</button></div>'+
+'<div class="card"><h2>🪪 Mi tarjeta de responsable</h2><div class="sub" style="text-align:left;margin-bottom:8px">Así se ve tu tarjeta, igual que las de los trabajadores. Toca la tarjeta para verla grande. Se actualiza con los datos de arriba.</div><div onclick="verTarjetaResponsableFull()" style="cursor:pointer">'+tarjetaResponsableHtml(false)+'</div>'+
+'<div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="verTarjetaResponsableFull()">🔍 Ver tarjeta grande</button><button class="btn ok" onclick="compartirTarjetaResponsable()">📤 Compartir tarjeta</button></div>'+
+'<div class="grid2"><button class="btn pri" onclick="imprimirTarjetaResponsable()">🖨️ Imprimir / PDF</button><button class="btn ghost" onclick="pintaPerfilSeccion(\'datos\')">↻ Actualizar vista</button></div></div>';
   }else if(secId==='obras'){
     titulo='🏗️ Mis obras como responsable';
     cuerpo='<div class="card"><h2>Mis obras como responsable</h2><label>Obras en las que estoy asignado</label>'+obrasAsigChecks+'<label>Obras que estoy llevando</label>'+obrasLlevChecks+'</div><button class="btn pri" onclick="guardarPerfilAjustes()">💾 Guardar obras</button>';
@@ -3421,14 +3709,14 @@ let VISOR_ACTUAL=null;
 function abrirVisorDocumento(titulo,htmlDoc,nombreArchivo,accionesExtra){
   VISOR_ACTUAL={titulo,htmlDoc,nombreArchivo:nombreArchivo||'documento.html'};
   const v=$('visorPdf');
-  v.innerHTML='<div id="visorPdfBar"><button type="button" onclick="cerrarVisorPdf()">‹ Volver</button><div class="t">'+hh(titulo)+'</div>'+(accionesExtra||'')+'<button type="button" onclick="compartirVisorPdf()">📤 Compartir</button><button type="button" class="pri" onclick="imprimirVisorPdf()">🖨️ PDF</button></div><iframe id="visorPdfFrame" srcdoc="'+ha(htmlDoc)+'"></iframe>';
+  v.innerHTML='<div id="visorPdfBar"><button type="button" onclick="cerrarVisorPdf()">‹ Volver</button><div class="t">'+hh(titulo)+'</div>'+(accionesExtra||'')+'<button type="button" onclick="compartirVisorPdf()">📤 Compartir</button><button type="button" class="pri" onclick="imprimirVisorPdf()">🖨️ PDF</button></div><iframe id="visorPdfFrame" srcdoc="'+ha(htmlDoc)+'"></iframe><div id="visorPdfBarBaja"><button type="button" onclick="cerrarVisorPdf()">‹ Atrás</button><button type="button" onclick="compartirVisorPdf()">📤 Guardar</button><button type="button" class="pri" onclick="imprimirVisorPdf()">🖨️ PDF</button></div>';
   v.classList.add('on');
   document.body.style.overflow='hidden';
 }
 function abrirVisorPdfUrl(titulo,url,nombreArchivo){
   VISOR_ACTUAL={titulo,htmlDoc:'',nombreArchivo:nombreArchivo||'documento.pdf',url:url};
   const v=$('visorPdf');
-  v.innerHTML='<div id="visorPdfBar"><button type="button" onclick="cerrarVisorPdf()">‹ Volver</button><div class="t">'+hh(titulo)+'</div><button type="button" onclick="compartirVisorPdf()">📤 Compartir</button><button type="button" class="pri" onclick="imprimirVisorPdf()">🖨️ PDF</button></div><iframe id="visorPdfFrame" src="'+ha(url)+'"></iframe>';
+  v.innerHTML='<div id="visorPdfBar"><button type="button" onclick="cerrarVisorPdf()">‹ Volver</button><div class="t">'+hh(titulo)+'</div><button type="button" onclick="compartirVisorPdf()">📤 Compartir</button><button type="button" class="pri" onclick="imprimirVisorPdf()">🖨️ PDF</button></div><iframe id="visorPdfFrame" src="'+ha(url)+'"></iframe><div id="visorPdfBarBaja"><button type="button" onclick="cerrarVisorPdf()">‹ Atrás</button><button type="button" onclick="compartirVisorPdf()">📤 Guardar</button><button type="button" class="pri" onclick="imprimirVisorPdf()">🖨️ PDF</button></div>';
   v.classList.add('on');
   document.body.style.overflow='hidden';
 }
@@ -3437,22 +3725,25 @@ function imprimirVisorPdf(){const f=$('visorPdfFrame');if(!f)return;try{f.conten
 async function compartirVisorPdf(){
   if(!VISOR_ACTUAL)return;
   if(VISOR_ACTUAL.url){
-    if(navigator.share){
-      try{await navigator.share({title:VISOR_ACTUAL.titulo,url:VISOR_ACTUAL.url});toast('Compartido ✓');return}
-      catch(e){if(e&&e.name==='AbortError')return}
-    }
+    try{
+      let blob=null;
+      if(VISOR_ACTUAL.url.indexOf('data:')===0){
+        const m=/^data:([^;,]+)?(;base64)?,(.*)$/s.exec(VISOR_ACTUAL.url);
+        if(m){
+          const tipo=m[1]||'application/octet-stream';
+          if(m[2]){const bin=atob(m[3]);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);blob=new Blob([arr],{type:tipo})}
+          else blob=new Blob([decodeURIComponent(m[3])],{type:tipo});
+        }
+      }
+      if(!blob){const resp=await fetch(VISOR_ACTUAL.url);blob=await resp.blob()}
+      const nombre=VISOR_ACTUAL.nombreArchivo||'documento.pdf';
+      const file=new File([blob],nombre,{type:blob.type||'application/pdf'});
+      if(await compartirArchivo(file,VISOR_ACTUAL.titulo,''))return;
+    }catch(e){}
     window.open(VISOR_ACTUAL.url,'_blank','noopener');return;
   }
   const file=new File([VISOR_ACTUAL.htmlDoc],VISOR_ACTUAL.nombreArchivo,{type:'text/html'});
-  if(navigator.share){
-    try{
-      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:VISOR_ACTUAL.titulo,files:[file]});toast('Compartido ✓');return}
-      await navigator.share({title:VISOR_ACTUAL.titulo,text:VISOR_ACTUAL.titulo});toast('Compartido ✓');return;
-    }catch(e){if(e&&e.name==='AbortError')return}
-  }
-  const blob=new Blob([VISOR_ACTUAL.htmlDoc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=VISOR_ACTUAL.nombreArchivo;document.body.appendChild(a);a.click();document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Documento descargado ✓');
+  await compartirArchivo(file,VISOR_ACTUAL.titulo,'');
 }
 function vistaPreviaParte(id){
   const p=D.partes.find(x=>x.id===id);if(!p)return;
@@ -3484,9 +3775,9 @@ function badgeEstadoFactura(f){
 function construirHtmlFacturaImprimible(f){
   const lineas=(f.lineas||[]).map(l=>'<tr><td>'+hh(l.concepto||'-')+'</td><td class="num">'+(+l.unidades||1)+'</td><td class="num">'+fmtE(l.precio||0)+'</td><td class="num">'+fmtE((+l.unidades||1)*(+l.precio||0))+'</td></tr>').join('');
   const base=+f.base||0,desc=+f.descuento||0,iva=+f.iva||0,ret=+f.retencion||0,total=+f.total||0;
-  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Factura '+hh(f.numero)+'</title><style>'+
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Factura '+hh(f.numero)+'</title><style>'+
     '*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#161d26;background:#eef2f6;font-size:11px;line-height:1.35}'+
-    '.sheet{width:210mm;min-height:297mm;margin:0 auto;padding:10mm 12mm;background:#fff;display:flex;flex-direction:column;justify-content:space-between}'+
+    '.sheet{width:100%;max-width:210mm;min-height:297mm;margin:0 auto;padding:10mm 12mm;background:#fff;display:flex;flex-direction:column;justify-content:space-between}'+
     '.hdr{display:grid;grid-template-columns:1.4fr 0.9fr;gap:12px;border-bottom:2px solid #283342;padding-bottom:9px}'+
     '.my-info h1{font-size:15px;color:#1b365d;margin-bottom:3px}.my-info p{font-size:10.5px;margin-bottom:2px}'+
     '.meta-box{border:1.5px solid #283342;background:#f3f6f9;padding:8px 10px}.meta-box .t{font-size:13px;font-weight:700;color:#1b365d;border-bottom:1px solid #cbd5e1;padding-bottom:3px;margin-bottom:4px;text-transform:uppercase}'+
@@ -3497,7 +3788,7 @@ function construirHtmlFacturaImprimible(f){
     '.tot-wrap{display:flex;justify-content:flex-end;margin-top:10px}.tot-tbl{width:265px;border:1.5px solid #283342}.tot-tbl tr.grand td{background:#f3f6f9;font-weight:700;font-size:12px;color:#1b365d;border-top:1.5px solid #283342}'+
     '@page{size:A4 portrait;margin:10mm 12mm}@media print{body{background:#fff}.no-print{display:none!important}.sheet{width:100%;min-height:calc(297mm - 20mm);margin:0;padding:0}}'+
     '</style></head><body>'+
-    '<div class="no-print" style="width:210mm;margin:10px auto;display:flex;justify-content:space-between"><button onclick="window.print()" style="padding:8px 16px;font-size:13px;font-weight:700;background:#1b365d;color:#fff;border:0;border-radius:5px;cursor:pointer">🖨️ Imprimir / Guardar PDF</button></div>'+
+    '<div class="no-print" style="width:100%;max-width:210mm;margin:10px auto;display:flex;justify-content:space-between"><button onclick="window.print()" style="padding:8px 16px;font-size:13px;font-weight:700;background:#1b365d;color:#fff;border:0;border-radius:5px;cursor:pointer">🖨️ Imprimir / Guardar PDF</button></div>'+
     '<div class="sheet"><div><header class="hdr"><div class="my-info"><h1>'+hh(f.proveedor||D.perfil.emp||D.perfil.nom||'Mi Empresa')+'</h1>'+(D.perfil.cif?'<p><b>CIF:</b> '+hh(D.perfil.cif)+'</p>':'')+(D.perfil.dir?'<p>'+hh(D.perfil.dir)+'</p>':'')+(D.perfil.tel?'<p><b>Tel.:</b> '+hh(D.perfil.tel)+'</p>':'')+(D.perfil.mail?'<p>'+hh(D.perfil.mail)+'</p>':'')+'</div><div class="meta-box"><div class="t">Factura</div><div class="r"><b>Número:</b><span>'+hh(f.numero)+'</span></div><div class="r"><b>Fecha emisión:</b><span>'+fdl(f.fecha)+'</span></div>'+(f.fechaVencimiento?'<div class="r"><b>Vencimiento:</b><span>'+fdl(f.fechaVencimiento)+'</span></div>':'')+'<div class="r"><b>Estado:</b><span>'+hh(estadoFactura(f))+'</span></div></div></header>'+
     '<section class="cli-box"><div><b>Cliente:</b> '+hh(f.cliente||'-')+'</div><div><b>Obra:</b> '+hh(f.obra||'-')+'</div><div><b>Forma de pago:</b> '+hh(f.formaPago||'-')+'</div><div><b>Concepto:</b> '+hh(f.concepto||'-')+'</div></section>'+
     '<section class="box"><div class="box-h">Conceptos</div><table><thead><tr><th>Concepto</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Importe</th></tr></thead><tbody>'+(lineas||'<tr><td>'+hh(f.concepto||'Servicio / material')+'</td><td class="num">1</td><td class="num">'+fmtE(base)+'</td><td class="num">'+fmtE(base)+'</td></tr>')+'</tbody></table></section></div>'+
@@ -3508,33 +3799,53 @@ function construirHtmlFacturaImprimible(f){
 function inicialesDe(n){const p=String(n||'').trim().split(/\s+/);return (((p[0]||'')[0]||'?')+((p[1]||'')[0]||'')).toUpperCase()}
 
 /* ---------- Tarjetas de acceso estilo ID + QR (v25.7) ---------- */
-const MAQUINAS_LISTA=['Radial','Taladro','Herramientas','Otra maquinaria'];
-const MAQUINAS_ICONOS={'Radial':'🪚','Taladro':'🔩','Herramientas':'🔧','Otra maquinaria':'🧰'};
+const MAQUINAS_LISTA=['Radial','Taladro','Herramientas','Plataforma elevadora','Carretilla elevadora','Grúa','Hormigonera','Compresor','Generador','Soldadora','Otra maquinaria'];
+const MAQUINAS_ICONOS={'Radial':'🪚','Taladro':'🔩','Herramientas':'🔧','Plataforma elevadora':'🛗','Carretilla elevadora':'🚜','Grúa':'🏗️','Hormigonera':'🌀','Compresor':'💨','Generador':'⚡','Soldadora':'🔥','Otra maquinaria':'🧰'};
 function qrSvgTexto(texto){try{if(typeof window.qrcode!=='function')return '';const qr=qrcode(0,'M');qr.addData(texto);qr.make();return qr.createSvgTag(4,2)}catch(e){return ''}}
 function qrHtml(texto){const svg=qrSvgTexto(texto);if(svg)return '<div class="idcard-qr qr-ok">'+svg+'</div>';return '<div class="idcard-qr idcard-qr-fallo qr-pendiente">QR<br><small>sin conexión</small></div>'}
-function idcardCabeceraHtml(){const emp=D.perfil.emp||D.perfil.nom||'Mi empresa';const logo=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Logo">':'<span>⚡</span>';return '<div class="idcard-head"><div class="idcard-logo">'+logo+'</div><div class="idcard-emp">'+hh(emp)+'</div></div>'}
+function marcaAguaHtml(){const l=D.perfil&&D.perfil.logo;return l?'<img class="idcard-wm" src="'+ha(l)+'" alt="" aria-hidden="true">':''}
+function idcardCabeceraHtml(){const emp=D.perfil.emp||D.perfil.nom||'Mi empresa';const logo=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Logo">':'<span>⚡</span>';return marcaAguaHtml()+'<div class="idcard-head"><div class="idcard-logo">'+logo+'</div><div class="idcard-emp">'+hh(emp)+'</div></div>'}
 function obraRefLinea(o){if(!o)return '';return [o.codigo||'',(o.ciudad||'').toUpperCase(),o.titulo||''].filter(Boolean).join(' - ')}
 function primeraObraDeTrabajador(tr){const ids=tr.obrasIds||[];for(const oid of ids){const ob=D.obras.find(o=>o.id===oid);if(ob)return ob}return null}
-function insigniasTrabajadorHtml(tr){
-  const maq=Array.isArray(tr.maquinas)?tr.maquinas:[];
-  const oficios='<span class="idcard-badge gris"><span class="ic">👷</span><span>'+hh(tr.oficios||'Oficios')+'</span></span>';
-  const art19=tr.art19?'<span class="idcard-badge rosa"><span class="ic">Art.19</span><span>LPRL</span></span>':'<span class="idcard-badge gris"><span class="ic">✕</span><span>Sin Art.19</span></span>';
-  const maqHtml=maq.length?maq.map(m=>'<span class="idcard-badge azul"><span class="ic">'+(MAQUINAS_ICONOS[m]||'🧰')+'</span><span>'+hh(m)+'</span></span>').join(''):'<span class="idcard-badge gris"><span class="ic">—</span><span>Sin máquinas</span></span>';
-  return '<div class="idcard-badges"><div class="idcard-grupo"><span class="idcard-grupo-lbl">Oficios</span>'+oficios+art19+'</div><div class="idcard-grupo"><span class="idcard-grupo-lbl">Máquinas</span>'+maqHtml+'</div></div>';
+function datosMaquinasPersona(maquinas,maquinasMano){
+  const a=Array.isArray(maquinas)?maquinas.map(x=>({n:x,i:MAQUINAS_ICONOS[x]||'🧰'})):[];
+  const b=Array.isArray(maquinasMano)?maquinasMano.filter(y=>y&&y.nombre).map(y=>({n:y.nombre,i:y.icono||'⚙️'})):[];
+  return a.concat(b);
 }
-function qrTextoTrabajador(tr){const ob=primeraObraDeTrabajador(tr);return ['FICHA TRABAJADOR — '+(D.perfil.emp||D.perfil.nom||''),'Nombre: '+tr.nombre,'DNI: '+(tr.dni||'-'),'Tel: '+(tr.tel||'-'),'Categoría: '+(tr.categoria||tr.rol||'-'),'Especialidad: '+(tr.especialidad||'-'),'Oficios: '+(tr.oficios||'-'),'Art. 19 LPRL: '+(tr.art19?'Sí':'No'),'Máquinas: '+((tr.maquinas||[]).join(', ')||'Ninguna'),'Obra: '+(ob?ob.titulo:'Sin obra asignada'),'Contrata: '+(ob&&ob.empresaContrata?ob.empresaContrata:'-')].join('\n')}
+function tarjetaPersonaHtml(p,grande){
+  const foto=p.foto?'<img class="idcard-foto" src="'+ha(p.foto)+'" alt="Foto">':'<div class="idcard-foto-ph">👤</div>';
+  const oficios='<span class="idcard-chip gris">👷 '+hh(p.oficios||'Oficios')+'</span>';
+  const art19=p.art19?'<span class="idcard-chip rosa">Art.19 LPRL</span>':'<span class="idcard-chip gris">✕ Sin Art.19</span>';
+  const maq=(p.maquinas||[]).length?p.maquinas.map(m=>'<span class="idcard-chip azul"><span class="ic">'+(m.i||'🧰')+'</span><span>'+hh(m.n)+'</span></span>').join(''):'<span class="idcard-chip gris">— Sin máquinas</span>';
+  return '<div class="idcard'+(grande?' grande':'')+'">'+idcardCabeceraHtml()+
+  '<div class="idcard-ref">'+hh(p.ref)+'</div>'+(p.contra?'<div class="idcard-contra">Contrata: <b>'+hh(p.contra)+'</b></div>':'')+
+  '<div class="idcard-nombre"><span class="n">'+hh(p.nombre)+'</span><span class="dni">'+hh(p.dni||'')+'</span></div>'+
+  '<div class="idcard-cat">'+hh(p.categoria||'Sin categoría')+'</div>'+
+  '<div class="idcard-body"><div class="idcard-col-izq">'+foto+qrHtml(p.qr)+'</div><div class="idcard-badges"><div class="idcard-grupo"><span class="idcard-grupo-lbl">Oficios</span>'+oficios+art19+'</div></div></div>'+
+  '<div class="idcard-maquinas"><span class="idcard-maquinas-lbl">Máquinas autorizadas</span><div class="idcard-chips">'+maq+'</div></div>'+
+  '<div class="idcard-pie"><span>'+(p.tel?'📱 <b>'+hh(p.tel)+'</b>':'')+(p.email?' · ✉️ '+hh(p.email):'')+'</span><span class="idcard-chev">▼</span></div></div>';
+}
+function codificarDatosTarjeta(obj){try{const json=JSON.stringify(obj);const b64=btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return b64}catch(e){return ''}}
+function enlaceTarjetaQR(datos){const base=(D.perfil&&D.perfil.urlTarjetas||'').trim();if(!base)return '';const cod=codificarDatosTarjeta(datos);if(!cod)return '';const url=base+'#d='+cod;if(url.length>1500)return '';return url}
+function datosTarjetaTrabajador(tr){const ob=primeraObraDeTrabajador(tr);return {v:1,t:'tr',n:tr.nombre||'',d:tr.dni||'',tel:tr.tel||'',e:tr.email||'',c:tr.categoria||tr.rol||'',o:tr.oficios||'',a:tr.art19?1:0,m:[...(tr.maquinas||[]).map(x=>({n:x,i:MAQUINAS_ICONOS[x]||'🧰'})),...(Array.isArray(tr.maquinasMano)?tr.maquinasMano.filter(y=>y&&y.nombre).map(y=>({n:y.nombre,i:y.icono||'⚙️'})):[])],ob:ob?obraRefLinea(ob):'',co:(ob&&ob.empresaContrata)||'',em:D.perfil.emp||D.perfil.nom||''}}
+function qrTextoTrabajador(tr){const enlace=enlaceTarjetaQR(datosTarjetaTrabajador(tr));if(enlace)return enlace;const ob=primeraObraDeTrabajador(tr);return ['FICHA TRABAJADOR — '+(D.perfil.emp||D.perfil.nom||''),'Nombre: '+tr.nombre,'DNI: '+(tr.dni||'-'),'Tel: '+(tr.tel||'-'),'Categoría: '+(tr.categoria||tr.rol||'-'),'Especialidad: '+(tr.especialidad||'-'),'Oficios: '+(tr.oficios||'-'),'Art. 19 LPRL: '+(tr.art19?'Sí':'No'),'Máquinas: '+([...(tr.maquinas||[]),...(Array.isArray(tr.maquinasMano)?tr.maquinasMano.map(m=>m.nombre||'').filter(Boolean):[])].join(', ')||'Ninguna'),'Obra: '+(ob?ob.titulo:'Sin obra asignada'),'Contrata: '+(ob&&ob.empresaContrata?ob.empresaContrata:'-')].join('\n')}
 function tarjetaTrabajadorHtml(tr,grande){
   const ob=primeraObraDeTrabajador(tr);
-  const ref=ob?obraRefLinea(ob):'SIN OBRA ASIGNADA';
-  const contra=ob&&ob.empresaContrata?'<div class="idcard-contra">Contrata: <b>'+hh(ob.empresaContrata)+'</b></div>':'';
-  const foto=tr.foto?'<img class="idcard-foto" src="'+ha(tr.foto)+'" alt="Foto">':'<div class="idcard-foto-ph">👤</div>';
-  return '<div class="idcard'+(grande?' grande':'')+'">'+idcardCabeceraHtml()+
-  '<div class="idcard-ref">'+hh(ref)+'</div>'+contra+
-  '<div class="idcard-nombre"><span class="n">'+hh(tr.nombre)+'</span><span class="dni">'+hh(tr.dni||'')+'</span></div>'+
-  '<div class="idcard-cat">'+hh(tr.categoria||tr.rol||'Sin categoría')+'</div>'+
-  '<div class="idcard-body">'+foto+insigniasTrabajadorHtml(tr)+qrHtml(qrTextoTrabajador(tr))+'</div>'+
-  '<div class="idcard-pie"><span>'+(tr.tel?'📱 <b>'+hh(tr.tel)+'</b>':'')+(tr.email?' · ✉️ '+hh(tr.email):'')+'</span><span class="idcard-chev">▼</span></div></div>';
+  return tarjetaPersonaHtml({ref:ob?obraRefLinea(ob):'SIN OBRA ASIGNADA',contra:(ob&&ob.empresaContrata)||'',nombre:tr.nombre,dni:tr.dni,categoria:tr.categoria||tr.rol,foto:tr.foto,oficios:tr.oficios,art19:tr.art19,maquinas:datosMaquinasPersona(tr.maquinas,tr.maquinasMano),tel:tr.tel,email:tr.email,qr:qrTextoTrabajador(tr)},grande);
 }
+function datosTarjetaResponsable(){const p=D.perfil;return {v:1,t:'rs',n:p.nom||'',d:p.dni||'',tel:p.tel||'',e:p.mail||'',c:p.categoria||'',o:p.oficios||'',a:p.art19?1:0,m:datosMaquinasPersona(p.maquinas,p.maquinasMano),ob:'RESPONSABLE',co:'',em:p.emp||p.nom||''}}
+function qrTextoResponsable(){const enlace=enlaceTarjetaQR(datosTarjetaResponsable());if(enlace)return enlace;const p=D.perfil;return ['FICHA RESPONSABLE — '+(p.emp||p.nom||''),'Nombre: '+(p.nom||''),'DNI: '+(p.dni||'-'),'Tel: '+(p.tel||'-'),'Categoría: '+(p.categoria||'-'),'Oficios: '+(p.oficios||'-'),'Art. 19 LPRL: '+(p.art19?'Sí':'No'),'Máquinas: '+(datosMaquinasPersona(p.maquinas,p.maquinasMano).map(m=>m.n).join(', ')||'Ninguna')].join('\n')}
+function tarjetaResponsableHtml(grande){const p=D.perfil;return tarjetaPersonaHtml({ref:'RESPONSABLE',contra:'',nombre:p.nom||'Responsable',dni:p.dni,categoria:p.categoria,foto:p.fotoPerfil||'',oficios:p.oficios,art19:p.art19,maquinas:datosMaquinasPersona(p.maquinas,p.maquinasMano),tel:p.tel,email:p.mail,qr:qrTextoResponsable()},grande)}
+function verTarjetaResponsableFull(){
+  window.__TARJETA_TEXTO=qrTextoResponsable();
+  window.__TARJETA_HTML=tarjetaResponsableHtml(true);
+  window.__TARJETA_TITULO='Mi tarjeta · '+(D.perfil.nom||'Responsable');
+  abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
+  '<div class="grid2" style="margin-top:12px"><button class="btn ok" onclick="compartirTarjeta(window.__TARJETA_TEXTO)">📤 Compartir tarjeta</button><button class="btn pri" onclick="imprimirTarjeta(window.__TARJETA_TITULO,window.__TARJETA_HTML)">🖨️ Imprimir / PDF</button></div>'+
+  '<div class="grid2"><button class="btn ghost" onclick="cerrarModalActual();pintaPerfilSeccion(\'datos\')">✏️ Editar mis datos</button><button class="btn ghost" onclick="cerrarModalActual()">‹ Cerrar</button></div>');
+}
+function imprimirTarjetaResponsable(){imprimirTarjeta('Mi tarjeta · '+(D.perfil.nom||'Responsable'),tarjetaResponsableHtml(true))}
+function compartirTarjetaResponsable(){compartirTarjeta(qrTextoResponsable())}
 function qrTextoHerramienta(h){return ['HERRAMIENTA — '+(D.perfil.emp||D.perfil.nom||''),'Nombre: '+h.nombre,'Tipo: '+(h.apartado||'General'),'Marca: '+(h.marca||'-'),'Modelo: '+(h.modelo||'-'),'Nº serie: '+(h.numSerie||'-'),'Estado: '+(h.estado||'Disponible'),'Obra: '+(h.obra||'Almacén'),'Responsable: '+(h.responsable||'-')].join('\n')}
 function tarjetaHerramientaHtml(h,grande){
   const foto=h.foto?'<img class="idcard-foto" src="'+ha(h.foto)+'" alt="Foto">':'<div class="idcard-foto-ph">🛠️</div>';
@@ -3550,7 +3861,7 @@ function tarjetaHerramientaHtml(h,grande){
   '<div class="idcard-ref">'+hh(ref)+'</div>'+
   '<div class="idcard-nombre"><span class="n">'+hh(h.nombre)+'</span><span class="dni" style="font-size:13px;color:'+col+'">● '+hh(h.estado||'Disponible')+'</span></div>'+
   '<div class="idcard-cat">'+hh(h.apartado||'General')+' · '+ (+h.cantidad||1) +' ud</div>'+
-  '<div class="idcard-body">'+foto+datos+qrHtml(qrTextoHerramienta(h))+'</div>'+
+  '<div class="idcard-body"><div class="idcard-col-izq">'+foto+qrHtml(qrTextoHerramienta(h))+'</div>'+datos+'</div>'+
   '<div class="idcard-pie"><span>'+(h.fechaAdquisicion?'Adquirida: <b>'+fdl(h.fechaAdquisicion)+'</b>':'')+'</span><span class="idcard-chev">▼</span></div></div>';
 }
 function qrTextoObra(o){return ['OBRA — '+(D.perfil.emp||D.perfil.nom||''),'Ref: '+obraRefLinea(o),'Cliente: '+(o.cliente||'-'),'Contrata: '+(o.empresaContrata||'-'),'Dirección: '+(o.dir||'-'),'Estado: '+(o.estado||'-'),'Responsable: '+(o.responsable||'-')].join('\n')}
@@ -3560,7 +3871,7 @@ function tarjetaObraHtml(o,grande){
   const col=o.estado==='En curso'?'#16a34a':o.estado==='Terminada'?'#0284c7':'#d97706';
   const datos='<div class="idcard-datos">'+
     '<div class="fila"><small>Cliente</small><b>'+hh(o.cliente||'—')+'</b></div>'+
-    '<div class="fila"><small>Dirección</small><b>'+hh(o.dir||'—')+'</b></div>'+
+    '<div class="fila"><small>📍</small><b class="largo">'+hh(o.dir||'—')+'</b></div>'+
     '<div class="fila"><small>Fechas</small><b>'+fdl(o.fecha)+(o.fechaFin?' → '+fdl(o.fechaFin):'')+'</b></div>'+
     '<div class="fila"><small>Responsable</small><b>'+hh(o.responsable||'—')+'</b></div>'+
     '<div class="fila"><small>Avance</small><b>'+med.avgPct+'%</b></div></div>';
@@ -3569,26 +3880,25 @@ function tarjetaObraHtml(o,grande){
   (o.empresaContrata?'<div class="idcard-contra">Contrata: <b>'+hh(o.empresaContrata)+'</b></div>':'')+
   '<div class="idcard-nombre"><span class="n">'+hh(o.titulo)+'</span><span class="dni" style="font-size:13px;color:'+col+'">● '+hh(o.estado||'En curso')+'</span></div>'+
   '<div class="idcard-cat">'+hh(o.apartado||'Obra')+(o.codigo?' · '+hh(o.codigo):'')+'</div>'+
-  '<div class="idcard-body">'+foto+datos+qrHtml(qrTextoObra(o))+'</div>'+
+  '<div class="idcard-body"><div class="idcard-col-izq">'+foto+qrHtml(qrTextoObra(o))+'</div>'+datos+'</div>'+
   '<div class="idcard-pie"><span>👷 '+(o.trabajadoresIds||[]).length+' trabajadores</span><span class="idcard-chev">▼</span></div></div>';
 }
 function qrTextoCliente(c){return ['CLIENTE','Nombre: '+c.nombre,'CIF: '+(c.cif||'-'),'Contacto: '+(c.contacto||'-'),'Tel: '+(c.tel||'-'),'Email: '+(c.email||'-'),'Dirección: '+(c.dir||'-')].join('\n')}
 function tarjetaClienteHtml(c,grande){
   const obs=obrasDeCliente(c),pts=partesDeCliente(c),facs=facturasDeCliente(c);
   const totalFac=facs.reduce((s,f)=>s+(+f.total||0),0);
-  const logo=c.logo?'<img class="idcard-foto" src="'+ha(c.logo)+'" alt="Logo">':'<div class="idcard-foto-ph">🏢</div>';
   const datos='<div class="idcard-datos">'+
     '<div class="fila"><small>Contacto</small><b>'+hh(c.contacto||'—')+'</b></div>'+
     '<div class="fila"><small>Teléfono</small><b>'+hh(c.tel||'—')+'</b></div>'+
     '<div class="fila"><small>Email</small><b>'+hh(c.email||'—')+'</b></div>'+
-    '<div class="fila"><small>Dirección</small><b>'+hh(c.dir||'—')+'</b></div>'+
-    '<div class="fila"><small>Obras / Partes</small><b>'+obs.length+' / '+pts.length+'</b></div>'+
+    '<div class="fila"><small>📍</small><b class="largo">'+hh(c.dir||'—')+'</b></div>'+
+    '<div class="fila fila-btn" onclick="window.verClienteFicha&&verClienteFicha(\''+ha(c.id)+'\')"><small>Obras / Partes</small><b>'+obs.length+' / '+pts.length+' ›</b></div>'+
     '<div class="fila"><small>Facturado</small><b>'+fmtE(totalFac)+'</b></div></div>';
-  return '<div class="idcard'+(grande?' grande':'')+'">'+
+  return '<div class="idcard'+(grande?' grande':'')+'">'+marcaAguaHtml()+
   '<div class="idcard-head"><div class="idcard-logo">'+(c.logo?'<img src="'+ha(c.logo)+'" alt="Logo">':'<span>🏢</span>')+'</div><div class="idcard-emp">'+hh(c.nombre)+'</div></div>'+
   '<div class="idcard-ref">'+hh([c.cif||'',c.apartado||'General'].filter(Boolean).join(' · '))+'</div>'+
   '<div class="idcard-cat">'+hh(c.contacto||'Sin contacto')+'</div>'+
-  '<div class="idcard-body">'+logo+datos+qrHtml(qrTextoCliente(c))+'</div>'+
+  '<div class="idcard-body"><div class="idcard-col-izq">'+qrHtml(qrTextoCliente(c))+'</div>'+datos+'</div>'+
   '<div class="idcard-pie"><span>'+hh(obs.length)+' obras · '+hh(pts.length)+' partes</span></div></div>';
 }
 function qrTextoPartida(pt){const av=calcAvancePartida(pt);return ['PARTIDA — '+(D.perfil.emp||D.perfil.nom||''),'Partida: '+pt.nombre,'Obra: '+(pt.obra||'-'),'Avance: '+av.pct.toFixed(0)+'%','Estado: '+estadoPartida(pt),'Falta: '+faltaPartida(pt)].join('\n')}
@@ -3606,7 +3916,7 @@ function tarjetaPartidaHtml(pt,grande){
   '<div class="idcard-ref">'+hh(ref)+'</div>'+
   '<div class="idcard-nombre"><span class="n">'+hh(pt.nombre)+'</span><span class="dni" style="font-size:13px;color:'+col+'">● '+hh(est)+' · '+av.pct.toFixed(0)+'%</span></div>'+
   '<div class="idcard-cat">'+hh(pt.tipo||'')+'</div>'+
-  '<div class="idcard-body"><div class="idcard-foto-ph" style="font-size:26px;font-weight:800;color:#0f172a">'+av.pct.toFixed(0)+'%</div>'+datos+qrHtml(qrTextoPartida(pt))+'</div>'+
+  '<div class="idcard-body"><div class="idcard-col-izq"><div class="idcard-foto-ph" style="font-size:26px;font-weight:800;color:#0f172a">'+av.pct.toFixed(0)+'%</div>'+qrHtml(qrTextoPartida(pt))+'</div>'+datos+'</div>'+
   '<div class="idcard-pie"><span style="display:inline-block;width:130px;height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden;vertical-align:middle"><span style="display:block;height:100%;background:'+av.color+';width:'+av.pct.toFixed(1)+'%"></span></span><span>'+hh(faltaPartida(pt))+'</span></div></div>';
 }
 function qrTextoGasto(g){return ['GASTO — '+(D.perfil.emp||D.perfil.nom||''),'Concepto: '+g.concepto,'Fecha: '+fdl(g.fecha),'Importe: '+fmtE(g.importe),'Categoría: '+(g.categoria||'General'),'Obra: '+(g.obra||'-'),'Proveedor: '+(g.proveedor||'-'),'Pago: '+(g.formaPago||'Efectivo')].join('\n')}
@@ -3617,22 +3927,54 @@ function tarjetaGastoHtml(g,grande){
     '<div class="fila"><small>Proveedor</small><b>'+hh(g.proveedor||'—')+'</b></div>'+
     '<div class="fila"><small>Pago</small><b>'+hh(g.formaPago||'Efectivo')+'</b></div>'+
     '<div class="fila"><small>Tipo</small><b>'+hh(g.tipo||'')+(+g.km?' · '+g.km+' km':'')+'</b></div>'+
-    (g.nota?'<div class="fila"><small>Nota</small><b>'+hh(g.nota)+'</b></div>':'')+'</div>';
+    (g.nota?'<div class="fila"><small>Nota</small><b class="largo">'+hh(g.nota)+'</b></div>':'')+'</div>';
   return '<div class="idcard'+(grande?' grande':'')+'">'+idcardCabeceraHtml()+
   '<div class="idcard-ref">'+fdl(g.fecha)+' · '+hh(g.categoria||'General')+'</div>'+
   '<div class="idcard-nombre"><span class="n">'+hh(g.concepto)+'</span><span class="dni">'+fmtE(g.importe)+'</span></div>'+
   '<div class="idcard-cat">'+hh(g.categoria||'General')+'</div>'+
-  '<div class="idcard-body">'+foto+datos+qrHtml(qrTextoGasto(g))+'</div></div>';
+  '<div class="idcard-body"><div class="idcard-col-izq">'+foto+qrHtml(qrTextoGasto(g))+'</div>'+datos+'</div></div>';
 }
-function compartirTarjeta(texto){
+async function compartirArchivo(file,titulo,texto){
+  if(!file)return false;
+  if(navigator.share){
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({title:titulo||file.name,text:texto||'',files:[file]});
+        toast('Compartido ✓');return true;
+      }
+    }catch(e){if(e&&e.name==='AbortError')return true}
+  }
+  try{
+    const url=URL.createObjectURL(file),w=window.open(url,'_blank','noopener');
+    if(w){toast('Se abrió el archivo: usa Compartir → Guardar en archivos');setTimeout(()=>URL.revokeObjectURL(url),60000);return true}
+    URL.revokeObjectURL(url);
+  }catch(e){}
+  try{
+    const url=URL.createObjectURL(file),a=document.createElement('a');
+    a.href=url;a.download=file.name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Archivo descargado ✓');return true;
+  }catch(e){toast('No se pudo guardar el archivo');return false}
+}
+async function compartirTarjeta(texto){
+  const cardHtml=window.__TARJETA_HTML||'';
+  const titulo=window.__TARJETA_TITULO||'Tarjeta';
+  if(cardHtml){
+    const doc=construirHtmlTarjetaImprimible(cardHtml,titulo);
+    const nombre=(titulo||'tarjeta').replace(/[^\w\-]+/g,'_')+'.html';
+    const file=new File([doc],nombre,{type:'text/html'});
+    if(await compartirArchivo(file,titulo,texto||''))return;
+  }
   if(!texto)return;
-  if(navigator.share){navigator.share({text:texto}).catch(()=>{})}
+  if(navigator.share){try{await navigator.share({text:texto})}catch(e){}}
   else compartirWhatsApp(texto);
 }
+function construirHtmlTarjetaImprimible(cardHtml,titulo){
+  const css='<style>body{font-family:Arial,sans-serif;background:#fff;color:#0f172a;padding:16px}.idcard{background:#fff;color:#0f172a;border-radius:14px;overflow:hidden;position:relative;border-top:5px solid #0f172a;border-bottom:5px solid #0f172a;max-width:100%;margin:0 auto}.idcard-head{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}.idcard-logo{width:46px;height:46px;flex:none}.idcard-logo img{width:100%;height:100%;object-fit:contain}.idcard-emp{font-size:16px;font-weight:800;text-transform:uppercase}.idcard-ref{padding:2px 14px 8px;font-size:12px;font-weight:700;text-transform:uppercase;border-bottom:1px solid #e2e8f0}.idcard-contra{padding:8px 14px 0;font-size:12px}.idcard-nombre{display:flex;justify-content:space-between;gap:10px;padding:8px 14px 0}.idcard-nombre .n{font-size:20px;font-weight:800}.idcard-nombre .dni{font-size:16px;font-weight:800;white-space:nowrap}.idcard-cat{padding:2px 14px 10px;font-size:12px;font-weight:700;text-transform:uppercase}.idcard-body{display:grid;grid-template-columns:80px 1fr;gap:10px;padding:4px 12px 12px}.idcard-col-izq{display:flex;flex-direction:column;gap:8px}.idcard-foto,.idcard-foto-ph{width:80px;height:96px;object-fit:cover;border-radius:6px;background:#e2e8f0}.idcard-badges{display:flex;flex-direction:column;gap:6px}.idcard-grupo{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.idcard-grupo-lbl{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5px;font-weight:800;color:#64748b}.idcard-badge{width:48px;height:48px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;color:#fff;text-align:center}.idcard-badge.gris{background:#94a3b8}.idcard-badge.rosa{background:#e11d48}.idcard-badge.azul{background:#93c5fd;color:#0f172a}.idcard-qr{width:80px;height:80px}.idcard-qr svg{width:100%;height:100%}.idcard-qr-fallo{width:80px;height:80px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;color:#64748b}.idcard-datos{font-size:12.5px;line-height:1.55}.idcard-datos .fila{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #e2e8f0}.idcard-datos .fila b{white-space:nowrap;font-size:12px;overflow:hidden;text-overflow:ellipsis}.idcard-datos .fila b.largo{font-size:11px}.idcard-pie{padding:0 14px 12px;font-size:12px}.no-print{display:flex;gap:10px;margin-bottom:14px}@media print{.no-print{display:none}}.idcard-wm{position:absolute;left:50%;top:50%;width:72%;max-width:300px;transform:translate(-50%,-50%);opacity:.08;pointer-events:none;z-index:0;object-fit:contain}.idcard-head,.idcard-ref,.idcard-contra,.idcard-nombre,.idcard-cat,.idcard-body,.idcard-maquinas,.idcard-pie{position:relative;z-index:1}.idcard.grande .idcard-body{grid-template-columns:100px 1fr}.idcard.grande .idcard-foto,.idcard.grande .idcard-foto-ph{width:100px;height:120px}.idcard.grande .idcard-qr,.idcard.grande .idcard-qr-fallo{width:120px;height:120px}.idcard-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1.3;color:#fff;background:#2563eb;max-width:100%;text-align:left}.idcard-chip .ic{font-size:15px;flex:none;line-height:1}.idcard-chip.gris{background:#94a3b8}.idcard-chip.rosa{background:#e11d48}.idcard-chip.azul{background:#93c5fd;color:#0f172a}.idcard-maquinas{padding:2px 12px 10px;position:relative;z-index:1}.idcard-maquinas-lbl{display:block;font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}.idcard-chips{display:flex;flex-wrap:wrap;gap:6px}</style>';
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+hh(titulo)+'</title>'+css+'<style>@page{size:A4 portrait;margin:10mm 12mm}@media print{body{background:#fff}.no-print{display:none!important}.sheet{width:100%;margin:0;padding:0}}</style></head><body><div class="no-print" style="width:100%;max-width:210mm;margin:10px auto;display:flex;justify-content:space-between;gap:8px"><button onclick="window.print()" style="padding:10px 16px;font-size:14px;font-weight:700;background:#1d4ed8;color:#fff;border:0;border-radius:6px;cursor:pointer">🖨️ Imprimir / Guardar como PDF</button></div><div class="sheet" style="width:100%;max-width:210mm;margin:0 auto;padding:10mm 12mm;background:#fff">'+cardHtml+'</div></body></html>';
+}
 function imprimirTarjeta(titulo,cardHtml){
-  const css='<style>body{font-family:Arial,sans-serif;background:#fff;color:#0f172a;padding:16px}.idcard{background:#fff;color:#0f172a;border-radius:14px;overflow:hidden;border-top:5px solid #0f172a;border-bottom:5px solid #0f172a;max-width:520px;margin:0 auto}.idcard-head{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}.idcard-logo{width:46px;height:46px;flex:none}.idcard-logo img{width:100%;height:100%;object-fit:contain}.idcard-emp{font-size:16px;font-weight:800;text-transform:uppercase}.idcard-ref{padding:2px 14px 8px;font-size:12px;font-weight:700;text-transform:uppercase;border-bottom:1px solid #e2e8f0}.idcard-contra{padding:8px 14px 0;font-size:12px}.idcard-nombre{display:flex;justify-content:space-between;gap:10px;padding:8px 14px 0}.idcard-nombre .n{font-size:20px;font-weight:800}.idcard-nombre .dni{font-size:16px;font-weight:800;white-space:nowrap}.idcard-cat{padding:2px 14px 10px;font-size:12px;font-weight:700;text-transform:uppercase}.idcard-body{display:grid;grid-template-columns:96px 1fr 104px;gap:10px;padding:4px 14px 14px}.idcard-foto,.idcard-foto-ph{width:96px;height:112px;object-fit:cover;border-radius:6px;background:#e2e8f0}.idcard-badges{display:flex;flex-direction:column;gap:6px}.idcard-grupo{display:flex;align-items:center;gap:4px}.idcard-grupo-lbl{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5px;font-weight:800;color:#64748b}.idcard-badge{width:48px;height:48px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;color:#fff;text-align:center}.idcard-badge.gris{background:#94a3b8}.idcard-badge.rosa{background:#e11d48}.idcard-badge.azul{background:#93c5fd;color:#0f172a}.idcard-qr{width:104px;height:104px}.idcard-qr svg{width:100%;height:100%}.idcard-qr-fallo{width:104px;height:104px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;color:#64748b}.idcard-datos{font-size:12.5px;line-height:1.55}.idcard-datos .fila{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #e2e8f0}.idcard-pie{padding:0 14px 12px;font-size:12px}.no-print{display:flex;gap:10px;margin-bottom:14px}@media print{.no-print{display:none}}</style>';
-  const doc='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>'+hh(titulo)+'</title>'+css+'</head><body><div class="no-print"><button onclick="history.back()" style="padding:8px 14px;font-weight:700;cursor:pointer">‹ Atrás</button><button onclick="window.print()" style="padding:8px 16px;font-weight:700;background:#1d4ed8;color:#fff;border:0;border-radius:6px;cursor:pointer">🖨️ Guardar como PDF / Imprimir</button></div>'+cardHtml+'</body></html>';
-  abrirModalConAtras(titulo,'<div class="card"><iframe srcdoc="'+ha(doc)+'" style="width:100%;height:72vh;border:0;border-radius:12px;background:#fff"></iframe></div>');
+  const doc=construirHtmlTarjetaImprimible(cardHtml,titulo);
+  abrirVisorDocumento(titulo,doc,(titulo||'tarjeta').replace(/[^\w\-]+/g,'_')+'.html','');
 }
 function verTarjetaTrabajadorFull(id){
   const tr=D.trabajadores.find(x=>x.id===id);if(!tr)return;
@@ -3681,6 +4023,74 @@ function verTarjetaPartidaFull(id){
 }
 
 function grupoHtml(titulo,sub,inner){return '<div class="grupo-titulo">'+titulo+'</div>'+(sub?'<div class="grupo-sub">'+sub+'</div>':'')+'<div class="cards-grid">'+inner+'</div>'}
+/* ---- Carrusel de tarjetas (partes, trabajadores, herramientas, obras, clientes, partidas, gastos) ----
+   Pista con scroll-snap: se desliza con el dedo; la tarjeta del centro queda
+   recta y grande y las vecinas giran un poco (coverflow). Puntos y flechas
+   para pasar de una a otra; al llegar a la última se vuelve a la primera. */
+function idSeguroCarrusel(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'car'}
+function carruselHtml(id,items){
+  if(!items||!items.length)return '';
+  const cid=idSeguroCarrusel(id);
+  return '<div class="carrusel" id="car-'+cid+'">'
+  +'<div class="carrusel-pista" id="carPista-'+cid+'" onscroll="actualizarCarrusel(\''+cid+'\')">'
+  +items.map(x=>'<div class="carrusel-item">'+x+'</div>').join('')
+  +'</div>'
+  +'<div class="carrusel-nav"><button type="button" class="carrusel-flecha" onclick="moverCarrusel(\''+cid+'\',-1)" aria-label="Anterior">\u2039</button>'
+  +'<div class="carrusel-puntos" id="carPuntos-'+cid+'">'
+  +items.map((_,i)=>'<button type="button"'+(i===0?' class="on"':'')+' onclick="irACarrusel(\''+cid+'\','+i+')" aria-label="Tarjeta '+(i+1)+' de '+items.length+'"></button>').join('')
+  +'</div>'
+  +'<button type="button" class="carrusel-flecha" onclick="moverCarrusel(\''+cid+'\',1)" aria-label="Siguiente">\u203a</button></div>'
+  +'</div>';
+}
+function grupoCarruselHtml(titulo,sub,items,id){
+  return '<div class="grupo-titulo">'+titulo+'</div>'+(sub?'<div class="grupo-sub">'+sub+'</div>':'')+carruselHtml(id||titulo,items);
+}
+function anchoItemCarrusel(t){const it=t.querySelector('.carrusel-item');return it?(it.getBoundingClientRect().width||300):300}
+function centrarCarrusel(id,i){
+  const t=$('carPista-'+id);if(!t)return;
+  const items=t.querySelectorAll('.carrusel-item');if(!items.length)return;
+  const n=items.length;i=((i%n)+n)%n;
+  const w=anchoItemCarrusel(t);
+  const objetivo=Math.max(0,i*(w+12)+w/2-t.clientWidth/2);
+  if(typeof t.scrollTo==='function')t.scrollTo({left:objetivo,behavior:'smooth'});else t.scrollLeft=objetivo;
+  setTimeout(()=>actualizarCarrusel(id),380);
+}
+function irACarrusel(id,i){centrarCarrusel(id,i)}
+function moverCarrusel(id,dir){
+  const t=$('carPista-'+id);if(!t)return;
+  const items=t.querySelectorAll('.carrusel-item');if(!items.length)return;
+  const cx=t.getBoundingClientRect().left+t.clientWidth/2;let act=0,mejor=1e9;
+  items.forEach((it,i)=>{const r=it.getBoundingClientRect();const d=Math.abs(r.left+r.width/2-cx);if(d<mejor){mejor=d;act=i}});
+  centrarCarrusel(id,act+dir);
+}
+function actualizarCarrusel(id){
+  const t=$('carPista-'+id);if(!t)return;
+  const items=t.querySelectorAll('.carrusel-item');if(!items.length)return;
+  const r=t.getBoundingClientRect(),cx=r.left+r.width/2;
+  let act=0,mejor=1e9;
+  items.forEach((it,i)=>{
+    const b=it.getBoundingClientRect();
+    const d=(b.left+b.width/2-cx)/Math.max(1,r.width/2);
+    const ad=Math.abs(d);
+    if(ad<mejor){mejor=ad;act=i}
+    const rot=Math.max(-10,Math.min(10,-d*10));
+    const sc=1-Math.min(.08,ad*.08);
+    it.style.transform='perspective(900px) rotateY('+rot.toFixed(1)+'deg) scale('+sc.toFixed(3)+')';
+    it.style.opacity=ad>1.4?'.5':'1';
+  });
+  const pts=document.querySelectorAll('#carPuntos-'+id+' button');
+  pts.forEach((b,i)=>b.classList.toggle('on',i===act));
+}
+function inicializarCarruseles(){
+  document.querySelectorAll('.carrusel-pista').forEach(t=>{
+    const id=t.id.replace('carPista-','');
+    const items=t.querySelectorAll('.carrusel-item');
+    if(!items.length)return;
+    const w=anchoItemCarrusel(t);
+    t.scrollLeft=Math.max(0,w/2-t.clientWidth/2);
+    actualizarCarrusel(id);
+  });
+}
 function obrasDeCliente(c){return D.obras.filter(o=>o.clienteId===c.id||(o.cliente&&o.cliente.toLowerCase()===c.nombre.toLowerCase()))}
 function partesDeCliente(c){return D.partes.filter(p=>p.clienteId===c.id||(p.cliente&&p.cliente.toLowerCase()===c.nombre.toLowerCase()))}
 function facturasDeCliente(c){return D.facturas.filter(f=>(f.cliente||'').toLowerCase()===c.nombre.toLowerCase())}
@@ -3699,10 +4109,10 @@ function renderGruposClientes(filtrados){
     '<div class="ent-actions" style="margin-top:8px"><button class="view-btn" onclick="verTarjetaClienteFull(\''+ha(c.id)+'\')">🪪 Tarjeta</button><button class="view-btn" onclick="verClienteFicha(\''+ha(c.id)+'\')">Ficha</button><button class="edit-btn" onclick="editarCliente(\''+ha(c.id)+'\')">Editar</button><button class="del" onclick="delCliente(\''+ha(c.id)+'\')">✕</button></div></div>';
   };
   let h='';
-  if(conObras.length)h+=grupoHtml('🟢 Con obras en curso ('+conObras.length+')','Clientes activos ahora mismo',conObras.map(card).join(''));
-  if(nuevos.length)h+=grupoHtml('🆕 Clientes nuevos ('+nuevos.length+')','Sin obras ni partes todavía',nuevos.map(card).join(''));
-  if(sinObras.length)h+=grupoHtml('⚪ Sin obras en curso ('+sinObras.length+')','Con actividad anterior o sin obras',sinObras.map(card).join(''));
-  return h||'<div class="sub">Sin clientes.</div>';
+  if(conObras.length)h+=grupoCarruselHtml('🟢 Con obras en curso ('+conObras.length+')','Clientes activos ahora mismo',conObras.map(card),'cli-conobras');
+  if(nuevos.length)h+=grupoCarruselHtml('🆕 Clientes nuevos ('+nuevos.length+')','Sin obras ni partes todavía',nuevos.map(card),'cli-nuevos');
+  if(sinObras.length)h+=grupoCarruselHtml('⚪ Clientes sin obras en curso ('+sinObras.length+')','Tienen obras terminadas o pendientes, o ninguna obra',sinObras.map(card),'cli-sinobras');
+  return h||'<div class="vacio"><div class="vi">🏢</div><b>Aún no hay clientes</b><span>Pulsa ＋ Nuevo cliente para añadir el primero.</span></div>';
 }
 function toggleHerrCard(id){HERR_ABIERTO=(HERR_ABIERTO===id)?null:id;pintaHerramientas()}
 function herColorEstado(est){return {Disponible:'#22c55e',Asignada:'#3b82f6',Averiada:'#f43f5e','En reparación':'#f59e0b','Fuera de servicio':'#64748b'}[est]||'#6c8cff'}
@@ -3748,9 +4158,9 @@ function renderGruposHerramientas(filtradas){
     let abierto=(est in HER_GRUPO_ABIERTO)?HER_GRUPO_ABIERTO[est]:['Disponible','Asignada'].includes(est);
     if(HER_ESTADO_SEL!=='Todos')abierto=(est===HER_ESTADO_SEL);
     h+='<button type="button" class="her-grupo-head" onclick="toggleHerrGrupo(\''+ha(est)+'\')"><b>'+iconos[est]+' '+est+' ('+grupo.length+')</b><span class="badge '+(abierto?'b-ok':'b-info')+'">'+(abierto?'▲ Recoger':'▼ Ver')+'</span></button>';
-    if(abierto)h+='<div class="cards-grid" style="grid-template-columns:minmax(0,1fr)">'+grupo.map(card).join('')+'</div>';
+    if(abierto)h+=carruselHtml('her-'+est,grupo.map(card));
   });
-  return h||'<div class="sub">No hay herramientas en este apartado.</div>';
+  return h||'<div class="vacio"><div class="vi">🛠️</div><b>Aún no hay herramientas</b><span>Pulsa ＋ Nueva herramienta para añadir la primera.</span></div>';
 }
 function toggleObraTrab(id){OBRA_TRAB_ABIERTO=(OBRA_TRAB_ABIERTO===id)?null:id;pintaObras()}
 function renderGruposObras(filtradas){
@@ -3766,11 +4176,11 @@ function renderGruposObras(filtradas){
   let h='';
   [['En curso','🟢 En curso'],['Pendiente','🟡 Pendientes'],['Terminada','⚪ Terminadas']].forEach(([est,ti])=>{
     const g=filtradas.filter(o=>(o.estado||'En curso')===est);
-    if(g.length)h+=grupoHtml(ti+' ('+g.length+')','',g.map(card).join(''));
+    if(g.length)h+=grupoCarruselHtml(ti+' ('+g.length+')','',g.map(card),'obras-'+est.replace(/\s+/g,''));
   });
   const otros=filtradas.filter(o=>!['En curso','Pendiente','Terminada'].includes(o.estado||'En curso'));
-  if(otros.length)h+=grupoHtml('Otras ('+otros.length+')','',otros.map(card).join(''));
-  return h||'<div class="sub">Sin obras.</div>';
+  if(otros.length)h+=grupoCarruselHtml('Otras ('+otros.length+')','',otros.map(card),'obras-otras');
+  return h||'<div class="vacio"><div class="vi">🏗️</div><b>Aún no hay obras</b><span>Pulsa ＋ Nueva obra para crear la primera.</span></div>';
 }
 function horasTrabajadorEnPartes(nombre){
   let h=0,n=0;
@@ -3784,7 +4194,6 @@ function renderGruposTrabajadores(filtrados){
     const nombresObras=(tr.obrasIds||[]).map(oid=>{const ob=D.obras.find(o=>o.id===oid);return ob?ob.titulo:oid}).filter(Boolean);
     const hp=horasTrabajadorEnPartes(tr.nombre);
     const herr=D.herramientas.filter(h=>h.responsable===tr.nombre);
-    const partesTr=D.partes.filter(p=>(p.trabajadores||[]).some(t=>t.nombre===tr.nombre)).slice(0,5);
     return '<div class="idcard-wrap'+(abierto?' abierto':'')+'">'+
     '<div onclick="toggleTrabCard(\''+ha(tr.id)+'\')">'+tarjetaTrabajadorHtml(tr)+'</div>'+
     '<div class="idcard-detalle">'+
@@ -3792,17 +4201,16 @@ function renderGruposTrabajadores(filtrados){
     (tr.tel?'<div class="ent-row">📱 <a href="tel:'+ha(tr.tel.replace(/\s+/g,''))+'" style="color:#93c5fd;text-decoration:none">'+hh(tr.tel)+'</a></div>':'')+
     (tr.email?'<div class="ent-row">✉️ '+hh(tr.email)+'</div>':'')+
     '<div class="ent-row"><small>Obras asignadas:</small> '+(nombresObras.length?'<b>'+hh(nombresObras.join(', '))+'</b>':'Ninguna')+'</div>'+
-    '<div class="ent-row"><small>Horas en partes:</small> <b>'+fmtH(hp.horas)+'</b> · <small>Partes:</small> <b>'+hp.partes+'</b> · <small>Herramientas:</small> <b>'+herr.length+'</b></div>'+
+    '<div class="ent-row"><small>Horas trabajadas:</small> <b>'+fmtH(hp.horas)+'</b> · <small>Herramientas:</small> <b>'+herr.length+'</b></div>'+
     (herr.length?'<div class="ent-row"><small>Herramientas que tiene:</small> '+hh(herr.map(h=>h.nombre).join(', '))+'</div>':'')+
-    (partesTr.length?'<div class="grupo-titulo" style="margin:8px 0 2px">📋 Últimos partes</div>'+partesTr.map(p=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(p.codigo||'')+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(p.fecha)+' · '+hh(p.obra||p.cliente||'')+'</div></div><button class="view-btn" onclick="verParteItem(\''+ha(p.id)+'\')">Ver</button></div>').join(''):'')+
     '<div class="ent-actions"><button class="view-btn" onclick="verTarjetaTrabajadorFull(\''+ha(tr.id)+'\')">🪪 Tarjeta</button><button class="edit-btn" onclick="editarTrabajador(\''+ha(tr.id)+'\')">Editar</button><button class="btn pri sm" onclick="EDIT_TRAB_ID=null;TRAB_TEMP_FOTO=\'\';TRAB_VISTA=\'nuevo\';pintaTrabajadores();scrollTo(0,0)">＋ Añadir trabajador</button><button class="del" onclick="delTrabajador(\''+ha(tr.id)+'\')">✕</button></div></div></div>';
   };
   const conObra=filtrados.filter(tr=>(tr.obrasIds||[]).length>0);
   const sinObra=filtrados.filter(tr=>!(tr.obrasIds||[]).length);
   let h='';
-  if(conObra.length)h+=grupoHtml('🟢 Con obra asignada ('+conObra.length+')','Cuentan para la comisión de '+fmtE(+D.ajustes.comisionTrabajadorMes||30)+'/mes',conObra.map(card).join(''));
-  if(sinObra.length)h+=grupoHtml('⚪ Sin obra ('+sinObra.length+')','Sin asignación actual',sinObra.map(card).join(''));
-  return h||'<div class="sub">Sin trabajadores.</div>';
+  if(conObra.length)h+=grupoCarruselHtml('🟢 Con obra asignada ('+conObra.length+')','Cuentan para la comisión de '+fmtE(+D.ajustes.comisionTrabajadorMes||30)+'/mes',conObra.map(card),'trab-conobra');
+  if(sinObra.length)h+=grupoCarruselHtml('⚪ Sin obra ('+sinObra.length+')','Sin asignación actual',sinObra.map(card),'trab-sinobra');
+  return h||'<div class="vacio"><div class="vi">👷</div><b>Aún no hay trabajadores</b><span>Pulsa ＋ Nuevo trabajador para añadir el primero.</span></div>';
 }
 function renderGruposGastos(filtrados){
   const meses={};
@@ -3813,8 +4221,8 @@ function renderGruposGastos(filtrados){
   return Object.keys(meses).sort().reverse().map(m=>{
     const lista=meses[m],tot=lista.reduce((s,g)=>s+(+g.importe||0),0);
     const tit=m==='Sin fecha'?'Sin fecha':(nombresMes[parseInt(m.slice(5,7),10)-1]+' '+m.slice(0,4));
-    return grupoHtml('📅 '+tit+' ('+lista.length+') · '+fmtE(tot),'',lista.map(card).join(''));
-  }).join('')||'<div class="sub">Sin gastos.</div>';
+    return grupoCarruselHtml('📅 '+tit+' ('+lista.length+') · '+fmtE(tot),'',lista.map(card),'gastos-'+m);
+  }).join('')||'<div class="vacio"><div class="vi">💶</div><b>Aún no hay gastos</b><span>Pulsa ＋ Nuevo gasto para apuntar el primero.</span></div>';
 }
 function renderGruposFacturas(filtradas){
   const card=f=>'<div class="ent-card"><div class="ent-card-head"><div class="ent-logo">🧾</div><div style="min-width:0"><div class="ent-name">'+hh(f.numero)+'</div><div class="ent-sub">'+fdl(f.fecha)+(f.fechaVencimiento?' · Vence '+fdl(f.fechaVencimiento):'')+'</div></div></div>'+
@@ -3832,7 +4240,7 @@ function renderGruposFacturas(filtradas){
     const g=filtradas.filter(f=>estadoFactura(f)===est);
     if(g.length)h+=grupoHtml((est==='Vencida'?'🔴 ':est==='Cobrada'?'🟢 ':est==='Pendiente'?'🟡 ':'⚪ ')+est+' ('+g.length+') · '+fmtE(g.reduce((s,f)=>s+(+f.total||0),0)),'',g.map(card).join(''));
   });
-  return h||'<div class="sub">Sin facturas.</div>';
+  return h||'<div class="vacio"><div class="vi">🧾</div><b>Aún no hay facturas</b><span>Pulsa ＋ Nueva factura para crear la primera.</span></div>';
 }
 function nombreTipoParte(t){return {diario:'📋 Diario',semanal:'📅 Semanal',mantenimiento:'🔧 Mantenimiento',averia:'🚨 Avería'}[t]||'📋 Parte'}
 function renderGruposPartes(filtrados){
@@ -3848,15 +4256,15 @@ function renderGruposPartes(filtrados){
       '<div class="grid2" style="margin-top:10px"><div class="tot-cell" style="text-align:left"><small>⏱️ Horas</small><b>'+fmtH(horas)+'</b></div><div class="tot-cell" style="text-align:left"><small>👷 Trabajadores</small><b>'+trabajadores.length+'</b></div></div>'+
       '<div class="grid2"><div class="tot-cell" style="text-align:left"><small>🧰 Materiales</small><b>'+fmtE(matTotal)+'</b></div><div class="tot-cell" style="text-align:left"><small>💶 Total</small><b>'+fmtE(tot.granTotal||0)+'</b></div></div>'+
       (firmado?'<div class="sub" style="margin:6px 0 0;text-align:left">✍️ Firmado por '+hh(quienFirma)+'</div>':'')+
-      '<div class="act-row" style="margin-top:10px"><button class="btn pri sm" onclick="event.stopPropagation();abrirParteParaVer(\''+p.id+'\')">Ver parte</button><button class="btn ok sm" onclick="event.stopPropagation();vistaPreviaParte(\''+p.id+'\')">📄 PDF</button><button class="btn ok sm" onclick="event.stopPropagation();compartirParte(\''+p.id+'\')">Compartir</button><button class="btn ghost sm" onclick="event.stopPropagation();editarParteEnFormulario(\''+p.id+'\')">✏️ Editar</button><button class="del" onclick="event.stopPropagation();borrarParte(\''+p.id+'\')">✕</button></div>'+
+      '<div class="act-row" style="margin-top:10px"><button class="btn pri sm" onclick="event.stopPropagation();vistaPreviaParte(\''+p.id+'\')">📄 Ver PDF</button><button class="btn ok sm" onclick="event.stopPropagation();compartirParte(\''+p.id+'\')">Compartir</button><button class="btn ghost sm" onclick="event.stopPropagation();editarParteEnFormulario(\''+p.id+'\')">✏️ Editar</button><button class="del" onclick="event.stopPropagation();borrarParte(\''+p.id+'\')">🗑️ Borrar</button></div>'+
     '</div>';
   };
   let h='';
   ['diario','semanal','mantenimiento','averia'].forEach(t=>{
     const g=filtrados.filter(p=>(p.tipoParte||'diario')===t);
-    if(g.length)h+=grupoHtml(nombreTipoParte(t)+' ('+g.length+')','',g.map(card).join(''));
+    if(g.length)h+=grupoCarruselHtml(nombreTipoParte(t)+' ('+g.length+')','',g.map(card),'partes-'+t);
   });
-  return h||'<div class="sub">No hay partes que coincidan con el filtro.</div>';
+  return h||'<div class="vacio"><div class="vi">📋</div><b>Aún no hay partes</b><span>Pulsa ＋ Nuevo parte para crear el primero. Si filtraste, cambia el filtro.</span></div>';
 }
 
 /* ---------- GPS y documentos de obra ---------- */
@@ -3926,9 +4334,8 @@ function renderStatsGastos(){
 }
 function descargarCsv(nombre,filas){
   const csv=filas.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\n');
-  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=nombre;document.body.appendChild(a);a.click();document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url),1200);toast('CSV descargado ✓');
+  const file=new File(['\ufeff'+csv],nombre,{type:'text/csv;charset=utf-8'});
+  compartirArchivo(file,'CSV · '+nombre,'');
 }
 function exportarCsvGastos(){descargarCsv('gastos-'+hoyStr()+'.csv',[['Fecha','Concepto','Categoría','Obra','Proveedor','Forma de pago','Km','Importe'],...D.gastos.map(g=>[g.fecha,g.concepto,g.categoria||'General',g.obra||'',g.proveedor||'',g.formaPago||'',g.km||0,(+g.importe||0).toFixed(2)])])}
 function exportarCsvFacturas(){descargarCsv('facturas-'+hoyStr()+'.csv',[['Número','Fecha','Cliente','Obra','Estado','Base','IVA','Total'],...D.facturas.map(f=>[f.numero,f.fecha,f.cliente||'',f.obra||'',estadoFactura(f),(+f.base||0).toFixed(2),(+f.iva||0).toFixed(2),(+f.total||0).toFixed(2)])])}
