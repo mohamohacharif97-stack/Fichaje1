@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -390,6 +391,29 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 .search-global .ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none}
 .mini-prog{height:8px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
 .mini-prog > div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+/* Tarjetas desplegables (trabajadores, herramientas, obras) */
+.ent-head-click{cursor:pointer}
+.ent-chev{flex:none;font-size:12px;color:var(--sub);transition:transform .18s;margin-left:auto}
+.ent-card.abierto .ent-chev{transform:rotate(180deg)}
+.ent-detalle{display:none;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.ent-card.abierto .ent-detalle{display:block}
+.ent-foto{width:56px;height:56px;flex:none;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--c2)}
+.ent-foto img{width:100%;height:100%;object-fit:cover}
+/* Resumen del día en cuadrados */
+.dia-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+@media(min-width:600px){.dia-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dia-tile{border:1px solid var(--line);border-radius:16px;padding:14px 8px;background:linear-gradient(165deg,rgba(255,255,255,.06),rgba(255,255,255,.02));cursor:pointer;text-align:center;min-width:0;font-family:inherit;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.dia-tile.activo{outline:2px solid var(--acc);outline-offset:-1px}
+.dia-tile .ic{font-size:24px;line-height:1}
+.dia-tile .n{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
+.dia-tile .l{font-size:12px;font-weight:700}
+.dia-tile .s{font-size:11px;color:var(--sub);line-height:1.3}
+.dia-detalle{border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 10px;background:rgba(11,15,36,.5)}
+/* Donut de estados de partidas */
+.donut-wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.donut{width:120px;height:120px;flex:none;border-radius:50%;position:relative}
+.donut-centro{position:absolute;inset:22px;background:var(--card);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-leyenda{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
 .ficha-sec{margin-top:14px}
 .ficha-sec > h3{text-align:left;margin:10px 0 6px}
 .avatar-iniciales{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#6d28d9);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff;flex:none}
@@ -836,6 +860,7 @@ let HUB_SALARIO_ABIERTO=false,HUB_MES_SEL='ALL',HUB_GRAF_ABIERTO=true;
 let EDIT_CLIENT_ID=null,EDIT_OBRA_ID=null,EDIT_TRAB_ID=null,EDIT_HERR_ID=null,EDIT_CAT_ID=null,EDIT_MO_ID=null,EDIT_FAC_ID=null,EDIT_GAS_ID=null;
 let PAR_BUSCAR='',PAR_FILTRO_OBRA='',CLI_BUSCAR='',CLI_APARTADO_SEL='Todos',OBR_BUSCAR='',OBR_APARTADO_SEL='Todos';
 let PAR_FORM=false,CLI_FORM=false,OBR_FORM=false;
+let TRAB_ABIERTO=null,HERR_ABIERTO=null,OBRA_TRAB_ABIERTO=null,DIA_ABIERTO=null;
 let VAC_FORM=false,PRM_FORM=false,FEST_FORM=false,AUS_FORM=false;
 let MAT_VISTA='catalogo',MAT_SECCION_SEL='Todas',MAT_BUSCAR='';
 let HER_VISTA='lista',HER_APARTADO_SEL='Todos',HER_BUSCAR='';
@@ -1501,21 +1526,76 @@ function calcAvancePartida(pt){
   if(tipo==='unidades')return {pct,estado,etiqueta:act+' / '+(+pt.objetivo||0)+' ud ('+pct.toFixed(0)+'%)',detalle:act+' / '+(+pt.objetivo||0)+' ud'+(valEur>0?' · '+fmtE(valEur):''),color:'linear-gradient(90deg,#059669,#34d399)'};
   return {pct,estado,etiqueta:fmtH(act)+' / '+fmtH(+pt.objetivo||0)+' ('+pct.toFixed(0)+'%)',detalle:fmtH(act)+' / '+fmtH(+pt.objetivo||0)+(valEur>0?' · '+fmtE(valEur):''),color:'linear-gradient(90deg,#d97706,#fbbf24)'};
 }
+/* Estados de partida: Activa, Pendiente, Terminada, Parada */
+function estadoPartida(pt){
+  if(pt.parada)return 'Parada';
+  const av=calcAvancePartida(pt);
+  if(av.pct>=100)return 'Terminada';
+  if((+pt.actual||0)>0)return 'Activa';
+  return 'Pendiente';
+}
+function faltaPartida(pt){
+  const av=calcAvancePartida(pt);
+  if(pt.tipo==='porcentaje')return (100-av.pct).toFixed(0)+'% por hacer';
+  const obj=+pt.objetivo||0,rest=Math.max(0,obj-(+pt.actual||0));
+  if(pt.tipo==='unidades')return 'Faltan '+rest+' ud de '+obj;
+  return 'Faltan '+fmtH(rest)+' de '+fmtH(obj);
+}
+function renderDonutPartidas(lista){
+  const ests=[['Activa','#22c55e'],['Pendiente','#f59e0b'],['Terminada','#38bdf8'],['Parada','#f43f5e']];
+  const total=Math.max(1,lista.length);
+  let acc=0;
+  const segs=ests.map(([n,c])=>{const v=lista.filter(p=>estadoPartida(p)===n).length,a0=acc/total*360;acc+=v;return c+' '+a0.toFixed(1)+'deg '+(acc/total*360).toFixed(1)+'deg'}).join(',');
+  return '<div class="donut-wrap"><div class="donut" style="background:conic-gradient('+segs+')"><div class="donut-centro"><b style="font-size:20px">'+lista.length+'</b><small style="color:var(--sub);font-size:11px">partidas</small></div></div><div class="donut-leyenda">'+ests.map(([n,c])=>{const v=lista.filter(p=>estadoPartida(p)===n).length;return '<div class="bar-row" style="margin:0"><div class="bar-head"><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+c+';margin-right:6px"></span>'+n+'</span><b>'+v+' ('+Math.round(v/total*100)+'%)</b></div></div>'}).join('')+'</div></div>';
+}
+function cerrarModalActual(){const m=$('modal');if(m){m.style.display='none';m.innerHTML=''}}
+function menuParadaPartida(id){
+  const pt=D.partidas.find(x=>x.id===id);if(!pt)return;
+  abrirModalConAtras('Parar partida · '+pt.nombre,'<div class="card"><h2>¿Por qué se para esta partida?</h2><div class="sub">Quedará como "Parada" hasta que la reanudes. Se verá en la gráfica y en su tarjeta.</div>'+['Falta de material','Esperando material','Esperando al cliente','Esperando a otro oficio','Otro motivo'].map(m=>'<button type="button" class="btn ghost" onclick="marcarParadaPartida(\''+ha(id)+'\',\''+ha(m)+'\')">'+hh(m)+'</button>').join('')+'<button type="button" class="btn ghost" onclick="cerrarModalActual()">Cancelar</button></div>');
+}
+function marcarParadaPartida(id,motivo){cerrarModalActual();const pt=D.partidas.find(x=>x.id===id);if(!pt)return;pt.parada=true;pt.motivoParada=motivo;guardar();pintaPartidas();toast('Partida parada: '+motivo)}
+function reanudarPartida(id){const pt=D.partidas.find(x=>x.id===id);if(!pt)return;pt.parada=false;pt.motivoParada='';guardar();pintaPartidas();toast('Partida reanudada ✓')}
 function getPartidasDeObra(obra){return D.partidas.filter(pt=>(obra.id&&pt.obraId===obra.id)||(obra.titulo&&pt.obra===obra.titulo))}
 function calcMediaObra(obra){const pts=getPartidasDeObra(obra);if(!pts.length)return {count:0,avgPct:0};return {count:pts.length,avgPct:Math.round(pts.reduce((s,pt)=>s+calcAvancePartida(pt).pct,0)/pts.length)}}
 function renderGraficaPartidasObra(obra){
   const pts=getPartidasDeObra(obra);if(!pts.length)return '<div class="sub" style="margin:8px 0 0;font-size:12px">Sin partidas asignadas a esta obra todavía.</div>';
-  return '<div class="chart-box"><div class="bar-head" style="margin-bottom:8px"><b>Avance de partidas ('+pts.length+')</b><span class="badge b-info">Media: '+calcMediaObra(obra).avgPct+'%</span></div>'+pts.map(pt=>{const av=calcAvancePartida(pt);return '<div class="bar-row"><div class="bar-head"><span><b>'+hh(pt.nombre)+'</b> <span class="badge '+(av.estado==='Pendiente'?'b-bad':(av.estado==='A punto de terminar'?'b-pen':'b-ok'))+'">'+hh(av.estado)+'</span></span><b>'+hh(av.etiqueta)+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+av.pct.toFixed(1)+'%;background:'+av.color+'"></div></div></div>'}).join('')+'</div>';
+  return '<div class="chart-box"><div class="bar-head" style="margin-bottom:8px"><b>Avance de partidas ('+pts.length+')</b><span class="badge b-info">Media: '+calcMediaObra(obra).avgPct+'%</span></div>'+pts.map(pt=>{const av=calcAvancePartida(pt);return '<div class="bar-row"><div class="bar-head"><span><b>'+hh(pt.nombre)+'</b> '+(pt.parada?'<span class="badge b-bad">⏸ Parada'+(pt.motivoParada?' · '+hh(pt.motivoParada):'')+'</span> ':'')+'<span class="badge '+(av.estado==='Pendiente'?'b-bad':(av.estado==='A punto de terminar'?'b-pen':'b-ok'))+'">'+hh(av.estado)+'</span></span><b>'+hh(av.etiqueta)+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+av.pct.toFixed(1)+'%;background:'+av.color+'"></div></div></div>'}).join('')+'</div>';
 }
 function syncCamposTipoPartida(){const sel=$('parTipo');if(!sel)return;const v=sel.value;if(v==='porcentaje'){$('parLblAct').textContent='Porcentaje actual (0 - 100 %)';$('parObjWrap').style.display='none';$('parPreWrap').style.display='none'}else if(v==='unidades'){$('parLblAct').textContent='Unidades ejecutadas';$('parLblObj').textContent='Objetivo (ud)';$('parLblPre').textContent='Precio / ud (€)';$('parObjWrap').style.display='flex';$('parPreWrap').style.display='flex'}else{$('parLblAct').textContent='Horas ejecutadas';$('parLblObj').textContent='Objetivo (h)';$('parLblPre').textContent='Precio / h (€)';$('parObjWrap').style.display='flex';$('parPreWrap').style.display='flex'}}
-function addPartida(){const nombre=$('parNom').value.trim();if(!nombre)return toast('Escribe el nombre de la partida');const obraId=$('parObra').value;if(!obraId)return toast('Selecciona la obra');const ob=D.obras.find(o=>o.id===obraId),tipo=$('parTipo').value;let actual=Math.max(0,parseFloat(String($('parAct').value||'0').replace(',','.'))||0);if(tipo==='porcentaje')actual=Math.min(100,actual);D.partidas.unshift({id:'par-'+uid(),nombre,tipo,actual,objetivo:tipo==='porcentaje'?100:Math.max(0.01,parseFloat(String($('parObj').value||'1').replace(',','.'))||1),precioUnit:tipo==='porcentaje'?0:Math.max(0,parseFloat(String($('parPre').value||'0').replace(',','.'))||0),obraId:ob?ob.id:'',obra:ob?ob.titulo:''});$('parNom').value='';PAR_FORM=false;guardar();pintaPartidas();toast('Partida añadida ✓')}
+function addPartida(){const nombre=$('parNom').value.trim();if(!nombre)return toast('Escribe el nombre de la partida');const obraId=$('parObra').value;if(!obraId)return toast('Selecciona la obra');const ob=D.obras.find(o=>o.id===obraId),tipo=$('parTipo').value;let actual=Math.max(0,parseFloat(String($('parAct').value||'0').replace(',','.'))||0);if(tipo==='porcentaje')actual=Math.min(100,actual);D.partidas.unshift({id:'par-'+uid(),nombre,tipo,actual,objetivo:tipo==='porcentaje'?100:Math.max(0.01,parseFloat(String($('parObj').value||'1').replace(',','.'))||1),precioUnit:tipo==='porcentaje'?0:Math.max(0,parseFloat(String($('parPre').value||'0').replace(',','.'))||0),obraId:ob?ob.id:'',obra:ob?ob.titulo:'',parada:false,motivoParada:''});$('parNom').value='';PAR_FORM=false;guardar();pintaPartidas();toast('Partida añadida ✓')}
 function ajustarAvancePartida(id,delta){const pt=D.partidas.find(x=>x.id===id);if(!pt)return;if(pt.tipo==='porcentaje')pt.actual=Math.max(0,Math.min(100,(+pt.actual||0)+delta));else if(pt.tipo==='unidades')pt.actual=Math.max(0,(+pt.actual||0)+delta);else pt.actual=Math.max(0,(+pt.actual||0)+(delta*0.5));guardar();pintaPartidas()}
 function setValorPartida(id,valStr){const pt=D.partidas.find(x=>x.id===id);if(!pt)return;let v=Math.max(0,parseFloat(String(valStr||'0').replace(',','.'))||0);if(pt.tipo==='porcentaje')v=Math.min(100,v);pt.actual=v;guardar();pintaPartidas()}
 function delPartida(id){askConfirm('¿Eliminar esta partida?',()=>{D.partidas=D.partidas.filter(x=>x.id!==id);guardar();pintaPartidas()})}
+function filaPartida(pt){
+  const av=calcAvancePartida(pt),paso=pt.tipo==='porcentaje'?5:1,est=estadoPartida(pt);
+  const badgeCls=est==='Activa'?'b-ok':est==='Terminada'?'b-info':est==='Parada'?'b-bad':'b-pen';
+  return '<div class="list-item" style="flex-wrap:wrap"><div style="min-width:170px;flex:1"><b>'+hh(pt.nombre)+'</b> <span class="badge '+badgeCls+'">'+hh(est)+'</span>'+(est==='Parada'&&pt.motivoParada?' <span class="badge b-bad">⏸ '+hh(pt.motivoParada)+'</span>':'')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(pt.obra||'Sin obra')+' · '+hh(av.detalle)+' · <b>'+hh(faltaPartida(pt))+'</b></div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:'+av.pct.toFixed(1)+'%;background:'+av.color+'"></div></div></div><div class="act-row"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+(-paso)+')">-</button><input type="number" step="any" min="0" style="width:68px;padding:6px 6px;font-size:12px" value="'+ha(pt.actual)+'" onchange="setValorPartida(\''+ha(pt.id)+'\',this.value)"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+paso+')">+</button>'+(est==='Parada'?'<button class="btn ok sm" onclick="reanudarPartida(\''+ha(pt.id)+'\')">▶ Reanudar</button>':'<button class="btn warn sm" onclick="menuParadaPartida(\''+ha(pt.id)+'\')">⏸ Parar</button>')+'<button class="del" onclick="delPartida(\''+ha(pt.id)+'\')">✕</button></div></div>';
+}
+function resumenGrupoPartidas(g,est){
+  if(!g.length)return '';
+  const media=Math.round(g.reduce((s,p)=>s+calcAvancePartida(p).pct,0)/g.length);
+  if(est==='Parada'){
+    const motivos={};g.forEach(p=>{const m=p.motivoParada||'Sin motivo';motivos[m]=(motivos[m]||0)+1});
+    return 'Motivos: '+Object.entries(motivos).map(([m,n])=>hh(m)+' ('+n+')').join(' · ');
+  }
+  if(est==='Terminada')return 'Todas al 100% · '+g.length+' terminadas';
+  return 'Avance medio '+media+'% · '+(est==='Activa'?'En marcha, falta por terminar':'Sin empezar, 0%');
+}
 function renderResultadosPartidas(){
   const box=$('parResultados');if(!box)return;const q=PAR_BUSCAR.trim().toLowerCase();
   const filtradas=D.partidas.filter(pt=>(!PAR_FILTRO_OBRA||pt.obraId===PAR_FILTRO_OBRA||pt.obra===PAR_FILTRO_OBRA)&&(!q||[pt.nombre,pt.obra,pt.tipo].filter(Boolean).join(' ').toLowerCase().includes(q)));
-  box.innerHTML='<div class="sub" style="margin:8px 0 6px;text-align:left">Mostrando <b>'+filtradas.length+'</b> de '+D.partidas.length+' partidas</div>'+(filtradas.map(pt=>{const av=calcAvancePartida(pt),paso=pt.tipo==='porcentaje'?5:1;return '<div class="list-item" style="flex-wrap:wrap"><div style="min-width:170px;flex:1"><b>'+hh(pt.nombre)+'</b> <span class="badge '+(av.estado==='Pendiente'?'b-bad':(av.estado==='A punto de terminar'?'b-pen':'b-ok'))+'">'+hh(av.estado)+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(pt.obra||'Sin obra')+' · '+hh(av.detalle)+'</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:'+av.pct.toFixed(1)+'%;background:'+av.color+'"></div></div></div><div class="act-row"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+(-paso)+')">-</button><input type="number" step="any" min="0" style="width:68px;padding:6px 6px;font-size:12px" value="'+ha(pt.actual)+'" onchange="setValorPartida(\''+ha(pt.id)+'\',this.value)"><button class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+paso+')">+</button><button class="del" onclick="delPartida(\''+ha(pt.id)+'\')">✕</button></div></div>'}).join('')||'<div class="sub">No hay partidas que coincidan.</div>');
+  let h='<div class="sub" style="margin:8px 0 6px;text-align:left">Mostrando <b>'+filtradas.length+'</b> de '+D.partidas.length+' partidas</div>';
+  if(filtradas.length){
+    h+='<div class="chart-box"><div class="bar-head" style="margin-bottom:8px"><b>📊 Estado de las partidas</b><span class="badge b-info">'+filtradas.length+' partidas</span></div>'+renderDonutPartidas(filtradas)+'</div>';
+    [['Activa','🟢 Activas'],['Pendiente','🟡 Pendientes'],['Terminada','🔵 Terminadas'],['Parada','🔴 Paradas']].forEach(([est,ti])=>{
+      const g=filtradas.filter(p=>estadoPartida(p)===est);
+      if(!g.length)return;
+      h+='<div class="grupo-titulo">'+ti+' ('+g.length+')</div><div class="sub" style="text-align:left;margin:0 0 6px">'+resumenGrupoPartidas(g,est)+'</div>'+g.map(filaPartida).join('');
+    });
+  }else{
+    h+='<div class="sub">No hay partidas que coincidan.</div>';
+  }
+  box.innerHTML=h;
 }
 function pintaPartidas(){
   const obraOpts='<option value="">— Seleccionar obra —</option>'+D.obras.map(o=>'<option value="'+ha(o.id)+'">'+hh(o.titulo)+'</option>').join('');
@@ -1639,6 +1719,41 @@ function pintaFichar(){
 /* INICIO HUB */
 function toggleSalarioHub(){HUB_SALARIO_ABIERTO=!HUB_SALARIO_ABIERTO;pintaHub()}
 function cambiarMesHub(val){HUB_MES_SEL=val||'ALL';pintaHub()}
+function toggleDiaTile(k){DIA_ABIERTO=(DIA_ABIERTO===k)?null:k;pintaHub()}
+function renderDiaDetalle(){
+  const hoy=hoyStr(),mesActual=hoy.slice(0,7);
+  const obrasActivas=D.obras.filter(o=>o.estado==='En curso');
+  const partesPend=D.partes.filter(p=>!p.firmado||!p.firmado.length);
+  const mantProx=D.partes.filter(p=>(p.tipoParte||'diario')==='mantenimiento'&&p.proximaFecha&&p.proximaFecha>=hoy).sort((a,b)=>String(a.proximaFecha).localeCompare(String(b.proximaFecha))).slice(0,5);
+  const averiasPend=D.partes.filter(p=>(p.tipoParte||'diario')==='averia'&&(p.estadoAveria||'Pendiente')!=='Resuelta');
+  const facPend=D.facturas.filter(f=>(f.estado||'Emitida')!=='Cobrada');
+  const facCob=D.facturas.filter(f=>f.estado==='Cobrada');
+  const totFacPend=facPend.reduce((s,f)=>s+(+f.total||0),0);
+  const totFacCob=facCob.reduce((s,f)=>s+(+f.total||0),0);
+  const gastosMesList=D.gastos.filter(g=>String(g.fecha||'').slice(0,7)===mesActual);
+  const stVivo=calcEstadoFichajeVivo(new Date()),ctx=getContextoFichaje();
+  const tit={fichaje:'⏱️ Fichaje de hoy',obras:'🏗️ Obras activas',partes:'📋 Partes sin firmar',herramientas:'🛠️ Herramientas',gastos:'💶 Gastos de este mes',avisos:'⚠️ Avisos'}[DIA_ABIERTO]||'Detalle';
+  let cuerpo='';
+  if(DIA_ABIERTO==='fichaje'){
+    cuerpo='<div class="tot-box"><div class="tot-cell"><small>Trabajo acumulado</small><b style="color:#86efac">'+fmtSecHms(stVivo.trabajoSec)+'</b></div><div class="tot-cell"><small>Descansos</small><b style="color:#fcd34d">'+fmtSecHms(stVivo.descansoSec)+'</b></div></div><div class="ent-row" style="margin-top:8px"><small>Obra:</small> <b>'+hh(ctx.obra||'Sin obra asignada')+'</b> · <small>Cliente:</small> <b>'+hh(ctx.cliente||'Sin cliente')+'</b></div><button class="btn pri" style="margin-top:10px" onclick="ir(\'fichar\')">⏱️ Ir a Fichar</button>';
+  }else if(DIA_ABIERTO==='obras'){
+    cuerpo=(obrasActivas.length?obrasActivas.slice(0,5).map(o=>'<div class="list-item"><div onclick="verObraItem(\''+ha(o.id)+'\')"><b>'+hh(o.titulo)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(o.cliente||'')+(o.dir?' · '+hh(o.dir):'')+'</div></div><button class="view-btn" onclick="verObraItem(\''+ha(o.id)+'\')">Ver</button></div>').join(''):'<div class="sub">Sin obras en curso.</div>')+'<button class="btn ghost" style="margin-top:10px" onclick="ir(\'obras\')">Ver todas las obras</button>';
+  }else if(DIA_ABIERTO==='partes'){
+    cuerpo=(partesPend.length?partesPend.slice(0,8).map(p=>'<div class="list-item"><div onclick="verParteItem(\''+ha(p.id)+'\')"><b>'+hh(p.codigo||'')+'</b> '+badgeTipoParte(p.tipoParte||'diario')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(p.fecha)+' · '+hh(p.cliente||'')+' · '+hh(p.obra||'')+'</div></div><button class="view-btn" onclick="verParteItem(\''+ha(p.id)+'\')">Ver</button></div>').join(''):'<div class="sub">Sin partes pendientes de firma. ✓</div>')+'<button class="btn ghost" style="margin-top:10px" onclick="ir(\'partes\')">Ver todos los partes</button>';
+  }else if(DIA_ABIERTO==='herramientas'){
+    const disp=D.herramientas.filter(h=>(h.estado||'Disponible')==='Disponible').length,asig=D.herramientas.filter(h=>(h.estado||'Disponible')==='Asignada').length,aver=D.herramientas.filter(h=>['Averiada','En reparación','Fuera de servicio'].includes(h.estado||'')).length;
+    cuerpo='<div class="tot-box"><div class="tot-cell"><small>Disponibles</small><b style="color:#86efac">'+disp+'</b></div><div class="tot-cell"><small>Asignadas</small><b style="color:#93c5fd">'+asig+'</b></div><div class="tot-cell"><small>Averiadas</small><b style="color:#fca5a5">'+aver+'</b></div></div><div class="bar-row" style="margin-top:10px"><div class="bar-head"><span>🛠️ Disponibles frente a asignadas</span><b>'+disp+' de '+D.herramientas.length+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(disp/Math.max(1,D.herramientas.length)*100)+'%;background:linear-gradient(90deg,#2563eb,#60a5fa)"></div></div></div><button class="btn ghost" style="margin-top:10px" onclick="ir(\'herramientas\')">Ver herramientas</button>';
+  }else if(DIA_ABIERTO==='gastos'){
+    const tot=gastosMesList.reduce((s,g)=>s+(+g.importe||0),0);
+    cuerpo='<div class="ent-row" style="font-size:15px;font-weight:800">Total este mes: '+fmtE(tot)+'</div>'+(gastosMesList.length?gastosMesList.slice(0,8).map(g=>'<div class="list-item"><div><b>'+hh(g.concepto)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(g.fecha)+(g.obra?' · '+hh(g.obra):'')+'</div></div><b>'+fmtE(g.importe||0)+'</b></div>').join(''):'<div class="sub">Sin gastos este mes.</div>')+'<button class="btn ghost" style="margin-top:10px" onclick="ir(\'gastos\')">Ver todos los gastos</button>';
+  }else if(DIA_ABIERTO==='avisos'){
+    cuerpo=(averiasPend.length?'<div class="grupo-titulo">⚠️ Averías pendientes</div>'+averiasPend.map(p=>'<div class="list-item"><div onclick="verParteItem(\''+ha(p.id)+'\')"><b>'+hh(p.equipoAfectado||p.codigo)+'</b> '+badgeEstadoAveria(p.estadoAveria||'Pendiente')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(p.fecha)+' · '+hh(p.obraTitulo||p.cliente||'')+'</div></div><button class="view-btn" onclick="verParteItem(\''+ha(p.id)+'\')">Ver</button></div>').join(''):'')+
+    (mantProx.length?'<div class="grupo-titulo">🔧 Próximos mantenimientos</div>'+mantProx.map(p=>'<div class="list-item"><div onclick="verParteItem(\''+ha(p.id)+'\')"><b>'+hh(p.equipo||p.codigo)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">Próxima fecha: '+fdl(p.proximaFecha)+' · '+hh(p.obraTitulo||p.cliente||'')+'</div></div><button class="view-btn" onclick="verParteItem(\''+ha(p.id)+'\')">Ver</button></div>').join(''):'')+
+    '<div class="grupo-titulo">🧾 Facturas por cobrar ('+facPend.length+' · '+fmtE(totFacPend)+')</div>'+(facPend.length?facPend.slice(0,5).map(f=>'<div class="list-item"><div><b>'+hh(f.numero)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(f.fecha)+' · '+hh(f.cliente||'')+'</div></div><b>'+fmtE(f.total||0)+'</b></div>').join(''):'<div class="sub">Ninguna pendiente. ✓</div>')+
+    '<div class="ent-row" style="margin-top:8px"><small>Cobrado:</small> <b style="color:#86efac">'+fmtE(totFacCob)+'</b></div>';
+  }
+  return '<div class="dia-detalle"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+hh(tit)+'</b><button class="del" onclick="DIA_ABIERTO=null;pintaHub()">✕ Cerrar</button></div><div style="margin-top:8px">'+cuerpo+'</div></div>';
+}
 function pintaHub(){
   aplicarIconoDocumento();
   const hoy=hoyStr(),mesActual=hoy.slice(0,7),res=calcResumenPeriodo(HUB_MES_SEL==='ALL'?'ALL':HUB_MES_SEL,false),ctx=getContextoFichaje(),stVivo=calcEstadoFichajeVivo(new Date()),vac=calcEstadoVacacionesAutomatico(),mesesDisp=obtenerListaMesesDisponibles();
@@ -1684,16 +1799,15 @@ function pintaHub(){
     htmlBusca+
     '<div class="card" style="background:linear-gradient(135deg,#1d4ed8,#6d28d9)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer" onclick="ir(\'fichar\')"><div style="min-width:0"><div style="font-size:11.5px;opacity:.92">⏱️ FICHAJE EN VIVO</div><div id="hubClock" style="font-size:28px;font-weight:800;margin-top:2px">--:--:--</div><div id="hubClockSub" style="font-size:12.5px;font-weight:700;opacity:.96;margin-top:2px">Estado fichaje</div></div><span class="badge b-ok">'+fmtH(res.totalHoras)+'</span></div><div class="tot-box" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.18)"><div class="tot-cell"><small>⏱️ Trabajo acumulado</small><b id="hubTrabVivo" style="color:#86efac">'+fmtSecHms(stVivo.trabajoSec)+'</b></div><div class="tot-cell"><small>⏸️ Descansos acumulados</small><b id="hubDescVivo" style="color:#fcd34d">'+fmtSecHms(stVivo.descansoSec)+'</b></div></div><div class="live-meta"><div><small>Obra</small><b id="hubLiveObra">'+hh(ctx.obra||'Sin obra asignada')+'</b></div><div><small>Cliente</small><b id="hubLiveCliente">'+hh(ctx.cliente||'Sin cliente asignado')+'</b></div></div>'+(!D.activo?'<button class="btn ok" onclick="ficharEntrada()">▶ Fichar entrada ahora</button>':'<div class="grid2"><button class="btn warn" onclick="ficharDescanso()">'+(D.activo.descInicio?'▶ Fin descanso':'⏸ Descanso')+'</button><button class="btn bad" onclick="ficharSalida()">⏹ Fichar salida</button></div>')+'</div>'+
     '<div class="card"><button class="collapse-head" onclick="toggleSalarioHub()"><div style="min-width:0"><div style="font-size:16px;font-weight:800">💶 Tu salario y resumen</div><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+(HUB_MES_SEL==='ALL'?'Todos los meses ('+res.mesesActivos+'m)':HUB_MES_SEL)+' · '+fmtE(res.ingresoPersonal)+' · Pulsa para '+(HUB_SALARIO_ABIERTO?'recoger':'ver')+'</div></div><span class="badge '+(HUB_SALARIO_ABIERTO?'b-ok':'b-info')+'">'+(HUB_SALARIO_ABIERTO?'▲ Recoger':'▼ Ver')+'</span></button>'+cuerpoSalarioAbierto+'</div>'+
-    '<div class="card"><button class="collapse-head" onclick="HUB_GRAF_ABIERTO=!HUB_GRAF_ABIERTO;pintaHub()"><div style="min-width:0"><div style="font-size:16px;font-weight:800">📈 Cómo va todo</div><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">Toca una gráfica para verla en grande · Los niveles se van rellenando</div></div><span class="badge '+(HUB_GRAF_ABIERTO?'b-ok':'b-info')+'">'+(HUB_GRAF_ABIERTO?'▲ Recoger':'▼ Ver')+'</span></button>'+(HUB_GRAF_ABIERTO?'<div class="collapse-body">'+renderEvolucionHub()+'</div>':'')+'</div>'+'<div class="card"><h2>📊 Resumen de hoy</h2><div class="stat-grid">'+
-      '<div class="stat-card"><div class="stat-num" style="color:#38bdf8">'+obrasActivas.length+'</div><div class="stat-lbl">Obras activas</div><div class="stat-sub">'+obrasPend.length+' pendientes</div></div>'+
-      '<div class="stat-card"><div class="stat-num" style="color:#fbbf24">'+partesPend.length+'</div><div class="stat-lbl">Partes sin firmar</div><div class="stat-sub">'+partesFirm.length+' firmados</div></div>'+
-      '<div class="stat-card"><div class="stat-num" style="color:#34d399">'+herrDisp+'</div><div class="stat-lbl">Herram. disponibles</div><div class="stat-sub">'+herrAsig+' asignadas · '+herrAver+' averiadas</div></div>'+
-      '<div class="stat-card"><div class="stat-num" style="color:#f87171">'+fmtE(gastosMes)+'</div><div class="stat-lbl">Gastos este mes</div><div class="stat-sub">'+D.gastos.length+' gastos en total</div></div>'+
+'</div>'+'<div class="card"><h2>📊 Resumen de hoy</h2><div class="sub" style="margin-bottom:4px">Toca un cuadrado para ver el detalle · Toca otra vez para cerrar</div><div class="dia-grid">'+
+      '<button type="button" class="dia-tile'+(DIA_ABIERTO==='fichaje'?' activo':'')+'" onclick="toggleDiaTile(\'fichaje\')"><span class="ic">⏱️</span><span class="n">'+fmtH(res.totalHoras)+'</span><span class="l">Fichaje hoy</span><span class="s">'+(stVivo.activo?'Fichando ahora':'Sin fichar')+'</span></button>'+
+      '<button type="button" class="dia-tile'+(DIA_ABIERTO==='obras'?' activo':'')+'" onclick="toggleDiaTile(\'obras\')"><span class="ic">🏗️</span><span class="n">'+obrasActivas.length+'</span><span class="l">Obras activas</span><span class="s">'+obrasPend.length+' pendientes</span></button>'+
+      '<button type="button" class="dia-tile'+(DIA_ABIERTO==='partes'?' activo':'')+'" onclick="toggleDiaTile(\'partes\')"><span class="ic">📋</span><span class="n">'+partesPend.length+'</span><span class="l">Partes sin firmar</span><span class="s">'+partesFirm.length+' firmados</span></button>'+
+      '<button type="button" class="dia-tile'+(DIA_ABIERTO==='herramientas'?' activo':'')+'" onclick="toggleDiaTile(\'herramientas\')"><span class="ic">🛠️</span><span class="n">'+herrDisp+'</span><span class="l">Herram. disponibles</span><span class="s">'+herrAsig+' asignadas · '+herrAver+' averiadas</span></button>'+
+      '<button type="button" class="dia-tile'+(DIA_ABIERTO==='gastos'?' activo':'')+'" onclick="toggleDiaTile(\'gastos\')"><span class="ic">💶</span><span class="n">'+fmtE(gastosMes)+'</span><span class="l">Gastos este mes</span><span class="s">'+D.gastos.length+' gastos en total</span></button>'+
+      '<button type="button" class="dia-tile'+(DIA_ABIERTO==='avisos'?' activo':'')+'" onclick="toggleDiaTile(\'avisos\')"><span class="ic">⚠️</span><span class="n">'+(averiasPend.length+mantProx.length+facPend.length)+'</span><span class="l">Avisos</span><span class="s">'+averiasPend.length+' averías · '+facPend.length+' facturas</span></button>'+
     '</div>'+
-    (obrasActivas.length?'<div class="grupo-titulo">🏗️ Obras en curso</div>'+obrasActivas.slice(0,5).map(o=>'<div class="list-item"><div onclick="verObraItem(\''+ha(o.id)+'\')"><b>'+hh(o.titulo)+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+hh(o.cliente||'')+(o.dir?' · '+hh(o.dir):'')+'</div></div><button class="view-btn" onclick="verObraItem(\''+ha(o.id)+'\')">Ver</button></div>').join(''):'<div class="sub">Sin obras en curso.</div>')+
-    (mantProx.length?'<div class="grupo-titulo">🔧 Próximos mantenimientos</div>'+mantProx.map(p=>'<div class="list-item"><div onclick="verParteItem(\''+ha(p.id)+'\')"><b>'+hh(p.equipo||p.codigo)+'</b> <span class="badge b-info">'+hh(p.tipoMant||'')+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">Próxima fecha: '+fdl(p.proximaFecha)+' · '+hh(p.obraTitulo||p.cliente||'')+'</div></div><button class="view-btn" onclick="verParteItem(\''+ha(p.id)+'\')">Ver</button></div>').join(''):'')+
-    (averiasPend.length?'<div class="grupo-titulo">⚠️ Averías pendientes</div>'+averiasPend.map(p=>'<div class="list-item"><div onclick="verParteItem(\''+ha(p.id)+'\')"><b>'+hh(p.equipoAfectado||p.codigo)+'</b> '+badgeEstadoAveria(p.estadoAveria||'Pendiente')+'<div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(p.fecha)+' · '+hh(p.obraTitulo||p.cliente||'')+'</div></div><button class="view-btn" onclick="verParteItem(\''+ha(p.id)+'\')">Ver</button></div>').join(''):'')+
-    '<div class="grupo-titulo">🧾 Facturación</div><div class="tot-box"><div class="tot-cell"><small>Pendiente de cobro ('+facPend.length+')</small><b style="color:#fca5a5">'+fmtE(totFacPend)+'</b></div><div class="tot-cell"><small>Cobrado ('+facCob.length+')</small><b style="color:#86efac">'+fmtE(totFacCob)+'</b></div></div>'+
+    (DIA_ABIERTO?renderDiaDetalle():'')+
     '<div class="grid2" style="margin-top:10px"><button class="btn pri" onclick="ir(\'partes\');elegirTipoParte()">＋ Crear parte</button><button class="btn ghost" onclick="ir(\'gastos\');GAS_VISTA=\'nuevo\';pintaGastos()">＋ Nuevo gasto</button></div>'+
     '</div>'+pendHtml+
     '<div class="tg">'+
@@ -3278,20 +3392,27 @@ function renderGruposClientes(filtrados){
   if(sinObras.length)h+=grupoHtml('⚪ Sin obras en curso ('+sinObras.length+')','Con actividad anterior o sin obras',sinObras.map(card).join(''));
   return h||'<div class="sub">Sin clientes.</div>';
 }
+function toggleHerrCard(id){HERR_ABIERTO=(HERR_ABIERTO===id)?null:id;pintaHerramientas()}
 function renderGruposHerramientas(filtradas){
   const orden=['Disponible','Asignada','Averiada','En reparación','Fuera de servicio'];
   const iconos={'Disponible':'🟢','Asignada':'🔵','Averiada':'🔴','En reparación':'🟡','Fuera de servicio':'⚫'};
   const card=h=>{
-    return '<div class="ent-card"><div class="ent-card-head">'+(h.foto?'<div class="ent-logo"><img src="'+ha(h.foto)+'" alt=""></div>':'<div class="ent-logo">🛠️</div>')+'<div style="min-width:0"><div class="ent-name">'+hh(h.nombre)+'</div><div class="ent-sub">'+hh(h.apartado||'General')+' · '+(+h.cantidad||1)+' ud</div></div></div>'+
-    '<div><span class="badge '+(h.estado==='Disponible'?'b-disponible':h.estado==='Asignada'?'b-asignada':h.estado==='Averiada'?'b-averiada':h.estado==='En reparación'?'b-reparacion':'b-fuera')+'">'+hh(h.estado||'Disponible')+'</span></div>'+
+    const abierto=(HERR_ABIERTO===h.id);
+    const hist=(h.historial||[]);
+    const badgeCls=h.estado==='Disponible'?'b-disponible':h.estado==='Asignada'?'b-asignada':h.estado==='Averiada'?'b-averiada':h.estado==='En reparación'?'b-reparacion':'b-fuera';
+    return '<div class="ent-card'+(abierto?' abierto':'')+'">'+
+    '<div class="ent-card-head ent-head-click" onclick="toggleHerrCard(\''+ha(h.id)+'\')">'+(h.foto?'<div class="ent-foto"><img src="'+ha(h.foto)+'" alt=""></div>':'<div class="ent-logo" style="width:56px;height:56px">🛠️</div>')+'<div style="min-width:0;flex:1"><div class="ent-name">'+hh(h.nombre)+'</div><div class="ent-sub">'+hh(h.apartado||'General')+' · '+(+h.cantidad||1)+' ud</div><div class="ent-sub">'+hh(h.estado||'Disponible')+(h.obra?' · 🏗️ '+hh(h.obra):' · Almacén')+'</div></div><span class="badge '+badgeCls+'">'+hh(h.estado||'Disponible')+'</span><span class="ent-chev">▼</span></div>'+
+    '<div class="ent-detalle">'+
     (h.marca||h.modelo?'<div class="ent-row"><small>Marca/modelo:</small> '+hh([h.marca,h.modelo].filter(Boolean).join(' '))+'</div>':'')+
     (h.numSerie?'<div class="ent-row"><small>Nº serie:</small> '+hh(h.numSerie)+'</div>':'')+
+    (h.fechaAdquisicion?'<div class="ent-row"><small>Adquirida:</small> '+fdl(h.fechaAdquisicion)+'</div>':'')+
     '<div class="ent-row"><small>Obra:</small> '+(h.obra?'<b>'+hh(h.obra)+'</b>':'Almacén')+'</div>'+
     (h.responsable?'<div class="ent-row"><small>Responsable:</small> '+hh(h.responsable)+'</div>':'')+
-    (h.historial&&h.historial.length?'<div class="ent-row"><small>Historial:</small> '+h.historial.length+' movimientos</div>':'')+
+    (h.nota?'<div class="ent-row"><small>Nota:</small> '+hh(h.nota)+'</div>':'')+
+    '<div class="grupo-titulo" style="margin:8px 0 2px">📜 Historial ('+hist.length+')</div>'+(hist.length?hist.map(e=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(e.accion||'')+'</b> <span class="badge b-info">'+hh(e.obra||'Almacén')+'</span><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(e.fecha)+(e.hora?' · '+hh(e.hora):'')+(e.persona?' · '+hh(e.persona):'')+'</div></div></div>').join(''):'<div class="sub">Sin movimientos registrados.</div>')+
     '<div class="ent-actions"><button class="view-btn" onclick="verHerramientaItem(\''+ha(h.id)+'\')">Ver</button>'+
     (h.estado==='Asignada'?'<button class="btn warn sm" onclick="devolverHerramienta(\''+ha(h.id)+'\')">↩️ Devolver</button>':'<button class="btn ok sm" onclick="asignarHerramientaPrompt(\''+ha(h.id)+'\')">➡️ Asignar</button>')+
-    '<button class="edit-btn" onclick="editarHerramienta(\''+ha(h.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button></div></div>';
+    '<button class="edit-btn" onclick="editarHerramienta(\''+ha(h.id)+'\')">Editar</button><button class="del" onclick="delHerramienta(\''+ha(h.id)+'\')">✕</button></div></div></div>';
   };
   let h='';
   orden.forEach(est=>{
@@ -3300,17 +3421,18 @@ function renderGruposHerramientas(filtradas){
   });
   return h||'<div class="sub">No hay herramientas en este apartado.</div>';
 }
+function toggleObraTrab(id){OBRA_TRAB_ABIERTO=(OBRA_TRAB_ABIERTO===id)?null:id;pintaObras()}
 function renderGruposObras(filtradas){
   const card=o=>{
     const med=calcMediaObra(o),pts=D.partes.filter(p=>p.agendaId===o.id||p.obra===o.titulo),gas=D.gastos.filter(g=>g.obra===o.titulo).reduce((s,g)=>s+(+g.importe||0),0);
-    const mat=D.materialesObra.filter(m=>m.obraId===o.id||m.obra===o.titulo).reduce((s,m)=>s+((+m.unidades||0)*(+m.precio||0)),0),ing=D.partes.filter(p=>p.agendaId===o.id||p.obra===o.titulo).reduce((s,p)=>s+calcTotalesParte(p).granTotal,0)+D.facturas.filter(f=>f.obra===o.titulo).reduce((s,f)=>s+(+f.total||0),0);
+    const mat=D.materialesObra.filter(m=>m.obraId===o.id||m.obra===o.titulo).reduce((s,m)=>s+((+m.unidades||0)*(+m.precio||0)),0),ing=D.partes.filter(p=>p.agendaId===o.id||p.obra===o.titulo).reduce((s,p)=>s+calcTotalesParte(p).granTotal,0)+D.facturas.filter(f=>f.obra===o.titulo).reduce((s,f)=>s+(+f.total||0),0);const trabsObra=D.trabajadores.filter(t=>(t.obrasIds||[]).includes(o.id)),trabAbierto=(OBRA_TRAB_ABIERTO===o.id);
     return '<div class="ent-card"><div class="ent-card-head"><div class="ent-logo">🏗️</div><div style="min-width:0"><div class="ent-name">'+hh(o.titulo)+'</div><div class="ent-sub">'+hh(o.codigo||'')+(o.cliente?' · '+hh(o.cliente):'')+'</div></div></div>'+
     '<div><span class="badge '+(o.estado==='En curso'?'b-ok':o.estado==='Terminada'?'b-info':'b-pen')+'">'+hh(o.estado||'En curso')+'</span> <span class="badge b-info">'+hh(o.apartado||'Obra')+'</span></div>'+
     (o.dir?'<div class="ent-row">📍 '+hh(o.dir)+'</div>':'')+
     '<div class="ent-row"><small>Fechas:</small> '+fdl(o.fecha)+(o.fechaFin?' → '+fdl(o.fechaFin):'')+'</div>'+
     '<div class="ent-row"><small>Avance partidas:</small> <b>'+med.avgPct+'%</b></div><div class="mini-prog"><div style="width:'+med.avgPct+'%"></div></div>'+
     '<div class="ent-row"><small>Partes:</small> <b>'+pts.length+'</b> · <small>Gastos:</small> <b>'+fmtE(gas)+'</b></div>'+'<div class="ent-row"><small>Gastado:</small> <b>'+fmtE(gas+mat)+'</b> · <small>Ingresos:</small> <b>'+fmtE(ing)+'</b></div><div class="mini-prog"><div style="width:'+Math.min(100,Math.round((gas+mat)/Math.max(1,ing)*100))+'%"></div></div>'+
-    '<div class="ent-actions"><button class="view-btn" onclick="verObraItem(\''+ha(o.id)+'\')">Ficha</button><button class="btn pri sm" onclick="abrirMapaObra(\''+ha(o.ubicacion)+'\',\''+ha(o.dir)+'\')">📍 Mapa</button><button class="edit-btn" onclick="editarObra(\''+ha(o.id)+'\')">Editar</button><button class="del" onclick="delObra(\''+ha(o.id)+'\')">✕</button></div></div>';
+    '<button type="button" class="btn ghost sm" style="width:100%;justify-content:space-between" onclick="toggleObraTrab(\''+ha(o.id)+'\')"><span>👷 Trabajadores asignados ('+trabsObra.length+')</span><span>'+(trabAbierto?'▲':'▼')+'</span></button>'+(trabAbierto?'<div class="ent-detalle" style="display:block;margin-top:2px">'+(trabsObra.length?trabsObra.map(t=>'<div class="list-item" style="padding:6px 2px"><div style="display:flex;gap:8px;align-items:center;min-width:0">'+(t.foto?'<img src="'+ha(t.foto)+'" style="width:34px;height:34px;border-radius:10px;object-fit:cover;flex:none">':'<div class="avatar-iniciales" style="width:34px;height:34px;font-size:13px">'+inicialesDe(t.nombre)+'</div>')+'<div style="min-width:0"><b>'+hh(t.nombre)+'</b><div class="sub" style="text-align:left;margin:0;font-size:11.5px">'+hh(t.rol||'')+(t.tel?' · '+hh(t.tel):'')+'</div></div></div><button class="view-btn" onclick="verTrabajadorTarjeta(\''+ha(t.id)+'\')">Ver</button></div>').join(''):'<div class="sub">Sin trabajadores asignados a esta obra.</div>')+'</div>':'')+'<div class="ent-actions"><button class="view-btn" onclick="verObraItem(\''+ha(o.id)+'\')">Ficha</button><button class="btn pri sm" onclick="abrirMapaObra(\''+ha(o.ubicacion)+'\',\''+ha(o.dir)+'\')">📍 Mapa</button><button class="edit-btn" onclick="editarObra(\''+ha(o.id)+'\')">Editar</button><button class="del" onclick="delObra(\''+ha(o.id)+'\')">✕</button></div></div>';
   };
   let h='';
   [['En curso','🟢 En curso'],['Pendiente','🟡 Pendientes'],['Terminada','⚪ Terminadas']].forEach(([est,ti])=>{
@@ -3326,18 +3448,25 @@ function horasTrabajadorEnPartes(nombre){
   D.partes.forEach(p=>{(p.trabajadores||[]).forEach(t=>{if(t.nombre===nombre){h+=aplicarReglaAlmuerzoHoras(+t.horas||0,!!(t.sinAlmuerzo||t.sumarAlmuerzo));n++}})});
   return {horas:h,partes:n};
 }
+function toggleTrabCard(id){TRAB_ABIERTO=(TRAB_ABIERTO===id)?null:id;pintaTrabajadores()}
 function renderGruposTrabajadores(filtrados){
   const card=tr=>{
+    const abierto=(TRAB_ABIERTO===tr.id);
     const nombresObras=(tr.obrasIds||[]).map(oid=>{const ob=D.obras.find(o=>o.id===oid);return ob?ob.titulo:oid}).filter(Boolean);
     const hp=horasTrabajadorEnPartes(tr.nombre);
     const herr=D.herramientas.filter(h=>h.responsable===tr.nombre);
-    return '<div class="ent-card"><div class="ent-card-head">'+(tr.foto?'<div class="ent-logo"><img src="'+ha(tr.foto)+'" alt=""></div>':'<div class="avatar-iniciales">'+inicialesDe(tr.nombre)+'</div>')+'<div style="min-width:0"><div class="ent-name">'+hh(tr.nombre)+'</div><div class="ent-sub">'+hh(tr.rol||'')+(tr.especialidad?' · '+hh(tr.especialidad):'')+'</div></div></div>'+
+    const partesTr=D.partes.filter(p=>(p.trabajadores||[]).some(t=>t.nombre===tr.nombre)).slice(0,5);
+    return '<div class="ent-card'+(abierto?' abierto':'')+'">'+
+    '<div class="ent-card-head ent-head-click" onclick="toggleTrabCard(\''+ha(tr.id)+'\')">'+(tr.foto?'<div class="ent-foto"><img src="'+ha(tr.foto)+'" alt=""></div>':'<div class="avatar-iniciales" style="width:56px;height:56px;font-size:20px">'+inicialesDe(tr.nombre)+'</div>')+'<div style="min-width:0;flex:1"><div class="ent-name">'+hh(tr.nombre)+'</div><div class="ent-sub">'+hh(tr.rol||'')+(tr.especialidad?' · '+hh(tr.especialidad):'')+'</div><div class="ent-sub">🏗️ '+(nombresObras.length?hh(nombresObras[0])+(nombresObras.length>1?' +'+(nombresObras.length-1):''):'Sin obra')+'</div></div><span class="ent-chev">▼</span></div>'+
+    '<div class="ent-detalle">'+
     (tr.dni?'<div class="ent-row"><small>DNI:</small> '+hh(tr.dni)+'</div>':'')+
     (tr.tel?'<div class="ent-row">📱 <a href="tel:'+ha(tr.tel.replace(/\s+/g,''))+'" style="color:#93c5fd;text-decoration:none">'+hh(tr.tel)+'</a></div>':'')+
     (tr.email?'<div class="ent-row">✉️ '+hh(tr.email)+'</div>':'')+
-    '<div class="ent-row"><small>Obras:</small> '+(nombresObras.length?'<b>'+hh(nombresObras.join(', '))+'</b>':'Ninguna')+'</div>'+
+    '<div class="ent-row"><small>Obras asignadas:</small> '+(nombresObras.length?'<b>'+hh(nombresObras.join(', '))+'</b>':'Ninguna')+'</div>'+
     '<div class="ent-row"><small>Horas en partes:</small> <b>'+fmtH(hp.horas)+'</b> · <small>Partes:</small> <b>'+hp.partes+'</b> · <small>Herramientas:</small> <b>'+herr.length+'</b></div>'+
-    '<div class="ent-actions"><button class="view-btn" onclick="verTrabajadorTarjeta(\''+ha(tr.id)+'\')">Tarjeta</button><button class="edit-btn" onclick="editarTrabajador(\''+ha(tr.id)+'\')">Editar</button><button class="del" onclick="delTrabajador(\''+ha(tr.id)+'\')">✕</button></div></div>';
+    (herr.length?'<div class="ent-row"><small>Herramientas que tiene:</small> '+hh(herr.map(h=>h.nombre).join(', '))+'</div>':'')+
+    (partesTr.length?'<div class="grupo-titulo" style="margin:8px 0 2px">📋 Últimos partes</div>'+partesTr.map(p=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(p.codigo||'')+'</b><div class="sub" style="text-align:left;margin:2px 0 0;font-size:12px">'+fdl(p.fecha)+' · '+hh(p.obra||p.cliente||'')+'</div></div><button class="view-btn" onclick="verParteItem(\''+ha(p.id)+'\')">Ver</button></div>').join(''):'')+
+    '<div class="ent-actions"><button class="view-btn" onclick="verTrabajadorTarjeta(\''+ha(tr.id)+'\')">Tarjeta</button><button class="edit-btn" onclick="editarTrabajador(\''+ha(tr.id)+'\')">Editar</button><button class="btn pri sm" onclick="EDIT_TRAB_ID=null;TRAB_TEMP_FOTO=\'\';TRAB_VISTA=\'nuevo\';pintaTrabajadores();scrollTo(0,0)">＋ Añadir trabajador</button><button class="del" onclick="delTrabajador(\''+ha(tr.id)+'\')">✕</button></div></div></div>';
   };
   const conObra=filtrados.filter(tr=>(tr.obrasIds||[]).length>0);
   const sinObra=filtrados.filter(tr=>!(tr.obrasIds||[]).length);
