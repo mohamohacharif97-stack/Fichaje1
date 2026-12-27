@@ -80,6 +80,8 @@ h3{font-size:var(--fs-pequeno);color:var(--sub);margin:var(--sp-l) 0 var(--sp-xx
 }
 /* Zona táctil cómoda para borrar/editar/ver */
 .del,.edit-btn,.view-btn{min-height:36px;min-width:36px;padding:var(--sp-s) var(--sp-m)}
+/* El texto de los botones nunca se sale del recuadro: si no cabe, se parte dentro del botón */
+.del,.edit-btn,.view-btn{overflow-wrap:break-word;white-space:normal;line-height:1.25;text-align:center}
 /* Carrusel de tarjetas: se desliza con el dedo, gira (coverflow) y rota */
 .carrusel{position:relative}
 .carrusel-pista{display:flex;gap:var(--sp-m);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:var(--sp-gap) var(--sp-xs) var(--sp-m);-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:stretch}
@@ -145,7 +147,8 @@ input[type=checkbox]{width:19px;height:19px;min-width:19px;flex:none;accent-colo
 .idcard.mat .idcard-foto,.idcard.mat .idcard-foto-ph{width:96px;height:112px}
 .idcard.mat .idcard-qr,.idcard.mat .idcard-qr-fallo{width:96px;height:96px}
 /* Acciones de la tarjeta en una fila ordenada */
-.ent-actions .view-btn,.ent-actions .edit-btn,.ent-actions .del{flex:1 1 0;min-width:0;justify-content:center;text-align:center}
+.ent-actions .view-btn,.ent-actions .edit-btn,.ent-actions .del{flex:1 1 90px;min-width:0;justify-content:center;text-align:center}
+.ent-actions .btn{flex:1 1 90px;min-width:0}
 /* Carrusel: la tarjeta activa siempre delante de las vecinas */
 .carrusel-item{position:relative}
 /* QR fijo al pie de la tarjeta: no se mueve al añadir cosas; lo añadido se achica para encajar */
@@ -836,18 +839,17 @@ label.sw input[type="checkbox"]{margin:0}
 .par-top-btns{display:flex;justify-content:space-between;gap:var(--sp-gap);margin:var(--sp-gap) 0}
 .par-top-btns .btn{flex:1;min-width:0;margin-top:0}
 /* v25.20 — Botones de la tarjeta de partida: cada uno en su sitio, con hueco */
-.par-acciones{display:flex;flex-direction:column;gap:8px;margin-top:8px;min-width:0}
-.par-fecha{display:flex;align-items:center;gap:8px;min-width:0}
-.par-fecha label{flex:none;font-size:12px;color:#64748b;margin:0}
-.par-fecha input{flex:1;min-width:0;padding:6px 8px;font-size:13px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
-.par-avance{display:flex;gap:8px;align-items:center;min-width:0}
-.par-stepper{display:flex;gap:4px;align-items:center;flex:none}
-.par-stepper .btn{margin:0;min-width:40px}
-.par-stepper input{width:64px;min-width:0;text-align:center;padding:6px 4px;font-size:13px}
-.par-avance>.btn{flex:1;min-width:0;margin:0}
+.par-acciones{display:flex;flex-direction:column;gap:8px;min-width:0}
+.par-fecha{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.par-fecha label{flex:none;font-size:12px;color:#cbd5e1;margin:0}
+.par-fecha input{flex:1;min-width:0;padding:6px 8px;font-size:13px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;color-scheme:light}
+.par-avance{display:flex;flex-direction:column;gap:8px;min-width:0}
+.par-stepper{display:flex;gap:4px;align-items:center;justify-content:center;min-width:0}
+.par-stepper .btn{margin:0;min-width:36px;flex:none}
+.par-stepper input{width:56px;min-width:0;text-align:center;padding:6px 4px;font-size:13px}
 .par-botones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .par-botones.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
-.par-botones .btn,.par-botones .view-btn,.par-botones .del{margin:0;min-height:40px;min-width:0;width:100%;justify-content:center;font-size:13px}
+.par-botones .btn,.par-botones .view-btn,.par-botones .del{margin:0;min-height:40px;min-width:0;width:100%;justify-content:center;font-size:12px;padding:8px 4px;white-space:normal;line-height:1.2;overflow-wrap:break-word;text-align:center}
 </style>
 </head>
 <body>
@@ -1323,6 +1325,7 @@ let PAR_GRUPO_ABIERTO={Activa:true,Pendiente:true,Terminada:false,Parada:false};
 let FECHA_AVANCE={};
 function fechaAvancePartida(pt){return (FECHA_AVANCE[pt.id]||hoyStr())}
 let TRAB_ABIERTO=null,HERR_ABIERTO=null,OBRA_TRAB_ABIERTO=null,DIA_ABIERTO=null;
+let PAR_ABIERTO=null;
 let VAC_FORM=false,PRM_FORM=false,FEST_FORM=false,AUS_FORM=false;
 let MAT_VISTA='catalogo',MAT_SECCION_SEL='Todas',MAT_BUSCAR='';
 let HER_VISTA='lista',HER_APARTADO_SEL='Todos',HER_BUSCAR='',HER_ESTADO_SEL='Todos',HER_GRUPO_ABIERTO={};
@@ -1567,7 +1570,7 @@ function verClienteFicha(id){
     ? partesCli.map(p=>'<div class="list-item" style="padding:6px 2px"><div><b>'+hh(p.codigo)+'</b> · '+hh(p.obra||'-')+'<div class="sub" style="text-align:left;margin:0;font-size:var(--fs-etiqueta)">'+fdl(p.fecha)+'</div></div><button class="view-btn" id="openPrtFromCli_'+ha(p.id)+'">Abrir</button></div>').join('')
     : '<div class="sub" style="margin:4px 0">Sin partes registrados.</div>';
 
-  window.__TARJETA_TEXTO=qrTextoCliente(c);window.__TARJETA_HTML=tarjetaClienteHtml(c,true);window.__TARJETA_TITULO='Cliente · '+c.nombre;
+  window.__TARJETA_TEXTO=qrTextoCliente(c);window.__TARJETA_PDF={tipo:'cliente',id:c.id};window.__TARJETA_HTML=tarjetaClienteHtml(c,true);window.__TARJETA_TITULO='Cliente · '+c.nombre;
   const cerrar=abrirModalConAtras('Ficha · '+c.nombre,
     tarjetaClienteHtml(c,true)+'<div class="card">'+
       '<h2>Ficha de cliente · '+hh(c.nombre)+'</h2>'+
@@ -2099,15 +2102,23 @@ function editarPartida(id){
     const n=$('parNom');if(n)n.focus();
   },80);
 }
+function togglePartidaCard(id){PAR_ABIERTO=(PAR_ABIERTO===id)?null:id;renderResultadosPartidas()}
 function filaPartida(pt){
   const av=calcAvancePartida(pt),paso=pasoPartida(pt),est=estadoPartida(pt);
-  return '<div class="idcard-wrap">'+tarjetaPartidaHtml(pt)+
-  '<div class="par-acciones">'+
+  const abierto=(PAR_ABIERTO===pt.id);
+  return '<div class="idcard-wrap'+(abierto?' abierto':'')+'">'+
+  '<div onclick="togglePartidaCard(\''+ha(pt.id)+'\')">'+tarjetaPartidaHtml(pt)+'</div>'+
+  '<div class="idcard-detalle"><div class="par-acciones">'+
     '<div class="par-fecha"><label>📅 Fecha de lo instalado</label><input type="date" value="'+fechaAvancePartida(pt)+'" onchange="FECHA_AVANCE[\''+ha(pt.id)+'\']=this.value"></div>'+
-    '<div class="par-avance"><div class="par-stepper"><button type="button" class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+(-paso)+')" aria-label="Quitar">−</button><input type="number" step="any" min="0" value="'+ha(pt.actual)+'" onchange="setValorPartida(\''+ha(pt.id)+'\',this.value)" aria-label="Cantidad instalada"><button type="button" class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+paso+')" aria-label="Añadir">+</button></div>'+(est==='Parada'?'<button type="button" class="btn ok sm" onclick="reanudarPartida(\''+ha(pt.id)+'\')">▶ Reanudar</button>':'<button type="button" class="btn warn sm" onclick="menuParadaPartida(\''+ha(pt.id)+'\')">⏸ Parar</button>')+(est==='Terminada'?'<button type="button" class="btn ghost sm" onclick="reabrirPartida(\''+ha(pt.id)+'\')">↩ Reabrir</button>':'<button type="button" class="btn ok sm" onclick="terminarPartida(\''+ha(pt.id)+'\')">✓ Terminar</button>')+'</div>'+
-    '<div class="par-botones"><button type="button" class="btn ghost" onclick="editarPartida(\''+ha(pt.id)+'\')">✏️ Editar</button><button type="button" class="view-btn" onclick="verTarjetaPartidaFull(\''+ha(pt.id)+'\')">👁 Ver tarjeta</button><button type="button" class="del" onclick="delPartida(\''+ha(pt.id)+'\')">🗑 Eliminar</button></div>'+
-  '</div></div>';
+    '<div class="par-avance"><div class="par-stepper"><button type="button" class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+(-paso)+')" aria-label="Quitar">−</button><input type="number" step="any" min="0" value="'+ha(pt.actual)+'" onchange="setValorPartida(\''+ha(pt.id)+'\',this.value)" aria-label="Cantidad instalada"><button type="button" class="btn ghost sm" onclick="ajustarAvancePartida(\''+ha(pt.id)+'\','+paso+')" aria-label="Añadir">+</button></div>'+
+    '<div class="par-botones dos">'+
+    (est==='Parada'?'<button type="button" class="btn ok sm" onclick="reanudarPartida(\''+ha(pt.id)+'\')">▶ Reanudar</button>':'<button type="button" class="btn warn sm" onclick="menuParadaPartida(\''+ha(pt.id)+'\')">⏸ Parar</button>')+
+    (est==='Terminada'?'<button type="button" class="btn ghost sm" onclick="reabrirPartida(\''+ha(pt.id)+'\')">↩ Reabrir</button>':'<button type="button" class="btn ok sm" onclick="terminarPartida(\''+ha(pt.id)+'\')">✓ Terminar</button>')+
+    '</div></div>'+
+    '<div class="par-botones"><button type="button" class="btn ghost" onclick="editarPartida(\''+ha(pt.id)+'\')">✏️ Editar</button><button type="button" class="view-btn" onclick="verTarjetaPartidaFull(\''+ha(pt.id)+'\')">👁 Ver tarjeta</button><button type="button" class="del" onclick="delPartida(\''+ha(pt.id)+'\')">🗑️ Eliminar</button></div>'+
+  '</div></div></div>';
 }
+
 function resumenGrupoPartidas(g,est){
   if(!g.length)return '';
   const media=Math.round(g.reduce((s,p)=>s+calcAvancePartida(p).pct,0)/g.length);
@@ -3029,7 +3040,7 @@ function guardarGasto(){
 function editarGastoItem(id){const g=D.gastos.find(x=>x.id===id);if(!g)return;EDIT_GAS_ID=id;GAS_TEMP_FOTO=g.foto||'';GAS_VISTA='nuevo';pintaGastos();scrollTo(0,0)}
 function verGastoItem(id){
   const g=D.gastos.find(x=>x.id===id);if(!g)return;
-  window.__TARJETA_TEXTO=qrTextoGasto(g);
+  window.__TARJETA_TEXTO=qrTextoGasto(g);window.__TARJETA_PDF={tipo:'gasto',id:g.id};
   window.__TARJETA_HTML=tarjetaGastoHtml(g,true);
   window.__TARJETA_TITULO='Gasto · '+g.concepto;
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -3654,6 +3665,208 @@ async function compartirPartePdf(p){
   }
 }
 
+/* ---------- COMPARTIR / GUARDAR CUALQUIER TARJETA COMO PDF DE VERDAD (jsPDF) ----------
+   La tarjeta se DIBUJA con jsPDF (mismo diseño y mismos datos que la tarjeta
+   blanca estilo carnet: cabecera con logo y empresa, nombre y datos, y su QR
+   donde lo tenga). Nunca html2canvas ni html2pdf. Una sola función para
+   todas las tarjetas: trabajador, obra, herramienta, cliente, partida,
+   parte, gasto, factura, material, responsable y empresa. */
+function nombreArchivoPdf(nombre){
+  const limpio=String(nombre||'tarjeta').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60)||'tarjeta';
+  return limpio+'.pdf';
+}
+function dibujarQrPdf(doc,texto,x,y,tam){
+  if(!texto||typeof window.qrcode!=='function')return false;
+  try{
+    const qr=qrcode(0,'M');qr.addData(String(texto));qr.make();
+    const n=qr.getModuleCount(),m=tam/n;
+    doc.setFillColor(15,23,42);
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))doc.rect(x+c*m,y+r*m,m+0.05,m+0.05,'F');
+    return true;
+  }catch(e){return false}
+}
+function generarPdfTarjeta(spec){
+  const JsPDF=window.jspdf&&window.jspdf.jsPDF;
+  if(!JsPDF)throw new Error('jsPDF no está cargado');
+  const doc=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  const ML=15,CW=180,MT=18,MB=15,PAG_H=297;
+  const AZUL=[27,54,93],GRIS=[40,51,66],FONDO=[243,246,249],LINEA=[203,213,225];
+  let pagina=1,yCur=MT;
+  function col(c){doc.setTextColor(c[0],c[1],c[2])}
+  function txt(s,x,y,tam,neg,color,al){doc.setFont('helvetica',neg?'bold':'normal');doc.setFontSize(tam);col(color||[22,29,38]);doc.text(String(s==null?'':s),x,y,{align:al||'left'})}
+  function ancho(s,tam,neg){doc.setFont('helvetica',neg?'bold':'normal');doc.setFontSize(tam);return doc.getTextWidth(String(s==null?'':s))}
+  function lineasDe(s,anchoMax,tam,neg){doc.setFont('helvetica',neg?'bold':'normal');doc.setFontSize(tam);return doc.splitTextToSize(String(s==null?'':s),Math.max(10,anchoMax))}
+  function imgDatos(src){
+    if(!src||typeof src!=='string')return null;
+    const m=/^data:image\/(png|jpeg|jpg);base64,/i.exec(src);
+    if(!m)return null;
+    return {img:src,fmt:m[1].toLowerCase()==='png'?'PNG':'JPEG'};
+  }
+  function dibujarImagen(src,x,y,w,h){
+    const im=imgDatos(src);if(!im)return false;
+    try{
+      const pr=doc.getImageProperties(im.img);
+      const r=pr.width/Math.max(1,pr.height);
+      let dw=w,dh=w/r;if(dh>h){dh=h;dw=h*r}
+      doc.addImage(im.img,im.fmt,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+      return true;
+    }catch(e){return false}
+  }
+  function nuevaPagina(){doc.addPage();pagina++;yCur=MT}
+  function hueco(alt){if(yCur+alt>PAG_H-MB){nuevaPagina();return true}return false}
+  const filas=(spec.filas||[]).filter(function(f){return f&&f[1]!==undefined&&f[1]!==null&&String(f[1]).trim()!==''});
+  const X0=ML,X1=ML+CW;
+  const fotoW=30,fotoH=36,qrTam=30;
+  const colDatosX=X0+4+fotoW+6,colDatosW=X1-4-colDatosX;
+  let altoDatos=0;
+  filas.forEach(function(f){
+    const ls=lineasDe(f[1],colDatosW-ancho(f[0]+' ',8.5,true)-2,8.5,false);
+    altoDatos+=Math.max(1,ls.length)*4.6+2.2;
+  });
+  const altoCuerpo=Math.max(fotoH+((spec.qrTexto)?qrTam+6:0),altoDatos+2);
+  const der=spec.derecha?String(spec.derecha):'';
+  const anchoDer=der?ancho(der,10.5,true)+2:0;
+  const lsNom=lineasDe(spec.nombre||'',CW-8-anchoDer,14,true);
+  let altoTarjeta=2.2+4+16;
+  if(spec.ref)altoTarjeta+=5;
+  if(spec.contra)altoTarjeta+=5;
+  altoTarjeta+=2+Math.max(1,lsNom.length)*6+1;
+  if(spec.categoria)altoTarjeta+=5;
+  altoTarjeta+=5+altoCuerpo;
+  if(spec.pie)altoTarjeta+=10;
+  altoTarjeta+=4+2.2;
+  hueco(altoTarjeta+6);
+  const top=yCur;
+  doc.setFillColor(15,23,42);doc.rect(X0,top,CW,2.2,'F');
+  doc.setDrawColor(15,23,42);doc.setLineWidth(0.5);doc.roundedRect(X0,top,CW,altoTarjeta,2,2,'S');
+  doc.setFillColor(15,23,42);doc.rect(X0,top+altoTarjeta-2.2,CW,2.2,'F');
+  let y=top+2.2+4;
+  if(!dibujarImagen(D.perfil.logo,X0+4,y,14,14)){
+    doc.setFillColor(AZUL[0],AZUL[1],AZUL[2]);doc.rect(X0+4,y,14,14,'F');
+    txt(inicialesEmpresa(),X0+11,y+9.5,9,true,[255,255,255],'center');
+  }
+  txt(String(D.perfil.emp||D.perfil.nom||'Mi Empresa').toUpperCase(),X0+22,y+9,12,true,AZUL);
+  y+=18;
+  if(spec.ref){txt(String(spec.ref).toUpperCase(),X0+4,y,8.5,true,GRIS);y+=5}
+  if(spec.contra){txt(String(spec.contra),X0+4,y,8.5,false,GRIS);y+=5}
+  doc.setDrawColor(LINEA[0],LINEA[1],LINEA[2]);doc.setLineWidth(0.3);doc.line(X0+4,y,X1-4,y);y+=2;
+  lsNom.forEach(function(ln,i){txt(ln,X0+4,y+i*6,14,true)});
+  if(der)txt(der,X1-4,y+Math.max(1,lsNom.length)*6-6,10.5,true,AZUL,'right');
+  y+=Math.max(1,lsNom.length)*6+1;
+  if(spec.categoria){txt(String(spec.categoria).toUpperCase(),X0+4,y,8.5,true,GRIS);y+=5}
+  doc.setDrawColor(LINEA[0],LINEA[1],LINEA[2]);doc.line(X0+4,y,X1-4,y);y+=5;
+  const cuerpoTop=y;
+  if(!dibujarImagen(spec.foto,X0+4,cuerpoTop,fotoW,fotoH)){
+    doc.setFillColor(FONDO[0],FONDO[1],FONDO[2]);doc.rect(X0+4,cuerpoTop,fotoW,fotoH,'F');
+    const phTxt=spec.fotoTexto||inicialesDe(spec.nombre||'')||'—';
+    txt(phTxt,X0+4+fotoW/2,cuerpoTop+fotoH/2+3,13,true,AZUL,'center');
+  }
+  if(spec.qrTexto){
+    const qy=cuerpoTop+fotoH+6;
+    if(!dibujarQrPdf(doc,spec.qrTexto,X0+4,qy,qrTam)){
+      doc.setDrawColor(LINEA[0],LINEA[1],LINEA[2]);doc.setLineWidth(0.3);doc.rect(X0+4,qy,qrTam,qrTam,'S');
+      txt('QR',X0+4+qrTam/2,qy+qrTam/2+2,9,true,GRIS,'center');
+    }
+  }
+  let yd=cuerpoTop;
+  filas.forEach(function(f){
+    const et=f[0]+' ';
+    const ls=lineasDe(f[1],colDatosW-ancho(et,8.5,true)-2,8.5,false);
+    txt(et,colDatosX,yd+3.4,8.5,true,GRIS);
+    ls.forEach(function(ln,i){txt(ln,colDatosX+ancho(et,8.5,true),yd+3.4+i*4.6,8.5,false)});
+    yd+=Math.max(1,ls.length)*4.6+2.2;
+    doc.setDrawColor(226,232,240);doc.setLineWidth(0.2);
+    doc.setLineDashPattern([1.5,1.5],0);doc.line(colDatosX,yd-0.8,X1-4,yd-0.8);doc.setLineDashPattern([],0);
+  });
+  y=cuerpoTop+altoCuerpo;
+  if(spec.pie){
+    doc.setDrawColor(LINEA[0],LINEA[1],LINEA[2]);doc.setLineWidth(0.3);doc.line(X0+4,y,X1-4,y);y+=5;
+    txt(spec.pie,X0+4,y,8.5,false,GRIS);
+  }
+  yCur=top+altoTarjeta+6;
+  return {blob:doc.output('blob'),nombre:spec.archivo||'tarjeta.pdf',paginas:pagina};
+}
+/* Datos de cada tarjeta, con el mismo diseño y los mismos datos que la
+   tarjeta blanca estilo carnet que se ve en la app. */
+function specTarjeta(tipo,id,fuente){
+  if(tipo==='trabajador'){
+    const tr=(D.trabajadores||[]).find(function(x){return x.id===id});if(!tr)return null;
+    const ob=primeraObraDeTrabajador(tr);
+    const maq=datosMaquinasPersona(tr.maquinas,tr.maquinasMano).map(function(m){return m.n}).join(', ');
+    return {archivo:nombreArchivoPdf('Tarjeta_'+tr.nombre),ref:ob?obraRefLinea(ob):'SIN OBRA ASIGNADA',contra:(ob&&ob.empresaContrata)?('Contrata: '+ob.empresaContrata):'',nombre:tr.nombre,derecha:tr.dni||'',categoria:tr.categoria||tr.rol||'',foto:tr.foto||'',filas:[['DNI',tr.dni||'—'],['Teléfono',tr.tel||'—'],['Categoría',tr.categoria||tr.rol||'—'],['Especialidad',tr.especialidad||'—'],['Oficios',tr.oficios||'—'],['Art. 19 LPRL',tr.art19?'Sí':'No'],['Máquinas',maq||'Ninguna'],['Obra',ob?ob.titulo:'Sin obra asignada']],pie:tr.email||'',qrTexto:qrTextoTrabajador(tr)};
+  }
+  if(tipo==='responsable'){
+    const p=D.perfil;
+    const maq=datosMaquinasPersona(p.maquinas,p.maquinasMano).map(function(m){return m.n}).join(', ');
+    return {archivo:nombreArchivoPdf('Mi_tarjeta_'+(p.nom||'responsable')),ref:'RESPONSABLE',nombre:p.nom||'Responsable',derecha:p.dni||'',categoria:p.categoria||'',foto:p.fotoPerfil||'',filas:[['DNI',p.dni||'—'],['Teléfono',p.tel||'—'],['Email',p.mail||'—'],['Categoría',p.categoria||'—'],['Oficios',p.oficios||'—'],['Art. 19 LPRL',p.art19?'Sí':'No'],['Máquinas',maq||'Ninguna']],pie:'',qrTexto:qrTextoResponsable()};
+  }
+  if(tipo==='empresa'){
+    const p=D.perfil;
+    return {archivo:nombreArchivoPdf('Tarjeta_'+(p.emp||'empresa')),ref:'EMPRESA',nombre:p.emp||p.nom||'Mi empresa',derecha:p.cif||'',categoria:'Tarjeta de la empresa',foto:p.logo||'',filas:[['Empresa',p.emp||'—'],['CIF',p.cif||'—'],['Teléfono',p.tel||'—'],['Email',p.mail||'—'],['Dirección',p.dir||'—'],['Responsable',p.nom||'—']],pie:p.mail||'',qrTexto:qrTextoEmpresa()};
+  }
+  if(tipo==='obra'){
+    const o=(D.obras||[]).find(function(x){return x.id===id});if(!o)return null;
+    return {archivo:nombreArchivoPdf('Obra_'+(o.codigo||o.titulo)),ref:obraRefLinea(o),nombre:o.titulo,derecha:o.estado||'',categoria:o.cliente||'',filas:[['Cliente',o.cliente||'—'],['Contrata',o.empresaContrata||'—'],['Dirección',o.dir||'—'],['Estado',o.estado||'—'],['Responsable',o.responsable||'—'],['Fecha',o.fecha?fdl(o.fecha):'—']],pie:'',qrTexto:qrTextoObra(o)};
+  }
+  if(tipo==='herramienta'){
+    const h=(D.herramientas||[]).find(function(x){return x.id===id});if(!h)return null;
+    return {archivo:nombreArchivoPdf('Herramienta_'+h.nombre),ref:[h.apartado||'General',[h.marca,h.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' - '),nombre:h.nombre,derecha:h.estado||'Disponible',categoria:(h.apartado||'General')+' · '+(+h.cantidad||1)+' ud',foto:h.foto||'',filas:[['Marca',h.marca||'—'],['Modelo',h.modelo||'—'],['Nº serie',h.numSerie||'—'],['Obra',h.obra||'Almacén'],['Responsable',h.responsable||'—'],['Adquirida',h.fechaAdquisicion?fdl(h.fechaAdquisicion):'—'],['Nota',h.nota||'']],pie:'',qrTexto:qrTextoHerramienta(h)};
+  }
+  if(tipo==='cliente'){
+    const c=(D.clientes||[]).find(function(x){return x.id===id});if(!c)return null;
+    const obs=obrasDeCliente(c),pts=partesDeCliente(c),facs=facturasDeCliente(c);
+    const totalFac=facs.reduce(function(s,f){return s+(+f.total||0)},0);
+    return {archivo:nombreArchivoPdf('Cliente_'+c.nombre),ref:[c.cif||'',c.apartado||'General'].filter(Boolean).join(' · '),nombre:c.nombre,derecha:c.tel||'',categoria:c.contacto||'Sin contacto',foto:c.logo||'',filas:[['Contacto',c.contacto||'—'],['Teléfono',c.tel||'—'],['Email',c.email||'—'],['Dirección',c.dir||'—'],['Obras / Partes',obs.length+' / '+pts.length],['Facturado',fmtE(totalFac)]],pie:obs.length+' obras · '+pts.length+' partes',qrTexto:qrTextoCliente(c)};
+  }
+  if(tipo==='partida'){
+    const pt=(D.partidas||[]).find(function(x){return x.id===id});if(!pt)return null;
+    const av=calcAvancePartida(pt),est=estadoPartida(pt);
+    const ob=(D.obras||[]).find(function(o){return o.id===pt.obraId});
+    const hst=pt.historial||[];let ult='';
+    if(hst.length){const u=hst[hst.length-1];ult=fdl(u.fecha)+' · '+(u.delta>=0?'+':'−')+cantPartida(pt,Math.abs(u.delta))}
+    return {archivo:nombreArchivoPdf('Partida_'+pt.nombre),ref:ob?obraRefLinea(ob):(pt.obra||'Sin obra'),nombre:pt.nombre,derecha:av.pct.toFixed(0)+'%',categoria:unidadPartida(pt).nombre+' ('+unidadPartida(pt).corto+') · '+est,fotoTexto:av.pct.toFixed(0)+'%',filas:[['Medición',av.detalle],['Falta',faltaPartida(pt)],['Precio',pt.precioUnit?fmtE(pt.precioUnit):'—'],['Última instalación',ult],['Parada',(pt.parada&&pt.motivoParada)?pt.motivoParada:'']],pie:faltaPartida(pt),qrTexto:qrTextoPartida(pt)};
+  }
+  if(tipo==='parte'){
+    const p=(D.partes||[]).find(function(x){return x.id===id});if(!p)return null;
+    const tot=calcTotalesParte(p),firmado=!!(p.firmaCliente||p.firmaTrabajador);
+    const tipoTxt={diario:'Diario',semanal:'Semanal',mantenimiento:'Mantenimiento',averia:'Avería'}[p.tipoParte||'diario']||'Parte';
+    return {archivo:nombreArchivoPdf('Parte_'+(p.codigo||'')),ref:'Parte '+(p.codigo||''),nombre:p.responsableNom||'—',derecha:firmado?'✓ Firmado':'Sin firmar',categoria:tipoTxt+' · '+(p.apartado||'General'),filas:[['Responsable',p.responsableNom||'—'],['Cliente',p.cliente||'—'],['Obra',p.obra||'—'],['Fecha',fdl(p.fecha)],['Horas',fmtH(tot.totalHoras||0)],['Trabajadores',String((p.trabajadores||[]).length)],['Materiales',fmtE(tot.totalMat||0)],['Total',fmtE(tot.granTotal||0)]],pie:firmado?'Firmado':'Guardado',qrTexto:qrTextoParte(p)};
+  }
+  if(tipo==='gasto'){
+    const g=(D.gastos||[]).find(function(x){return x.id===id});if(!g)return null;
+    return {archivo:nombreArchivoPdf('Gasto_'+g.concepto),ref:fdl(g.fecha)+' · '+(g.categoria||'General'),nombre:g.concepto,derecha:fmtE(g.importe),categoria:g.categoria||'General',foto:g.foto||'',filas:[['Obra',g.obra||'—'],['Proveedor',g.proveedor||'—'],['Pago',g.formaPago||'Efectivo'],['Tipo',(g.tipo||'')+(+g.km?' · '+g.km+' km':'')],['Nota',g.nota||'']],pie:'',qrTexto:qrTextoGasto(g)};
+  }
+  if(tipo==='factura'){
+    const f=(D.facturas||[]).find(function(x){return x.id===id});if(!f)return null;
+    return {archivo:nombreArchivoPdf('Factura_'+f.numero),ref:'Factura '+f.numero,nombre:f.numero,derecha:estadoFactura(f),categoria:f.cliente||f.proveedor||'Sin cliente',filas:[['Cliente',f.cliente||f.proveedor||'—'],['Obra',f.obra||''],['Fecha',fdl(f.fecha)],['Vencimiento',f.fechaVencimiento?fdl(f.fechaVencimiento):''],['Concepto',f.concepto||''],['Base',fmtE(+f.base||0)],['IVA',fmtE(+f.iva||0)],['Retención',+f.retencion?fmtE(+f.retencion):''],['Total',fmtE(+f.total||0)]],pie:'Total: '+fmtE(+f.total||0),qrTexto:qrTextoFactura(f)};
+  }
+  if(tipo==='material'){
+    const m=(fuente==='obra'?(D.materialesObra||[]):(D.catalogo||[])).find(function(x){return x.id===id});if(!m)return null;
+    return {archivo:nombreArchivoPdf('Material_'+m.concepto),ref:[m.referencia||'',inferirSeccionMaterial(m)].filter(Boolean).join(' · '),nombre:m.concepto,derecha:fmtE(+m.precio||0),categoria:[m.marca,m.modelo].filter(Boolean).join(' ')||inferirSeccionMaterial(m),foto:m.foto||'',filas:[['Referencia',m.referencia||'—'],['Apartado',inferirSeccionMaterial(m)],['Cantidad',(+m.unidades||0)+' '+(m.unidad||'ud')],['Precio unit.',fmtE(+m.precio||0)],['Precio compra',fmtE(+m.precioCompra||0)],['Precio venta',fmtE(+m.precioVenta||0)],['Proveedor',m.proveedor||'—'],['Obra',m.obra||m.obraId||'Catálogo'],['Cliente',m.cliente||'—']],pie:'',qrTexto:qrTextoMaterial(m)};
+  }
+  return null;
+}
+async function compartirTarjetaPdf(spec){
+  if(!spec)return false;
+  toast('Generando el PDF…');
+  let JsPDF=null;
+  try{JsPDF=await cargarJsPdf()}catch(e){JsPDF=null}
+  if(!JsPDF){
+    toast('Sin internet: no se pudo cargar el generador de PDF. Se abre la tarjeta para imprimirla.');
+    if(window.__TARJETA_HTML)imprimirTarjeta(window.__TARJETA_TITULO||'Tarjeta',window.__TARJETA_HTML);
+    return false;
+  }
+  try{
+    const gen=generarPdfTarjeta(spec);
+    const file=new File([gen.blob],gen.nombre,{type:'application/pdf'});
+    return await compartirArchivo(file,window.__TARJETA_TITULO||spec.nombre||'Tarjeta','');
+  }catch(e){
+    toast('No se pudo generar el PDF. Se abre la tarjeta para imprimirla.');
+    if(window.__TARJETA_HTML)imprimirTarjeta(window.__TARJETA_TITULO||'Tarjeta',window.__TARJETA_HTML);
+    return false;
+  }
+}
+
 function cargarDocEnIframe(htmlDoc){
   return new Promise(res=>{
     const fr=document.createElement('iframe');
@@ -4137,7 +4350,7 @@ function verObraItem(id){
     '<div class="grid2" style="margin-top:12px"><button class="btn pri" onclick="abrirMapaObra(\''+ha(o.ubicacion||'')+'\',\''+ha(o.dir||'')+'\')">📍 Abrir en Google Maps</button><button class="btn ghost" onclick="compartirWhatsApp(\'Obra: '+ha(o.titulo)+' · '+ha(o.dir||'')+'\')">📤 Compartir obra</button></div>'+
     '<button class="btn ok" style="margin-top:8px" onclick="editarObra(\''+ha(id)+'\')">✏️ Editar obra</button><div class="grid2"><button class="btn ok" onclick="compartirTarjeta(window.__TARJETA_TEXTO)">📤 Compartir tarjeta</button><button class="btn pri" onclick="imprimirTarjeta(window.__TARJETA_TITULO,window.__TARJETA_HTML)">🖨️ Imprimir / PDF</button></div>'+
     '</div>';
-  window.__TARJETA_TEXTO=qrTextoObra(o);window.__TARJETA_HTML=tarjetaObraHtml(o,true);window.__TARJETA_TITULO='Obra · '+o.titulo;
+  window.__TARJETA_TEXTO=qrTextoObra(o);window.__TARJETA_PDF={tipo:'obra',id:o.id};window.__TARJETA_HTML=tarjetaObraHtml(o,true);window.__TARJETA_TITULO='Obra · '+o.titulo;
   abrirModalConAtras('Ficha · '+o.titulo,html);
 }
 function delObra(id){const o=D.obras.find(x=>x.id===id);askConfirm('¿Eliminar esta obra? Quedará en la papelera y podrás recuperarla.',()=>{if(o)moverAPapelera('obra',o);if(EDIT_OBRA_ID===id)EDIT_OBRA_ID=null;D.obras=D.obras.filter(x=>x.id!==id);guardar();pintaObras()})}
@@ -4326,7 +4539,7 @@ function verHerramientaItem(id){
     '<h3 style="margin:14px 0 6px">📜 Historial</h3>'+(hist||'<div class="sub">Sin movimientos registrados.</div>')+
     '<div class="grid2" style="margin-top:12px">'+((h.estado==='Asignada')?'<button class="btn warn" onclick="devolverHerramienta(\''+ha(h.id)+'\')">↩️ Registrar devolución</button>':'<button class="btn ok" onclick="asignarHerramientaPrompt(\''+ha(h.id)+'\')">➡️ Asignar a obra</button>')+'<button class="btn pri" onclick="editarHerramienta(\''+ha(h.id)+'\')">✏️ Editar</button></div><div class="grid2"><button class="btn ok" onclick="compartirTarjeta(window.__TARJETA_TEXTO)">📤 Compartir tarjeta</button><button class="btn pri" onclick="imprimirTarjeta(window.__TARJETA_TITULO,window.__TARJETA_HTML)">🖨️ Imprimir / PDF</button></div>'+
     '</div>';
-  window.__TARJETA_TEXTO=qrTextoHerramienta(h);window.__TARJETA_HTML=tarjetaHerramientaHtml(h,true);window.__TARJETA_TITULO='Herramienta · '+h.nombre;
+  window.__TARJETA_TEXTO=qrTextoHerramienta(h);window.__TARJETA_PDF={tipo:'herramienta',id:h.id};window.__TARJETA_HTML=tarjetaHerramientaHtml(h,true);window.__TARJETA_TITULO='Herramienta · '+h.nombre;
   abrirModalConAtras('Herramienta · '+h.nombre,html);
 }
 function delHerramienta(id){const h=D.herramientas.find(x=>x.id===id);askConfirm('¿Eliminar herramienta? Quedará en la papelera y podrás recuperarla.',()=>{if(h)moverAPapelera('herramienta',h);if(EDIT_HERR_ID===id){EDIT_HERR_ID=null;HERR_TEMP_FOTO=''}D.herramientas=D.herramientas.filter(x=>x.id!==id);guardar();pintaHerramientas()})}
@@ -4647,8 +4860,10 @@ async function compartirVisorPdf(){
     toast('Se abre el documento solo. Para guardarlo en PDF, toca Compartir arriba y luego Guardar en archivos.');
     imprimirVisorPdf();return;
   }
-  const file=new File([VISOR_ACTUAL.htmlDoc],VISOR_ACTUAL.nombreArchivo,{type:'text/html'});
-  await compartirArchivo(file,VISOR_ACTUAL.titulo,'');
+  /* El visor ya no comparte archivos HTML: se abre el documento solo para
+     imprimirlo o guardarlo como PDF desde la hoja del sistema. */
+  toast('Se abre el documento solo. Para guardarlo en PDF, toca Compartir arriba y luego Guardar en archivos.');
+  imprimirVisorPdf();
 }
 async function vistaPreviaParte(id){
   const p=D.partes.find(x=>x.id===id);if(!p)return;
@@ -4768,7 +4983,7 @@ function datosTarjetaResponsable(){const p=D.perfil;return {v:1,t:'rs',n:p.nom||
 function qrTextoResponsable(){const enlace=enlaceTarjetaQR(datosTarjetaResponsable());if(enlace)return enlace;const p=D.perfil;return ['FICHA RESPONSABLE — '+(p.emp||p.nom||''),'Nombre: '+(p.nom||''),'DNI: '+(p.dni||'-'),'Tel: '+(p.tel||'-'),'Categoría: '+(p.categoria||'-'),'Oficios: '+(p.oficios||'-'),'Art. 19 LPRL: '+(p.art19?'Sí':'No'),'Máquinas: '+(datosMaquinasPersona(p.maquinas,p.maquinasMano).map(m=>m.n).join(', ')||'Ninguna')].join('\n')}
 function tarjetaResponsableHtml(grande){const p=D.perfil;return tarjetaPersonaHtml({ref:'RESPONSABLE',contra:'',nombre:p.nom||'Responsable',dni:p.dni,categoria:p.categoria,foto:p.fotoPerfil||'',oficios:p.oficios,art19:p.art19,maquinas:datosMaquinasPersona(p.maquinas,p.maquinasMano),tel:p.tel,email:p.mail,qr:qrTextoResponsable()},grande)}
 function verTarjetaResponsableFull(){
-  window.__TARJETA_TEXTO=qrTextoResponsable();
+  window.__TARJETA_TEXTO=qrTextoResponsable();window.__TARJETA_PDF={tipo:'responsable'};
   window.__TARJETA_HTML=tarjetaResponsableHtml(true);
   window.__TARJETA_TITULO='Mi tarjeta · '+(D.perfil.nom||'Responsable');
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -4776,7 +4991,7 @@ function verTarjetaResponsableFull(){
   '<div class="grid2"><button class="btn ghost" onclick="cerrarModalActual();DATOS_EDITANDO=\'mia\';pintaPerfilSeccion(\'datos\')">✏️ Editar mis datos</button><button class="btn ghost" onclick="cerrarModalActual()">‹ Cerrar</button></div>');
 }
 function imprimirTarjetaResponsable(){imprimirTarjeta('Mi tarjeta · '+(D.perfil.nom||'Responsable'),tarjetaResponsableHtml(true))}
-function compartirTarjetaResponsable(){window.__TARJETA_TEXTO=qrTextoResponsable();window.__TARJETA_HTML=tarjetaResponsableHtml(true);window.__TARJETA_TITULO='Mi tarjeta · '+(D.perfil.nom||'Responsable');compartirTarjeta(window.__TARJETA_TEXTO)}
+function compartirTarjetaResponsable(){window.__TARJETA_TEXTO=qrTextoResponsable();window.__TARJETA_PDF={tipo:'responsable'};window.__TARJETA_HTML=tarjetaResponsableHtml(true);window.__TARJETA_TITULO='Mi tarjeta · '+(D.perfil.nom||'Responsable');compartirTarjeta(window.__TARJETA_TEXTO)}
 /* ---------- Tarjeta de la empresa (debajo de la del responsable en Mis datos) ---------- */
 function datosTarjetaEmpresa(){const p=D.perfil;return {v:1,t:'em',n:p.emp||'',d:p.cif||'',tel:p.tel||'',e:p.mail||'',c:'',o:'',a:0,m:[],ob:'EMPRESA',co:'',em:p.emp||p.nom||''}}
 function qrTextoEmpresa(){const enlace=enlaceTarjetaQR(datosTarjetaEmpresa());if(enlace)return enlace;const p=D.perfil;return ['FICHA EMPRESA — '+(p.emp||p.nom||''),'Empresa: '+(p.emp||''),'CIF: '+(p.cif||'-'),'Tel: '+(p.tel||'-'),'Email: '+(p.mail||'-'),'Dirección: '+(p.dir||'-'),'Responsable: '+(p.nom||'-')].join('\n')}
@@ -4796,7 +5011,7 @@ function tarjetaEmpresaHtml(grande){
   '<div class="idcard-pie">'+qrHtml(qrTextoEmpresa())+(p.mail?'<span class="idcard-pie-tel">✉️ '+hh(p.mail)+'</span>':'')+'<span class="idcard-chev">▼</span></div></div>';
 }
 function verTarjetaEmpresaFull(){
-  window.__TARJETA_TEXTO=qrTextoEmpresa();
+  window.__TARJETA_TEXTO=qrTextoEmpresa();window.__TARJETA_PDF={tipo:'empresa'};
   window.__TARJETA_HTML=tarjetaEmpresaHtml(true);
   window.__TARJETA_TITULO='Tarjeta de la empresa · '+(D.perfil.emp||'Mi empresa');
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -4804,7 +5019,7 @@ function verTarjetaEmpresaFull(){
   '<div class="grid2"><button class="btn ghost" onclick="cerrarModalActual();DATOS_EDITANDO=\'empresa\';pintaPerfilSeccion(\'datos\')">✏️ Editar empresa</button><button class="btn ghost" onclick="cerrarModalActual()">‹ Cerrar</button></div>');
 }
 function imprimirTarjetaEmpresa(){imprimirTarjeta('Tarjeta de la empresa · '+(D.perfil.emp||'Mi empresa'),tarjetaEmpresaHtml(true))}
-function compartirTarjetaEmpresa(){window.__TARJETA_TEXTO=qrTextoEmpresa();window.__TARJETA_HTML=tarjetaEmpresaHtml(true);window.__TARJETA_TITULO='Tarjeta de la empresa · '+(D.perfil.emp||'Mi empresa');compartirTarjeta(window.__TARJETA_TEXTO)}
+function compartirTarjetaEmpresa(){window.__TARJETA_TEXTO=qrTextoEmpresa();window.__TARJETA_PDF={tipo:'empresa'};window.__TARJETA_HTML=tarjetaEmpresaHtml(true);window.__TARJETA_TITULO='Tarjeta de la empresa · '+(D.perfil.emp||'Mi empresa');compartirTarjeta(window.__TARJETA_TEXTO)}
 function qrTextoHerramienta(h){return ['HERRAMIENTA — '+(D.perfil.emp||D.perfil.nom||''),'Nombre: '+h.nombre,'Tipo: '+(h.apartado||'General'),'Marca: '+(h.marca||'-'),'Modelo: '+(h.modelo||'-'),'Nº serie: '+(h.numSerie||'-'),'Estado: '+(h.estado||'Disponible'),'Obra: '+(h.obra||'Almacén'),'Responsable: '+(h.responsable||'-')].join('\n')}
 function tarjetaHerramientaHtml(h,grande){
   const foto=h.foto?'<img class="idcard-foto" src="'+ha(h.foto)+'" alt="Foto">':'<div class="idcard-foto-ph">🛠️</div>';
@@ -4876,7 +5091,7 @@ function tarjetaPartidaHtml(pt,grande){
   '<div class="idcard-nombre"><span class="n">'+hh(pt.nombre)+'</span><span class="dni" style="font-size:13px;color:'+col+'">● '+hh(est)+' · '+av.pct.toFixed(0)+'%</span></div>'+
   '<div class="idcard-cat">'+hh(unidadPartida(pt).nombre)+' ('+unidadPartida(pt).corto+')</div>'+
   '<div class="idcard-body"><div class="idcard-col-izq"><div class="idcard-foto-ph" style="font-size:26px;font-weight:800;color:#0f172a">'+av.pct.toFixed(0)+'%</div>'+'</div>'+datos+'</div>'+
-  '<div class="idcard-pie"><span style="display:inline-block;width:130px;height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden;vertical-align:middle"><span style="display:block;height:100%;background:'+av.color+';width:'+av.pct.toFixed(1)+'%"></span></span><span>'+hh(faltaPartida(pt))+'</span></div></div>';
+  '<div class="idcard-pie"><span style="display:inline-block;width:130px;height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden;vertical-align:middle"><span style="display:block;height:100%;background:'+av.color+';width:'+av.pct.toFixed(1)+'%"></span></span><span>'+hh(faltaPartida(pt))+'</span><span class="idcard-chev">▼</span></div></div>';
 }
 function qrTextoGasto(g){return ['GASTO — '+(D.perfil.emp||D.perfil.nom||''),'Concepto: '+g.concepto,'Fecha: '+fdl(g.fecha),'Importe: '+fmtE(g.importe),'Categoría: '+(g.categoria||'General'),'Obra: '+(g.obra||'-'),'Proveedor: '+(g.proveedor||'-'),'Pago: '+(g.formaPago||'Efectivo')].join('\n')}
 function tarjetaGastoHtml(g,grande){
@@ -4915,14 +5130,15 @@ async function compartirArchivo(file,titulo,texto){
   }catch(e){toast('No se pudo guardar el archivo');return false}
 }
 async function compartirTarjeta(texto){
+  const spec=window.__TARJETA_PDF;
+  if(spec){
+    const s=specTarjeta(spec.tipo,spec.id,spec.fuente);
+    if(s){await compartirTarjetaPdf(s);return}
+  }
+  /* Sin tarjeta con datos: se abre la tarjeta sola para imprimirla o guardarla como PDF */
   const cardHtml=window.__TARJETA_HTML||'';
   const titulo=window.__TARJETA_TITULO||'Tarjeta';
-  if(cardHtml){
-    const doc=construirHtmlTarjetaImprimible(cardHtml,titulo);
-    const nombre=(titulo||'tarjeta').replace(/[^\w\-]+/g,'_')+'.html';
-    const file=new File([doc],nombre,{type:'text/html'});
-    if(await compartirArchivo(file,titulo,texto||''))return;
-  }
+  if(cardHtml){imprimirTarjeta(titulo,cardHtml);return}
   if(!texto)return;
   if(navigator.share){try{await navigator.share({text:texto})}catch(e){}}
   else compartirWhatsApp(texto);
@@ -4937,7 +5153,7 @@ function imprimirTarjeta(titulo,cardHtml){
 }
 function verTarjetaTrabajadorFull(id){
   const tr=D.trabajadores.find(x=>x.id===id);if(!tr)return;
-  window.__TARJETA_TEXTO=qrTextoTrabajador(tr);
+  window.__TARJETA_TEXTO=qrTextoTrabajador(tr);window.__TARJETA_PDF={tipo:'trabajador',id:tr.id};
   window.__TARJETA_HTML=tarjetaTrabajadorHtml(tr,true);
   window.__TARJETA_TITULO='Tarjeta · '+tr.nombre;
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -4946,7 +5162,7 @@ function verTarjetaTrabajadorFull(id){
 }
 function verTarjetaHerramientaFull(id){
   const h=D.herramientas.find(x=>x.id===id);if(!h)return;
-  window.__TARJETA_TEXTO=qrTextoHerramienta(h);
+  window.__TARJETA_TEXTO=qrTextoHerramienta(h);window.__TARJETA_PDF={tipo:'herramienta',id:h.id};
   window.__TARJETA_HTML=tarjetaHerramientaHtml(h,true);
   window.__TARJETA_TITULO='Herramienta · '+h.nombre;
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -4955,7 +5171,7 @@ function verTarjetaHerramientaFull(id){
 }
 function verTarjetaObraFull(id){
   const o=D.obras.find(x=>x.id===id);if(!o)return;
-  window.__TARJETA_TEXTO=qrTextoObra(o);
+  window.__TARJETA_TEXTO=qrTextoObra(o);window.__TARJETA_PDF={tipo:'obra',id:o.id};
   window.__TARJETA_HTML=tarjetaObraHtml(o,true);
   window.__TARJETA_TITULO='Obra · '+o.titulo;
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -4964,7 +5180,7 @@ function verTarjetaObraFull(id){
 }
 function verTarjetaClienteFull(id){
   const c=D.clientes.find(x=>x.id===id);if(!c)return;
-  window.__TARJETA_TEXTO=qrTextoCliente(c);
+  window.__TARJETA_TEXTO=qrTextoCliente(c);window.__TARJETA_PDF={tipo:'cliente',id:c.id};
   window.__TARJETA_HTML=tarjetaClienteHtml(c,true);
   window.__TARJETA_TITULO='Cliente · '+c.nombre;
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -4998,7 +5214,7 @@ function tarjetaMaterialWrap(m,fuente){
 }
 function verTarjetaMaterialFull(id,fuente){
   const m=fuente==='obra'?(D.materialesObra||[]).find(x=>x.id===id):(D.catalogo||[]).find(x=>x.id===id);if(!m)return;
-  window.__TARJETA_TEXTO=qrTextoMaterial(m);
+  window.__TARJETA_TEXTO=qrTextoMaterial(m);window.__TARJETA_PDF={tipo:'material',id:m.id,fuente:fuente};
   window.__TARJETA_HTML=tarjetaMaterialHtml(m,true);
   window.__TARJETA_TITULO='Material · '+m.concepto;
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -5007,7 +5223,7 @@ function verTarjetaMaterialFull(id,fuente){
 }
 function verTarjetaPartidaFull(id){
   const pt=D.partidas.find(x=>x.id===id);if(!pt)return;
-  window.__TARJETA_TEXTO=qrTextoPartida(pt);
+  window.__TARJETA_TEXTO=qrTextoPartida(pt);window.__TARJETA_PDF={tipo:'partida',id:pt.id};
   window.__TARJETA_HTML=tarjetaPartidaHtml(pt,true);
   window.__TARJETA_TITULO='Partida · '+pt.nombre;
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+historialPartidaHtml(pt)+
@@ -5246,7 +5462,7 @@ function tarjetaFacturaWrap(f){
 }
 function verTarjetaFacturaFull(id){
   const f=(D.facturas||[]).find(x=>x.id===id);if(!f)return;
-  window.__TARJETA_TEXTO=qrTextoFactura(f);
+  window.__TARJETA_TEXTO=qrTextoFactura(f);window.__TARJETA_PDF={tipo:'factura',id:f.id};
   window.__TARJETA_HTML=tarjetaFacturaHtml(f,true);
   window.__TARJETA_TITULO='Factura · '+f.numero;
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
@@ -5292,7 +5508,7 @@ function tarjetaParteWrap(p){
 }
 function verTarjetaParteFull(id){
   const p=(D.partes||[]).find(x=>x.id===id);if(!p)return;
-  window.__TARJETA_TEXTO=qrTextoParte(p);
+  window.__TARJETA_TEXTO=qrTextoParte(p);window.__TARJETA_PDF={tipo:'parte',id:p.id};
   window.__TARJETA_HTML=tarjetaParteHtml(p,true);
   window.__TARJETA_TITULO='Parte · '+(p.codigo||'');
   abrirModalConAtras(window.__TARJETA_TITULO,window.__TARJETA_HTML+
