@@ -5810,7 +5810,7 @@ const b=document.createElement('button');b.textContent='🧭 Módulos';
 b.onclick=()=>{ir('hub');HUB_MODULOS_ABIERTO=false;abrirSeccionHub('modulos')};$('bar').appendChild(b);
 /* Colores distintos y efecto al pasar tarjetas */
 let espera;
-new MutationObserver(()=>{clearTimeout(espera);espera=setTimeout(()=>q('.idcard').forEach((c,i)=>c.style.setProperty('--h',[217,268,330,24,160,192][i%6])),30)}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{if(!espera)espera=requestAnimationFrame(()=>{espera=0;q('.idcard:not([style*="--h"])').forEach((c,i)=>c.style.setProperty('--h',[217,268,330,24,160,192][i%6]))})}).observe(document.body,{childList:true,subtree:true});
 const actBase=actualizarCarrusel;
 actualizarCarrusel=function(id){actBase(id);const t=$('carPista-'+id);if(!t)return;const r=t.getBoundingClientRect();
   t.querySelectorAll('.carrusel-item').forEach(it=>{const x=it.getBoundingClientRect(),d=Math.max(-1,Math.min(1,(x.left+x.width/2-r.left-r.width/2)/r.width));it.style.transform='perspective(900px) rotateY('+(-28*d)+'deg) scale('+(1-Math.abs(d)*.1)+')'})};
@@ -5936,5 +5936,44 @@ function rapido(){let h='<h2>⚡ Rápido</h2>'+boton('📷 Escanear QR','cerrarM
 const b=document.createElement('button');b.textContent='⚡ Rápido';b.onclick=rapido;$('bar').insertBefore(b,$('bar').lastElementChild);
 })();
 </script><!--/MEJORA3-->
+<!--MEJORA4--><style>
+.idcard:not(.grande){height:232px!important;border-radius:20px!important;border-top-width:6px!important;border-bottom-width:6px!important}
+.idcard:not(.grande) .idcard-head{padding:6px 12px 2px}
+.idcard:not(.grande) .idcard-logo{width:28px;height:28px;font-size:13px}
+.idcard:not(.grande) .idcard-emp{font-size:12px}
+.idcard:not(.grande) .idcard-ref{padding:0 12px 3px;font-size:10px}
+.idcard:not(.grande) :is(.idcard-contra,.idcard-cat,.idcard-pie>span){display:none}
+.idcard:not(.grande) .idcard-nombre{padding:4px 12px 2px}
+.idcard:not(.grande) .idcard-nombre .n{font-size:15px;-webkit-line-clamp:1}
+.idcard:not(.grande) :is(.idcard-nombre .dni,.idcard-tel){font-size:11px}
+.idcard:not(.grande) .idcard-body{position:static;grid-template-columns:62px minmax(0,1fr)!important;gap:8px;padding:2px 82px 4px 12px}
+.idcard:not(.grande) :is(.idcard-foto,.idcard-foto-ph){width:62px!important;height:76px!important}
+.idcard:not(.grande) .idcard-datos{font-size:10.5px;line-height:1.35}
+.idcard:not(.grande) .idcard-datos .fila b{font-size:10.5px}
+.idcard:not(.grande) .idcard-grupo-lbl,.idcard:not(.grande) .idcard-maquinas-lbl{display:none}
+.idcard:not(.grande) .idcard-pie{position:static;height:0;padding:0;margin:0}
+.idcard:not(.grande) .idcard-qr{position:absolute!important;right:10px;bottom:10px;width:64px!important;height:64px!important;font-size:9px}
+.screen,.screen *{backdrop-filter:none!important}
+.animar-entrada *,.screen{animation:none!important}
+.screen .card,.screen .ent-card,.idcard{box-shadow:0 3px 8px rgba(0,0,0,.25)!important}
+.carrusel-item{transition:none!important;will-change:auto!important;opacity:1!important}
+#lluvia .ff-simbolo:nth-child(n+7){display:none}
+html{scroll-behavior:auto}
+.carrusel-item{flex:0 0 100%!important}.carrusel-pista{padding-left:0!important;padding-right:0!important}
+</style><script>
+(function(){
+const cache=new Map(),qr=qrSvgTexto;
+qrSvgTexto=t=>{if(!cache.get(t))cache.set(t,qr(t));return cache.get(t)};
+const pend={};
+actualizarCarrusel=function(id){if(pend[id])return;pend[id]=requestAnimationFrame(()=>{pend[id]=0;
+  const t=$('carPista-'+id);if(!t||!t.firstElementChild)return;
+  const paso=t.firstElementChild.offsetWidth+12,act=Math.max(0,Math.min(t.children.length-1,Math.round(t.scrollLeft/paso)));
+  document.querySelectorAll('#carPuntos-'+id+' button').forEach((b,i)=>b.classList.toggle('on',i===act));
+  [...t.children].forEach((it,i)=>it.style.transform=i===act?'':'scale(.94)');
+})};
+const anima=Element.prototype.animate;
+Element.prototype.animate=function(k,o){if(this.parentElement&&this.parentElement.classList.contains('screen'))o=Object.assign({},o,{duration:220,delay:0});return anima.call(this,k,o)};
+})();
+</script><!--/MEJORA4-->
 </body>
 </html>
