@@ -4691,7 +4691,7 @@ function pintaPerfilSeccion(secId){
       '<div class="grid2"><button class="btn pri" onclick="compartirTarjetaEmpresa()">📤 Compartir tarjeta</button><button class="btn ghost" onclick="imprimirTarjetaEmpresa()">🖨️ Imprimir / PDF</button></div>'+
       '<button class="btn ghost" style="margin-top:8px" onclick="pintaPerfilSeccion(\'datos\')">↻ Actualizar vista</button></div>';
     }
-  }else if(secId==='obras'){  }else if(secId==='obras'){
+  }else if(secId==='obras'){
     titulo='🏗️ Mis obras como responsable';
     cuerpo='<div class="card"><h2>Mis obras como responsable</h2><label>Obras en las que estoy asignado</label>'+obrasAsigChecks+'<label>Obras que estoy llevando</label>'+obrasLlevChecks+'</div><button class="btn pri" onclick="guardarPerfilAjustes()">💾 Guardar obras</button>';
   }else if(secId==='horas'){
@@ -5859,5 +5859,82 @@ renderGruposObras=function(l){
 };
 })();
 </script><!--/MEJORA2-->
+<!--MEJORA3--><style>
+body,.pri,.btn-nuevo,.tl .ic{animation:none!important}
+.l2,#hubSec-modulos>.collapse-head,#hubSec-modulos:not(:has(.tg)){display:none!important}
+#lluvia{z-index:121;opacity:.3}
+#lluvia .ff-simbolo{animation-name:cae3!important;top:0!important;opacity:.8}
+@keyframes cae3{from{transform:translateY(-10vh)}to{transform:translateY(110vh) rotate(300deg)}}
+#rayo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bar button{font-size:12px}
+</style><script>
+(function(){
+function rayo(caja){
+  let c=caja.querySelector('#rayo');if(!c){c=document.createElement('canvas');c.id='rayo';caja.appendChild(c)}
+  c.width=innerWidth;c.height=innerHeight;const g=c.getContext('2d');
+  function rama(x,y,x2,y2,w){let p=[[x,y],[x2,y2]],d=90;for(let k=0;k<6;k++,d/=2){const n=[p[0]];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];n.push([(a[0]+b[0])/2+(Math.random()-.5)*d,(a[1]+b[1])/2+(Math.random()-.5)*d/3],b)}p=n}
+    g.lineWidth=w;g.beginPath();p.forEach(q=>g.lineTo(q[0],q[1]));g.stroke();
+    if(w>1.5)for(let i=0;i<3;i++){const q=p[8+Math.random()*40|0];rama(q[0],q[1],q[0]+(Math.random()-.5)*220,q[1]+80+Math.random()*140,w*.4)}}
+  g.strokeStyle='#eaf4ff';g.shadowColor='#60a5fa';g.shadowBlur=22;const x=innerWidth*(.15+Math.random()*.7);rama(x,0,x+(Math.random()-.5)*200,innerHeight*.85,3.5);
+  c.animate([{opacity:1},{opacity:.15},{opacity:1},{opacity:0}],{duration:650,fill:'forwards'});
+  caja.animate([{filter:'brightness(2.2)'},{filter:'brightness(1)'}],350);
+}
+setInterval(()=>{if(!document.hidden&&!$('loginOverlay').classList.contains('hidden'))rayo($('loginOverlay'))},2600);
+mostrarEntradaLogin=function(){const r=$('entradaLogin');$('entradaNombre').textContent=D.perfil.emp||'';$('entradaLogoBox').innerHTML=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'">':defaultIconSvgHtml();r.classList.add('on');[100,900,1700].forEach(t=>setTimeout(()=>rayo(r),t));setTimeout(()=>r.classList.remove('on'),2700)};
+const modal=(t,h)=>abrirModalConAtras(t,'<div class="card">'+h+'</div>');
+const boton=(txt,js,cl)=>'<button type="button" class="btn '+(cl||'ghost')+'" onclick="'+js+'">'+txt+'</button>';
+/* Módulos: abre, recoge y saltan uno a uno */
+$('bar').lastElementChild.onclick=()=>{
+  if(CUR==='hub'&&HUB_MODULOS_ABIERTO){HUB_MODULOS_ABIERTO=false;pintaHub();return}
+  ir('hub');HUB_MODULOS_ABIERTO=false;abrirSeccionHub('modulos');
+  document.querySelectorAll('.tg .tl').forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(40px) scale(.5)'},{opacity:1,transform:'translateY(-8px) scale(1.05)',offset:.7},{transform:'none'}],{duration:380,delay:i*45,fill:'backwards'}))};
+/* Aviso de fichaje */
+let luego='';
+const laborable=d=>!esFestivoOFinde(d)&&!esVacacionesFecha(d)&&!esPermisoFecha(d);
+function avisar(){const h=hoyStr(),hora=D.ajustes.horaAviso||'08:15';
+  if(!D.acceso.autenticado||luego===h||D.activo||getFichajesDiaArray(h).length||D.ausencias.some(a=>a.fecha===h)||!laborable(h)||hm(new Date())<hora||$('modal').style.display==='flex')return;
+  luego=h;modal('No has fichado','<h2>⏰ No has fichado hoy</h2>'+boton('▶ Fichar ahora','cerrarModalActual();ficharEntrada()','ok')+'<label>O indica el motivo</label><input id="mot" placeholder="Motivo"><label class="sw"><input type="checkbox" id="just" checked> Justificada (no resta vacaciones)</label>'+boton('Guardar motivo','guardaMotivo()','pri'))}
+window.guardaMotivo=()=>{const m=$('mot').value.trim();if(!m)return toast('Escribe el motivo');D.ausencias.unshift({id:'aus-'+uid(),fecha:hoyStr(),motivo:m,justificada:$('just').checked,nota:''});guardar();cerrarModalActual();toast('Motivo guardado ✓')};
+window.calendarioAvisos=()=>{D.ajustes.horaAviso=$('hav').value||'08:15';guardar();const hr=D.ajustes.horaAviso.replace(':','')+'00';let ev='';
+  for(let i=0;i<90;i++){const d=addDias(hoyStr(),i);if(laborable(d))ev+='BEGIN:VEVENT\r\nUID:f'+d+'@fichaje\r\nDTSTAMP:'+d.replace(/-/g,'')+'T000000Z\r\nDTSTART:'+d.replace(/-/g,'')+'T'+hr+'\r\nSUMMARY:Fichar\r\nBEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:Fichar\r\nEND:VALARM\r\nEND:VEVENT\r\n'}
+  compartirArchivo(new File(['BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:fichaje\r\n'+ev+'END:VCALENDAR'],'avisos-fichar.ics',{type:'text/calendar'}),'Avisos para fichar','')};
+setInterval(avisar,60000);setTimeout(avisar,4000);document.addEventListener('visibilitychange',avisar);
+/* Partidas: añadir día e informe */
+window.diaPartida=id=>{const p=D.partidas.find(x=>x.id===id);modal(p.nombre,'<h2>➕ Añadir día</h2><label>Fecha</label><input type="date" id="df" value="'+hoyStr()+'"><label>Instalado ese día ('+unidadPartida(p).corto+')</label><input type="number" step="any" id="dc">'+boton('Guardar día',"guardaDia('"+id+"')",'ok'))};
+window.guardaDia=id=>{const p=D.partidas.find(x=>x.id===id);let n=parseFloat($('dc').value);if(!n)return toast('Pon la cantidad');if(unidadPartida(p).id==='porcentaje')n=Math.min(n,100-p.actual);p.actual=Math.max(0,(+p.actual||0)+n);registrarAvancePartida(p,n,$('df').value||hoyStr());guardar();cerrarModalActual();if(CUR==='partidas')pintaPartidas();toast('Día guardado ✓')};
+window.informeDias=id=>{const dias={};D.partidas.filter(p=>!id||p.id===id).forEach(p=>(p.historial||[]).forEach(e=>(dias[e.fecha]=dias[e.fecha]||[]).push([p,e.delta])));
+  let h='<h2>📅 Informe por día</h2>';
+  if(id){const p=D.partidas.find(x=>x.id===id),n=Object.keys(dias).length,falta=(unidadPartida(p).id==='porcentaje'?100:+p.objetivo)-p.actual;h+='<div class="sub">'+faltaPartida(p)+(n&&p.actual>0&&falta>0?' · al ritmo actual, unos '+Math.ceil(falta/(p.actual/n))+' días de trabajo':'')+'</div>'}
+  Object.keys(dias).sort().reverse().forEach(f=>{h+='<h3>'+fdl(f)+'</h3>'+dias[f].map(([p,d])=>'<div class="kv"><span>'+hh(p.nombre)+'</span><b>'+cantPartida(p,d)+'</b></div>'+(id?'<div class="bar-track"><div class="bar-fill" style="width:'+Math.min(100,Math.abs(d)/(unidadPartida(p).id==='porcentaje'?100:p.objetivo)*100)+'%;background:#22c55e"></div></div>':'')).join('')});
+  modal('Informe',h)};
+const fila=filaPartida;
+filaPartida=p=>'<div>'+fila(p)+boton('➕ Añadir día',"diaPartida('"+p.id+"')",'ok')+boton('📅 Informe y gráfica',"informeDias('"+p.id+"')")+'</div>';
+/* Escanear QR */
+window.escanear=()=>modal('Escanear','<h2>📷 Foto del QR</h2><input type="file" accept="image/*" capture="environment" onchange="leerQr(this)">');
+window.leerQr=async inp=>{
+  if(!window.jsQR)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}).catch(()=>toast('Sin internet'));
+  const im=await createImageBitmap(inp.files[0]),k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);
+  const r=window.jsQR&&jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(!r)return toast('No se lee el QR, acércate más');
+  let t=r.data;if(t.includes('#d='))try{const o=JSON.parse(decodeURIComponent(escape(atob(t.split('#d=')[1].replace(/-/g,'+').replace(/_/g,'/')))));t='FICHA TRABAJADOR\nNombre: '+o.n}catch(e){}
+  const n=((t.match(/\n(?:Nombre|Material): (.*)/)||[])[1]||'').trim();
+  const h=/^HERRAMIENTA/.test(t)&&D.herramientas.find(x=>x.nombre===n),w=/^FICHA TRAB/.test(t)&&D.trabajadores.find(x=>x.nombre===n),m=/^MATERIAL/.test(t)&&D.catalogo.find(x=>x.concepto===n);
+  if(!h&&!w&&!m)return toast('Ese QR no está en la app');
+  modal(n,'<h2>'+hh(n)+'</h2><div class="sub">Toca la obra</div>'+D.obras.map(o=>boton('🏗️ '+hh(o.titulo),"asignaQr('"+(h?'h':w?'w':'m')+"','"+(h||w||m).id+"','"+o.id+"')",'pri')).join('')+(h?boton('↩️ Devuelta',"cerrarModalActual();devolverHerramienta('"+h.id+"')",'ok')+boton('⚠️ Averiada',"cerrarModalActual();cambiarEstadoHerramienta('"+h.id+"','Averiada')",'bad'):''))};
+window.asignaQr=(k,id,oid)=>{cerrarModalActual();const o=D.obras.find(x=>x.id===oid);
+  if(k==='h')return asignarHerramienta(id,oid);
+  if(k==='w'){const w=D.trabajadores.find(x=>x.id===id);w.obrasIds=[...new Set([...(w.obrasIds||[]),oid])];o.trabajadoresIds=[...new Set([...(o.trabajadoresIds||[]),id])]}
+  else D.materialesObra.unshift(Object.assign({},D.catalogo.find(x=>x.id===id),{id:'mo-'+uid(),unidades:1,obraId:oid,obra:o.titulo}));
+  guardar();toast('Asignado a '+o.titulo+' ✓')};
+/* Acciones rápidas */
+window.herr=(id,e)=>{cerrarModalActual();e?cambiarEstadoHerramienta(id,e):devolverHerramienta(id)};
+function rapido(){let h='<h2>⚡ Rápido</h2>'+boton('📷 Escanear QR','cerrarModalActual();escanear()','pri');
+  if(CUR==='herramientas')h+=D.herramientas.map(x=>{const u=(x.historial||[])[0];return '<div class="sub-card"><b>'+hh(x.nombre)+'</b><div class="sub">'+hh(x.estado)+' · '+hh(x.obra||'Almacén')+(u?' · '+hh(u.accion)+' el '+fdl(u.fecha):'')+'</div>'+boton('➡️ Asignar',"cerrarModalActual();asignarHerramientaPrompt('"+x.id+"')",'ok')+boton('↩️ Devuelta',"herr('"+x.id+"')")+boton('⚠️ Averiada o rota',"herr('"+x.id+"','Averiada')",'bad')+'</div>'}).join('');
+  else if(CUR==='partidas')h+=boton('📅 Informe diario de todo','cerrarModalActual();informeDias()')+D.partidas.map(p=>boton('➕ '+hh(p.nombre),"cerrarModalActual();diaPartida('"+p.id+"')")).join('');
+  else if(CUR==='obras')h+=D.obras.map(o=>boton('👷 '+hh(o.titulo),"cerrarModalActual();equipoObra('"+o.id+"')")).join('');
+  else h+=boton('▶ Fichar',"cerrarModalActual();ir('fichar')",'ok')+boton('📋 Nuevo parte',"cerrarModalActual();ir('partes');elegirTipoParte()")+boton('🏗️ Mis obras como responsable',"cerrarModalActual();ir('perfil');PERFIL_SEC='obras';pintaPerfil()")+'<label>Hora del aviso para fichar</label><input type="time" id="hav" value="'+(D.ajustes.horaAviso||'08:15')+'">'+boton('🔔 Guardar y poner avisos en Calendario','calendarioAvisos()','pri');
+  modal('Rápido',h)}
+const b=document.createElement('button');b.textContent='⚡ Rápido';b.onclick=rapido;$('bar').insertBefore(b,$('bar').lastElementChild);
+})();
+</script><!--/MEJORA3-->
 </body>
 </html>
