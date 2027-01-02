@@ -5766,5 +5766,98 @@ function revisarDia(){if(hoyStr()!==dia){dia=hoyStr();if(CUR==='hub')pintaHub()}
 setInterval(revisarDia,60000);
 document.addEventListener('visibilitychange',revisarDia);
 })()</script><!--/MEJORA-->
+<!--MEJORA2--><style>
+.idcard{height:520px!important;border-radius:26px!important;display:flex!important;flex-direction:column}
+.idcard.grande{height:580px!important}
+.idcard>*{flex:none}
+.idcard-body{flex:1 1 0!important;min-height:0;overflow-y:auto;align-content:start}
+.idcard-pie{margin-top:auto}
+.idcard-emp,.idcard-ref,.idcard-contra,.idcard-cat{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+.idcard-nombre .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idcard-chip{font-size:11px!important;padding:5px 8px!important}
+.idcard-wrap,.carrusel-item>.idcard-wrap{height:auto!important}
+.idcard-detalle{max-height:340px;overflow-y:auto}
+.fiesta-home{height:125px!important}.fiesta-home .dib{font-size:36px!important}.fiesta-home .txt{font-size:16px!important}
+#lluvia{position:fixed;inset:0;pointer-events:none;z-index:25;opacity:.4}
+#lluvia .fiesta-fondo{background:none}
+#bar button{padding:14px 4px}
+#loginOverlay{overflow:hidden}
+.login-card{position:relative;z-index:2;animation:l2abre 1.6s cubic-bezier(.22,1,.36,1) both!important}
+@keyframes l2abre{from{clip-path:inset(50% 50% round 30px);transform:scale(.7)}to{clip-path:inset(0 0 round 24px);transform:none}}
+.login-card>*{animation:l2sube .9s ease both!important}
+.login-card>:nth-child(1){animation-delay:.9s!important}.login-card>:nth-child(2){animation-delay:1.2s!important}.login-card>:nth-child(3){animation-delay:1.5s!important}.login-card>:nth-child(4),.login-card>:nth-child(5){animation-delay:1.8s!important}.login-card>:nth-child(6),.login-card>:nth-child(7){animation-delay:2.1s!important}.login-card>:nth-child(n+8){animation-delay:2.5s!important}
+@keyframes l2sube{from{opacity:0;transform:translateY(30px) scale(.9)}to{opacity:1;transform:none}}
+.l2{position:absolute;font-size:44px;animation:l2vuela 6s ease-in-out infinite,l2sube 1.5s both}
+@keyframes l2vuela{50%{transform:translate(18px,-30px) rotate(20deg)}}
+</style><script>
+(function(){
+const q=s=>document.querySelectorAll(s);
+const simbolos=['⚡','💡','🔧','🛠️','👷','🔌','📋','🏗️'];
+simbolos.forEach((s,i)=>{const e=document.createElement('span');e.className='l2';e.textContent=s;e.style.cssText='left:'+(i%2?78:6)+'%;top:'+(4+i*12)+'%;animation-delay:'+(i*.35)+'s';$('loginOverlay').appendChild(e)});
+mostrarEntradaLogin=function(){
+  const r=$('entradaLogin');$('entradaNombre').textContent=D.perfil.emp||'Fichaje y Partes Pro';
+  $('entradaLogoBox').innerHTML=D.perfil.logo?'<img src="'+ha(D.perfil.logo)+'" alt="Logo">':defaultIconSvgHtml();
+  r.classList.add('on');
+  simbolos.forEach((s,i)=>{const e=document.createElement('span');e.textContent=s;e.style.cssText='position:absolute;font-size:38px;left:50%;top:50%';r.appendChild(e);const a=i*Math.PI/4;
+    e.animate([{transform:'translate(-50%,-50%) scale(0)'},{transform:'translate(calc(-50% + '+Math.cos(a)*140+'px),calc(-50% + '+Math.sin(a)*210+'px)) scale(1) rotate(360deg)'}],{duration:1200,delay:400+i*180,fill:'both',easing:'ease-out'});setTimeout(()=>e.remove(),3900)});
+  r.animate([{clipPath:'circle(150% at 50% 50%)'},{clipPath:'circle(0% at 50% 50%)'}],{duration:800,delay:3100,fill:'forwards'}).onfinish=function(){r.classList.remove('on');this.cancel()};
+};
+/* Decoración de la próxima fiesta en toda la app */
+const lluvia=document.createElement('div');lluvia.id='lluvia';document.body.appendChild(lluvia);
+function ponerLluvia(){for(let i=0;i<=60;i++){const f=getFestivoInfo(addDias(hoyStr(),i));if(f){lluvia.innerHTML=fondoFiestaHtml(f);return}}lluvia.innerHTML=''}
+ponerLluvia();document.addEventListener('visibilitychange',ponerLluvia);
+const b=document.createElement('button');b.textContent='🧭 Módulos';
+b.onclick=()=>{ir('hub');HUB_MODULOS_ABIERTO=false;abrirSeccionHub('modulos')};$('bar').appendChild(b);
+/* Colores distintos y efecto al pasar tarjetas */
+let espera;
+new MutationObserver(()=>{clearTimeout(espera);espera=setTimeout(()=>q('.idcard').forEach((c,i)=>c.style.setProperty('--h',[217,268,330,24,160,192][i%6])),30)}).observe(document.body,{childList:true,subtree:true});
+const actBase=actualizarCarrusel;
+actualizarCarrusel=function(id){actBase(id);const t=$('carPista-'+id);if(!t)return;const r=t.getBoundingClientRect();
+  t.querySelectorAll('.carrusel-item').forEach(it=>{const x=it.getBoundingClientRect(),d=Math.max(-1,Math.min(1,(x.left+x.width/2-r.left-r.width/2)/r.width));it.style.transform='perspective(900px) rotateY('+(-28*d)+'deg) scale('+(1-Math.abs(d)*.1)+')'})};
+/* Historial de quién está en obra, para el bonus por días */
+let desde='';
+function anotar(){
+  const primera=!D.altas;if(primera)D.altas={};
+  const ahora={};D.trabajadores.forEach(t=>ahora[t.id]=(t.obrasIds||[]).length>0);
+  new Set([...Object.keys(ahora),...Object.keys(D.altas)]).forEach(id=>{
+    const v=!!ahora[id];let h=D.altas[id];
+    if(!h){D.altas[id]=[[primera?'0000-00-00':(desde||hoyStr()),v]];return}
+    if(h[h.length-1][1]===v)return;
+    const f=desde||hoyStr();h=h.filter(e=>e[0]<f);h.push([f,v]);D.altas[id]=h;
+  });
+}
+const guardarBase=guardar;guardar=function(){anotar();guardarBase()};
+anotar();guardarBase();
+function diasDe(id,mes){const [y,m]=mes.split('-').map(Number),n=new Date(y,m,0).getDate();let c=0;
+  for(let d=1;d<=n;d++){const f=mes+'-'+pad(d);let v=false;(D.altas[id]||[]).forEach(e=>{if(e[0]<=f)v=e[1]});if(v)c++}return [c,n]}
+function bonusMes(mes){return Object.keys(D.altas).reduce((s,id)=>{const [c,n]=diasDe(id,mes);return s+c/n*(+D.ajustes.comisionTrabajadorMes||30)},0)}
+const resBase=calcResumenPeriodo;
+calcResumenPeriodo=function(p,anual){const r=resBase(p,anual);
+  const meses=p==='ALL'?obtenerListaMesesDisponibles():anual?Array.from({length:12},(_,i)=>p+'-'+pad(i+1)):[p];
+  const nuevo=meses.reduce((s,m)=>s+bonusMes(m),0),dif=nuevo-r.comisionTrabajadoresMesEur;
+  r.comisionTrabajadoresMesEur=nuevo;r.ingresoPersonal+=dif;r.balancePersonal+=dif;return r};
+/* Asignar trabajadores con un toque */
+window.equipoObra=function(oid,fecha){
+  const o=D.obras.find(x=>x.id===oid);if(!o)return;
+  const f=fecha||hoyStr(),mes=f.slice(0,7);
+  const filas=D.trabajadores.map(t=>{const on=(t.obrasIds||[]).includes(oid),[c,n]=diasDe(t.id,mes);
+    return '<button type="button" class="btn '+(on?'ok':'ghost')+'" onclick="tocarEquipo(\''+ha(oid)+'\',\''+ha(t.id)+'\')">'+(on?'✅ ':'➕ ')+hh(t.nombre)+' ('+c+' de '+n+' días)</button>'}).join('');
+  abrirModalConAtras('Equipo · '+o.titulo,'<div class="card"><label>El cambio cuenta desde el día</label><input type="date" id="eqF" value="'+f+'" onchange="equipoObra(\''+ha(oid)+'\',this.value)">'+(filas||'<div class="sub">Crea primero un trabajador.</div>')+'<h2 style="margin-top:16px">Bonus previsto del mes: '+fmtE(bonusMes(mes))+'</h2><div class="sub">Se reparte por días en obra.</div></div>');
+};
+window.tocarEquipo=function(oid,tid){
+  const t=D.trabajadores.find(x=>x.id===tid),o=D.obras.find(x=>x.id===oid),f=$('eqF').value||hoyStr();
+  const on=(t.obrasIds||[]).includes(oid);
+  t.obrasIds=(t.obrasIds||[]).filter(x=>x!==oid);o.trabajadoresIds=(o.trabajadoresIds||[]).filter(x=>x!==tid);
+  if(!on){t.obrasIds.push(oid);o.trabajadoresIds.push(tid)}
+  desde=f;guardar();desde='';if(CUR==='obras')pintaObras();equipoObra(oid,f);
+};
+const obraBase=tarjetaObraHtml;
+const gruposBase=renderGruposObras;
+renderGruposObras=function(l){
+  tarjetaObraHtml=(o,g)=>obraBase(o,g)+(g?'':'<button type="button" class="btn pri" onclick="event.stopPropagation();equipoObra(\''+ha(o.id)+'\')">👷 Poner o quitar trabajadores</button>');
+  try{return gruposBase(l)}finally{tarjetaObraHtml=obraBase}
+};
+})();
+</script><!--/MEJORA2-->
 </body>
 </html>
